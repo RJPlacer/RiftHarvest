@@ -6,7 +6,6 @@ local folder = Instance.new("Folder")
 folder.Name = "Local Rift Effects"
 folder.Parent = workspace
 local random = Random.new()
-local poses = setmetatable({}, { __mode = "k" })
 local function piece(name, size, cf, color, lifetime, shape)
 	if #folder:GetChildren() > 160 then
 		return nil
@@ -65,16 +64,6 @@ local function motes(cf, color, count, rise)
 			Size = Vector3.new(0.05, 0.05, 0.05),
 		})
 	end
-end
-local function animateJoint(character, name, rotation)
-	local joint = character and character:FindFirstChild(name, true)
-	if not joint or not joint:IsA("Motor6D") then
-		return
-	end
-	local base = poses[joint] or joint.C0
-	poses[joint] = base
-	joint.C0 = base * rotation
-	tween(joint, 0.3, { C0 = base })
 end
 function Effects.play(kind, cf, character, destination)
 	local camera = workspace.CurrentCamera
@@ -152,8 +141,7 @@ function Effects.play(kind, cf, character, destination)
 		end
 		motes(cf, gold, 12, 2)
 	elseif kind == "Dodge" then
-		animateJoint(character, "RootJoint", CFrame.Angles(-0.3, 0, 0))
-		animateJoint(character, "Waist", CFrame.Angles(-0.35, 0, 0))
+		CombatPose.play(character, "Dodge")
 		for i = 1, 3 do
 			task.delay(i * 0.055, function()
 				local r = character and character:FindFirstChild("HumanoidRootPart")

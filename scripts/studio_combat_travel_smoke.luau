@@ -11,16 +11,18 @@ local archer = player.Name == "Player1"
 local race, role, effect = if archer then "Elf" else "Dwarf", if archer then "Archer" else "Warrior", if archer then "Arrow" else "Strike"
 local snapshot
 net.Snapshot.OnClientEvent:Connect(function(s) snapshot = s end)
-local moved, released = false, false
+local moved, released, observedAngle, jointClass = false, false, 0, "missing"
 net.Effect.OnClientEvent:Connect(function(kind, _, actor, detail)
 	if not actor or actor ~= player.Character then return end
 	if kind == "Prepare" and detail == effect then
 		local joint = if archer then actor:FindFirstChild("LeftShoulder", true) or actor:FindFirstChild("Left Shoulder", true)
 			else actor:FindFirstChild("RightShoulder", true) or actor:FindFirstChild("Right Shoulder", true)
-		if joint and joint:IsA("Motor6D") then
+		jointClass = if joint then joint.ClassName else "missing"
+		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
 			local original = joint.Transform
 			task.delay(0.155, function()
 				local _, angle = (original:Inverse() * joint.Transform):ToAxisAngle()
+				observedAngle = math.max(observedAngle, math.abs(angle))
 				moved = moved or math.abs(angle) > 0.30
 			end)
 		end
@@ -44,6 +46,7 @@ while os.clock() < deadline do
 			net.Request:FireServer("Homeland")
 		end
 	elseif stage == "Mentor" and s.Role == "" then
+		probe:FireServer("Status", "role required")
 		net.Request:FireServer("Role", role)
 	elseif stage == "Mentor" and s.Role == role then
 		local bow = c:FindFirstChild("RiftBowGrip", true)
@@ -51,6 +54,7 @@ while os.clock() < deadline do
 		local grip = c:FindFirstChild("RiftSwordGrip", true)
 		local correct = if archer then bow and not blade
 			else blade and grip and blade.Position.Y > grip.Position.Y + 0.4
+		probe:FireServer("Status", string.format("role %s, weapon %s, %s pose %.2f, release %s", s.Role, tostring(not not correct), jointClass, observedAngle, tostring(released)))
 		if correct then
 			if moved and released then probe:FireServer("Attack") else net.Request:FireServer("Attack") end
 		end
@@ -73,9 +77,9 @@ local probe = Instance.new("RemoteEvent")
 probe.Name = "CombatTravelProbe"
 probe.Parent = net
 local seen, firstCharacter = {}, {}
-probe.OnServerEvent:Connect(function(p, step)
+probe.OnServerEvent:Connect(function(p, step, detail)
 	seen[p] = seen[p] or {}
-	seen[p][step] = true
+	seen[p][step] = detail or true
 end)
 local function near(character, marker, side)
 	character:PivotTo(CFrame.new(marker.Position + Vector3.new(side or 0, 2, 6)))
@@ -123,7 +127,8 @@ while os.clock() < deadline do
 end
 local state = {}
 for _, p in players:GetPlayers() do
-	table.insert(state, p.Name .. "=" .. tostring(p:GetAttribute("CombatTravelStage")))
+	local progress = seen[p] or {}
+	table.insert(state, p.Name .. "=" .. tostring(p:GetAttribute("CombatTravelStage")) .. " (" .. tostring(progress.Status) .. ")")
 end
 studio:EndTest(table.concat(state, ", "))
 ]==]

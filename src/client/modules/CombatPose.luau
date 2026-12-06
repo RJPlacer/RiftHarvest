@@ -134,6 +134,11 @@ local tracks = {
 		},
 		{ 0.76, {} },
 	},
+	Dodge = {
+		{ 0, {} },
+		{ 0.09, { core = angles(23, 0, 0), right = angles(25, -4, 7), left = angles(23, 4, -7) } },
+		{ 0.32, {} },
+	},
 }
 
 local boneNames = {
@@ -152,9 +157,9 @@ local function stop(character)
 		return
 	end
 	for _, state in pose.joints do
-		local motor = state.motor
-		if motor.Parent and motor.Transform == state.last then
-			motor.Transform = state.base
+		local joint = state.joint
+		if joint.Parent and joint.Transform == state.last then
+			joint.Transform = state.base
 		end
 	end
 	active[character] = nil
@@ -170,9 +175,9 @@ function CombatPose.play(character, kind)
 	local joints = {}
 	for id, names in boneNames do
 		for _, name in names do
-			local motor = character:FindFirstChild(name, true)
-			if motor and motor:IsA("Motor6D") then
-				joints[id] = { motor = motor, base = motor.Transform }
+			local joint = character:FindFirstChild(name, true)
+			if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+				joints[id] = { joint = joint, base = joint.Transform }
 				break
 			end
 		end
@@ -199,17 +204,22 @@ RunService.PreSimulation:Connect(function()
 		alpha = alpha * alpha * (3 - 2 * alpha)
 		local weight = math.min(elapsed / 0.06, (duration - elapsed) / 0.10, 1)
 		for key, state in pose.joints do
-			local motor = state.motor
-			if not motor.Parent then
+			local joint = state.joint
+			if not joint.Parent then
 				continue
 			end
 			local rotation = (a[2][key] or CFrame.identity):Lerp(b[2][key] or CFrame.identity, alpha)
-			local axes = motor.C0.Rotation
-			if motor.Transform ~= state.last then
-				state.base = motor.Transform
+			local attachment = if joint:IsA("AnimationConstraint") then joint.Attachment0 else nil
+			local axes = if joint:IsA("Motor6D")
+				then joint.C0.Rotation
+				elseif attachment then attachment.CFrame.Rotation
+				else CFrame.identity
+			if joint.Transform ~= state.last then
+				state.base = joint.Transform
 			end
-			state.last = state.base:Lerp(axes:Inverse() * rotation * axes, weight)
-			motor.Transform = state.last
+			local posed = CFrame.new(state.base.Position) * axes:Inverse() * rotation * axes
+			state.last = state.base:Lerp(posed, weight)
+			joint.Transform = state.last
 		end
 	end
 end)

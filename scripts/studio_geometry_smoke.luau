@@ -4,6 +4,32 @@ local server = game:GetService("ServerScriptService"):WaitForChild("RiftServer",
 assert(server, "RiftServer missing from place")
 local World = require(server.World)
 local world = World.build()
+local Weapons = require(server.Weapons)
+for _, layout in { { "LeftHand", "RightHand" }, { "Left Arm", "Right Arm" } } do
+	local character = Instance.new("Model", workspace)
+	for i, name in layout do
+		local limb = Instance.new("Part", character)
+		limb.Name = name
+		limb.Anchored = true
+		limb.CFrame = CFrame.new(500, 8, i * 3)
+	end
+	local weapons = Instance.new("Folder", character)
+	Weapons.mount(character, weapons, "Elf", "")
+	assert(
+		weapons.RiftBowGrip.RiftGrip.Part0.Name == layout[1] and not weapons:FindFirstChild("Forged blade")
+	)
+	weapons:ClearAllChildren()
+	Weapons.mount(character, weapons, "Elf", "Warrior")
+	local sword = weapons.RiftSwordGrip
+	assert(
+		sword.RiftGrip.Part0.Name == layout[2] and weapons["Forged blade"].Position.Y > sword.Position.Y + 0.4
+	)
+	weapons:ClearAllChildren()
+	Weapons.mount(character, weapons, "Dwarf", "Mage")
+	assert(weapons.RiftStaffGrip.RiftGrip.Part0.Name == layout[2] and weapons:FindFirstChild("Focus stone"))
+	character:Destroy()
+end
+print("RIFT_WEAPON_MOUNTS_PASS")
 local parts, flowers, trees, ponds, houses, highlandParts = 0, 0, 0, 0, 0, 0
 local region = world.root:FindFirstChild("Grimhorn Highlands")
 assert(region, "Grimhorn Highlands missing")
