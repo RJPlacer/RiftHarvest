@@ -119,6 +119,10 @@ function Effects.play(kind, cf, character, destination)
 	elseif kind == "Heal" then
 		ring(cf * CFrame.new(0, -2.5, 0), green, 2.4, 0.75)
 		motes(cf, green, 18, 4)
+	elseif kind == "Rage" then
+		local ochre = Color3.fromRGB(229, 116, 71)
+		ring(cf * CFrame.new(0, -2.5, 0), ochre, 2.7, 0.65)
+		motes(cf, ochre, 12, 3)
 	elseif kind == "Ward" then
 		ring(cf * CFrame.new(0, -2.5, 0), gold, 2.8, 0.8)
 		local root = character and character:FindFirstChild("HumanoidRootPart")

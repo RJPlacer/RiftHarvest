@@ -55,6 +55,15 @@ function Appearance.apply(character, race, stats, style, role)
 			CFrame.new(0, -0.6, -0.45),
 			Color3.fromRGB(166, 124, 69)
 		)
+	elseif race == "Barbarian" then
+		for _, sign in { -1, 1 } do
+			feature(
+				"Grimhorn ochre stripe",
+				Vector3.new(0.29, 0.105, 0.06),
+				CFrame.new(sign * 0.4, -0.12, -0.51) * CFrame.Angles(0, 0, sign * 0.32),
+				Color3.fromRGB(145, 67, 51)
+			)
+		end
 	end
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	if hand then
@@ -113,7 +122,7 @@ function Appearance.apply(character, race, stats, style, role)
 		height.Value = if race == "Dwarf" then 0.85 else 1.05
 	end
 	if width then
-		width.Value = if race == "Dwarf" then 1.1 else 0.9
+		width.Value = if race == "Barbarian" then 1.13 elseif race == "Dwarf" then 1.1 else 0.9
 	end
 	character:SetAttribute("Race", race)
 	character:SetAttribute("Role", role or "")

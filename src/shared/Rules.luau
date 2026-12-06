@@ -22,7 +22,7 @@ function Rules.validAction(action: any, arg: any): boolean
 		return false
 	end
 	if action == "ChooseRace" then
-		return arg == "Elf" or arg == "Dwarf"
+		return arg == "Elf" or arg == "Dwarf" or arg == "Barbarian"
 	end
 	if action == "Dodge" then
 		return arg == "Forward" or arg == "Back" or arg == "Left" or arg == "Right"
@@ -37,6 +37,7 @@ function Rules.validAction(action: any, arg: any): boolean
 		or action == "Drop"
 		or action == "Craft"
 		or action == "Use"
+		or action == "Wildlands"
 	then
 		return type(arg) == "string" and #arg > 0 and #arg <= 32
 	end

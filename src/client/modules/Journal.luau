@@ -50,6 +50,7 @@ function Journal.new(gui, request, Profile)
 	layout.Padding = UDim.new(0, 6)
 	layout.Parent = scroll
 	local snapshot, tab
+	local cropLabel
 	local function label(content)
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.new(1, -8, 0, 0)
@@ -63,6 +64,7 @@ function Journal.new(gui, request, Profile)
 		l.Text = content
 		l.ZIndex = 10
 		l.Parent = scroll
+		return l
 	end
 	local function choose(title, callback)
 		local b = button(scroll, title, callback)
@@ -76,6 +78,7 @@ function Journal.new(gui, request, Profile)
 		scroll.CanvasPosition = Vector2.zero
 	end
 	draw = function()
+		cropLabel = nil
 		for _, child in scroll:GetChildren() do
 			if child ~= layout then
 				child:Destroy()
@@ -113,11 +116,53 @@ function Journal.new(gui, request, Profile)
 					request("Style", style)
 				end)
 			end
+		elseif tab == "Field" then
+			label("Grimhorn oat terrace")
+			label("Farmer XP " .. snapshot.FarmerXP)
+			local stage = snapshot.CropStage
+			cropLabel = label(stage)
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			local function farm(text, action)
+				choose(text, function()
+					request("Wildlands", action)
+				end)
+			end
+			if stage == "Empty" then
+				farm("Plant an oat seed", "Plant")
+			elseif stage == "Needs water" then
+				if not snapshot.CropEnriched and (snapshot.Inventory.GrowthEssence or 0) > 0 then
+					farm("Enrich with one Growth Essence", "Enrich")
+				end
+				farm("Water the oats", "Water")
+			elseif stage == "Ready" then
+				farm("Harvest oats and seed", "Harvest")
+			end
+		elseif tab == "Hearth" or tab == "Refinery" then
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			if tab == "Hearth" then
+				label("Highland Porridge\n2 oats  |  Restores 55 hunger")
+				choose("Cook porridge", function()
+					request("Wildlands", "Porridge")
+				end)
+			else
+				label(
+					"Growth Essence\n1 Nature stone + 1 Earth stone\nStable at the Grimhorn refinery. Enrich one planted crop before watering."
+				)
+				choose("Refine Growth Essence", function()
+					request("Wildlands", "Growth")
+				end)
+			end
 		elseif tab == "Craft" then
 			label("Forge recipes  |  Blacksmith XP " .. snapshot.ForgeXP)
 			local ids = {}
-			for id in Profile.Recipes do
-				table.insert(ids, id)
+			for id, recipe in Profile.Recipes do
+				if not recipe.Station then
+					table.insert(ids, id)
+				end
 			end
 			table.sort(ids)
 			for _, id in ids do
@@ -143,6 +188,15 @@ function Journal.new(gui, request, Profile)
 				)
 			end
 			label("Role XP " .. snapshot.RoleXP .. "   |   Blacksmith XP " .. snapshot.ForgeXP)
+			if snapshot.FarmerXP > 0 or snapshot.Ridge or snapshot.GrowthKnown then
+				label("Grimhorn Highlands  |  Farmer XP " .. snapshot.FarmerXP)
+				if snapshot.Ridge then
+					label("Landmark discovered: The Old Watch")
+				end
+				if snapshot.GrowthKnown then
+					label("Discovered Growth Essence from Nature and Earth")
+				end
+			end
 			local a = snapshot.Stats
 			if a.Strength then
 				label(
@@ -204,6 +258,9 @@ function Journal.new(gui, request, Profile)
 						request("Use", id)
 					end)
 				end
+				if item.Bound then
+					continue
+				end
 				choose("Drop one " .. item.Name, function()
 					-- A second explicit press prevents accidental loss on touch screens.
 					local existing = panel:FindFirstChild("DropConfirmation")
@@ -247,9 +304,7 @@ function Journal.new(gui, request, Profile)
 			snapshot = s
 			if s.Panel then
 				open(s.Panel)
-				return
-			end
-			if
+			elseif
 				panel.Visible
 				and previous
 				and (
@@ -257,10 +312,16 @@ function Journal.new(gui, request, Profile)
 					or previous.Role ~= s.Role
 					or previous.ForgeXP ~= s.ForgeXP
 					or previous.Quiet ~= s.Quiet
+					or previous.CropStage ~= s.CropStage
+					or previous.Ridge ~= s.Ridge
+					or previous.GrowthKnown ~= s.GrowthKnown
 					or (tab == "Pack" and s.Message == "Equipment updated.")
 				)
 			then
 				draw()
+			end
+			if cropLabel and s.CropStage == "Growing" then
+				cropLabel.Text = "Growing  |  " .. s.CropSeconds .. "s to harvest"
 			end
 		end,
 	}

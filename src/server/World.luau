@@ -1,5 +1,6 @@
 local Scenery = require(script.Parent.Scenery)
 local Environment = require(script.Parent.ChapterEnvironment)
+local Highlands = require(script.Parent.Highlands)
 local World = {}
 local stone = Color3.fromRGB(101, 108, 101)
 function World.part(parent, name, size, position, color, material)
@@ -322,6 +323,7 @@ function World.build()
 	World.label(self.exit, "RETREAT\nOffering is consumed on entry")
 	Scenery.dress(root)
 	Environment.build(self, World)
+	self.highlands = Highlands.build(self, World)
 	return self
 end
 function World.visible(character, target, position)

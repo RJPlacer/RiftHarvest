@@ -13,8 +13,9 @@ type Item = {
 	Power: number?,
 	Defense: number?,
 	Unique: boolean?,
+	Bound: boolean?,
 }
-type Recipe = { Item: string, Cost: { [string]: number } }
+type Recipe = { Item: string, Cost: { [string]: number }, Station: string? }
 local items: { [string]: Item } = {
 	Nature_Common = {
 		Name = "Nature Mana Stone",
@@ -128,6 +129,35 @@ local items: { [string]: Item } = {
 		Unique = true,
 		Description = "Adds one ore to iron deposits while equipped.",
 	},
+	HighlandSeed = {
+		Name = "Highland Oat Seed",
+		Kind = "Seed",
+		Quality = "Common",
+		Description = "Plant at the Grimhorn terraces.",
+		Bound = true,
+	},
+	HighlandOats = {
+		Name = "Highland Oats",
+		Kind = "Resource",
+		Quality = "Common",
+		Description = "Bring two handfuls to the clan hearth for porridge.",
+	},
+	OatPorridge = {
+		Name = "Highland Porridge",
+		Kind = "Food",
+		Quality = "Common",
+		Description = "Restores 55 hunger and a little health.",
+	},
+	GrowthEssence = {
+		Name = "Growth Essence",
+		Kind = "Raw Essence",
+		Element = "Growth",
+		Quality = "Uncommon",
+		Purity = 70,
+		Energy = 15,
+		Corruption = 0,
+		Description = "Stable Nature and Earth fusion. Enriches one crop before watering.",
+	},
 }
 Profile.Items = table.freeze(items)
 local recipes: { [string]: Recipe } = {
@@ -139,12 +169,23 @@ local recipes: { [string]: Recipe } = {
 	MiningPick = { Item = "MiningPick", Cost = { Iron = 2 } },
 	Tonic = { Item = "Tonic", Cost = { Herbs = 2 } },
 	Ration = { Item = "Ration", Cost = { Herbs = 1 } },
+	Porridge = { Item = "OatPorridge", Cost = { HighlandOats = 2 }, Station = "Hearth" },
+	Growth = { Item = "GrowthEssence", Cost = { Nature_Common = 1, Earth_Common = 1 }, Station = "Refinery" },
 }
 Profile.Recipes = table.freeze(recipes)
 local styles: { [string]: boolean } = { Ash = true, Moss = true, Copper = true }
 local roles: { [string]: boolean } = { Warrior = true, Archer = true, Mage = true }
 Profile.Styles = table.freeze(styles)
 Profile.Roles = table.freeze(roles)
+local races: { [string]: boolean } = { Elf = true, Dwarf = true, Barbarian = true }
+export type Wildlands = {
+	FarmerXP: number,
+	Ridge: boolean,
+	GrowthKnown: boolean,
+	Planted: boolean,
+	WateredAt: number,
+	Enriched: boolean,
+}
 export type Data = {
 	Version: number,
 	Race: string,
@@ -160,10 +201,11 @@ export type Data = {
 	Currency: number,
 	Quest: number,
 	Quiet: boolean,
+	Wildlands: Wildlands,
 }
 function Profile.new(): Data
 	return {
-		Version = 2,
+		Version = 3,
 		Race = "",
 		Role = "",
 		XP = 0,
@@ -177,16 +219,24 @@ function Profile.new(): Data
 		Currency = 0,
 		Quest = 0,
 		Quiet = false,
+		Wildlands = {
+			FarmerXP = 0,
+			Ridge = false,
+			GrowthKnown = false,
+			Planted = false,
+			WateredAt = 0,
+			Enriched = false,
+		},
 	}
 end
 local function validCount(n: any, maximum: number): boolean
 	return type(n) == "number" and n >= 0 and n <= maximum and n % 1 == 0
 end
 function Profile.decode(raw: any): Data?
-	if type(raw) ~= "table" or (raw.Version ~= 1 and raw.Version ~= 2) then
+	if type(raw) ~= "table" or (raw.Version ~= 1 and raw.Version ~= 2 and raw.Version ~= 3) then
 		return nil
 	end
-	if raw.Race ~= "" and raw.Race ~= "Elf" and raw.Race ~= "Dwarf" then
+	if raw.Race ~= "" and (type(raw.Race) ~= "string" or not races[raw.Race]) then
 		return nil
 	end
 	if raw.Role ~= "" and not (type(raw.Role) == "string" and Profile.Roles[raw.Role]) then
@@ -239,7 +289,7 @@ function Profile.decode(raw: any): Data?
 	if Profile.count(out) > 60 then
 		return nil
 	end
-	if raw.Version == 2 then
+	if raw.Version >= 2 then
 		if type(raw.Equipment) ~= "table" then
 			return nil
 		end
@@ -250,6 +300,29 @@ function Profile.decode(raw: any): Data?
 			end
 			out.Equipment[slot] = id
 		end
+	end
+	if raw.Version == 3 then
+		local data = raw.Wildlands
+		if
+			type(data) ~= "table"
+			or not validCount(data.FarmerXP, 100000000)
+			or not validCount(data.WateredAt, 253402300799)
+			or type(data.Ridge) ~= "boolean"
+			or type(data.GrowthKnown) ~= "boolean"
+			or type(data.Planted) ~= "boolean"
+			or type(data.Enriched) ~= "boolean"
+			or (not data.Planted and (data.WateredAt ~= 0 or data.Enriched))
+		then
+			return nil
+		end
+		out.Wildlands = {
+			FarmerXP = data.FarmerXP,
+			Ridge = data.Ridge,
+			GrowthKnown = data.GrowthKnown,
+			Planted = data.Planted,
+			WateredAt = data.WateredAt,
+			Enriched = data.Enriched,
+		}
 	end
 	return out
 end
@@ -305,9 +378,9 @@ function Profile.equip(data: Data, id: string): boolean
 	end
 	return true
 end
-function Profile.craft(data: Data, id: string): boolean
+function Profile.craft(data: Data, id: string, station: string?): boolean
 	local recipe = Profile.Recipes[id]
-	if not recipe then
+	if not recipe or recipe.Station ~= station then
 		return false
 	end
 	if Profile.Items[recipe.Item].Unique and (data.Inventory[recipe.Item] or 0) > 0 then
@@ -324,11 +397,54 @@ function Profile.craft(data: Data, id: string): boolean
 	return Profile.add(data, recipe.Item, 1)
 end
 function Profile.choose(data: Data, race: string): boolean
-	if data.Race ~= "" or (race ~= "Elf" and race ~= "Dwarf") then
+	if data.Race ~= "" or not races[race] then
 		return false
 	end
 	data.Race = race
 	return true
+end
+function Profile.cropStatus(data: Data, now: number): (string, number)
+	local plot = data.Wildlands
+	if not plot.Planted then
+		return "Empty", 0
+	end
+	if plot.WateredAt == 0 then
+		return "Needs water", 0
+	end
+	local duration = if plot.Enriched then 40 else 70
+	local remaining = math.clamp(plot.WateredAt + duration - now, 0, duration)
+	return if remaining > 0 then "Growing" else "Ready", remaining
+end
+function Profile.farm(data: Data, action: string, now: number): string
+	local plot = data.Wildlands
+	local stage = Profile.cropStatus(data, now)
+	if action == "Plant" and stage == "Empty" then
+		if not Profile.remove(data, "HighlandSeed", 1) then
+			return "Gather oat seed at the seed rack first."
+		end
+		plot.Planted = true
+		return "Seed planted. Water it when ready."
+	elseif action == "Enrich" and stage == "Needs water" and not plot.Enriched then
+		if not Profile.remove(data, "GrowthEssence", 1) then
+			return "Refine Growth Essence in the longhouse."
+		end
+		plot.Enriched = true
+		return "Soil enriched. Water it to start growth."
+	elseif action == "Water" and stage == "Needs water" and validCount(now, 253402300799) and now > 0 then
+		plot.WateredAt = now
+		return "Watered. Your oats will grow even while you are away."
+	elseif action == "Harvest" and stage == "Ready" then
+		local yield = if plot.Enriched then 4 else 3
+		if Profile.count(data) + yield + 1 > 60 then
+			return "Make room for the oats and seed in your pack."
+		end
+		Profile.add(data, "HighlandOats", yield)
+		Profile.add(data, "HighlandSeed", 1)
+		plot.Planted, plot.Enriched, plot.WateredAt = false, false, 0
+		plot.FarmerXP = math.min(100000000, plot.FarmerXP + 10)
+		return "Harvested " .. yield .. " oats and one seed. Farmer XP +10."
+	end
+	return "Your plot is " .. string.lower(stage) .. "."
 end
 function Profile.spendEntry(data: Data): boolean
 	local nature, earth = data.Inventory.Nature_Common or 0, data.Inventory.Earth_Common or 0

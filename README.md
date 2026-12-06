@@ -1,12 +1,16 @@
 # RiftHarvest — The Fractured World of Vaeltharyn
 
-## Chapter I — The Awakening
+## Chapter II — The Wildlands
 
-RiftHarvest is an original Roblox medieval fantasy survival MMORPG in development. The Chapter I local build contains the opening, both starter homelands, three combat roles, gathering, Blacksmith crafting, survival and the First Fracture. See [Studio acceptance](docs/TESTING.md) for verified behavior and release gates.
+RiftHarvest is an original Roblox medieval fantasy survival MMORPG in development. The Wildlands local build adds Grimhorn Highlands, Barbarian ancestry, personal farming plots, hearth cooking and Nature–Earth fusion. It includes the Chapter I opening and the First Fracture. See [the Wildlands slice](docs/WILDLANDS.md) and [Chapter I acceptance](docs/TESTING.md).
 
 ### Open the local build
 
-Open `build/RiftHarvest-Awakening.rbxlx` in Roblox Studio and choose **Test → Play** (F5). The world is created when the server starts, so the edit viewport is initially empty. Local profiles survive character death during Play and reset when the session ends. Rojo sync is optional for opening the built place.
+Open `build/RiftHarvest-Wildlands.rbxlx` in Roblox Studio and choose **Test → Play** (F5). The world is created when the server starts, so the edit viewport is initially empty. Local profiles survive character death during Play and reset when the session ends. Rojo sync is optional for opening the built place.
+
+To try the Wildlands first, choose **Barbarian** at the Altar of Origins and use the Ancestral Gate. Existing Elf and Dwarf characters can reach the valley from the **Grimhorn trail marker** in Ashen Hollow. Once there, gather a seed at the rack, tend the terrace, water and harvest it, then cook porridge in the clan longhouse. Collect a Nature and an Earth mana stone to try Growth Essence at the copper refinery.
+
+### The Awakening route
 
 1. Explore **Ashen Hollow** and use the **Altar of Origins** prompt (E, tap, or gamepad X). Choose Elf or Dwarf and optionally change your circlet finish.
 2. Use the **Ancestral Gate** beside the altar. An Elf travels to **Sylvaris Forest** and a Dwarf travels to **Irondeep Mountains**. Speak to the homeland mentor to select Warrior, Archer, or Mage.

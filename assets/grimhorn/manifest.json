@@ -1,0 +1,25 @@
+{
+  "modules": [
+    {
+      "file": "Grimhorn_Watchstone.fbx",
+      "triangles": 68,
+      "dimensions_blender_units": [
+        1.85,
+        1.266,
+        2.13
+      ],
+      "pivot": "ground center"
+    },
+    {
+      "file": "Grimhorn_Retort.fbx",
+      "triangles": 440,
+      "dimensions_blender_units": [
+        2.4,
+        1.05,
+        1.875
+      ],
+      "pivot": "ground center"
+    }
+  ],
+  "runtime_status": "Studio uses native stand-ins. The FBX files have not been uploaded or imported."
+}

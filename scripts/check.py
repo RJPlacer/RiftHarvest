@@ -15,6 +15,8 @@ source=source[source.index('local GameService='):] if 'local GameService=' in so
 fixture=(ROOT/'tests/game.fixture.luau').read_text()
 journey=(ROOT/'src/server/JourneyService.luau').read_text()
 fixture=fixture.replace('--[[JOURNEY]]',journey[journey.index('local Journey ='):])
+wildlands=(ROOT/'src/server/WildlandsService.luau').read_text()
+fixture=fixture.replace('--[[WILDLANDS]]',wildlands[wildlands.index('local Wildlands ='):])
 generated=ROOT/'tests/.generated-game.luau'
 try:
     generated.write_text(fixture.replace('--[[SOURCE]]',source))
@@ -29,9 +31,9 @@ try:
     run(TOOLS/'luau.exe',generated)
 finally: generated.unlink(missing_ok=True)
 (ROOT/'build').mkdir(exist_ok=True)
-run(TOOLS/'rojo.exe','build','default.project.json','-o','build/RiftHarvest-Awakening.rbxlx')
+run(TOOLS/'rojo.exe','build','default.project.json','-o','build/RiftHarvest-Wildlands.rbxlx')
 run(TOOLS/'rojo.exe','sourcemap','default.project.json','--output','sourcemap.json')
-tree=ET.parse(ROOT/'build/RiftHarvest-Awakening.rbxlx')
+tree=ET.parse(ROOT/'build/RiftHarvest-Wildlands.rbxlx')
 sources=[x.text or '' for x in tree.findall('.//*[@name="Source"]')]
 for p in (ROOT/'src').rglob('*.luau'):
     assert p.read_text().strip() in [s.strip() for s in sources], f'Build missing {p}'

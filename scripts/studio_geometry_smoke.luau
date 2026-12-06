@@ -4,8 +4,16 @@ local server = game:GetService("ServerScriptService"):WaitForChild("RiftServer",
 assert(server, "RiftServer missing from place")
 local World = require(server.World)
 local world = World.build()
-local parts, flowers, trees, ponds, houses = 0, 0, 0, 0, 0
+local parts, flowers, trees, ponds, houses, highlandParts = 0, 0, 0, 0, 0, 0
+local region = world.root:FindFirstChild("Grimhorn Highlands")
+assert(region, "Grimhorn Highlands missing")
 for _, object in world.root:GetDescendants() do
+	if object:IsDescendantOf(region) then
+		if object:IsA("BasePart") then
+			highlandParts += 1
+		end
+		continue
+	end
 	if object:IsA("BasePart") then
 		parts += 1
 		if object.Name == "Meadow blossom" then
@@ -32,7 +40,7 @@ local count = 0
 for _ in world.nodes do
 	count += 1
 end
-assert(count == 11)
+assert(count == 12 and highlandParts < 250)
 print(
 	"RIFT_ENGINE_GEOMETRY_PASS",
 	Http:JSONEncode({
@@ -42,6 +50,7 @@ print(
 		ponds = ponds,
 		houses = houses,
 		nodes = count,
+		highlandParts = highlandParts,
 	})
 )
 local monsters = require(server.MonsterService).new(world, function() end, function() end)
@@ -203,6 +212,76 @@ end
 local ok, detail = xpcall(function()
 	run("Elf", "Mage")
 	run("Dwarf", "Warrior")
+	local character = Instance.new("Model")
+	character.Parent = workspace
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Anchored = true
+	root.Parent = character
+	character.PrimaryPart = root
+	Instance.new("Humanoid", character)
+	local player = { Parent = true, Character = character, attrs = {} }
+	function player:SetAttribute(k, v)
+		self.attrs[k] = v
+	end
+	function player:GetAttribute(k)
+		return self.attrs[k]
+	end
+	local profile = Profile.new()
+	data.sessions[player] = { data = profile }
+	local function near(part)
+		character:PivotTo(CFrame.new(part.Position + Vector3.new(0, 2, 6)))
+		assert(service:near(player, part), "blocked probe position at " .. part.Name)
+	end
+	local function action(name, value)
+		service.times[player] = {}
+		service:handle(player, name, value)
+	end
+	near(world.altar)
+	action("ChooseRace", "Barbarian")
+	near(world.originGate)
+	action("Homeland")
+	assert(profile.Race == "Barbarian" and profile.Arrived and root.Position.Z > 500)
+	near(world.mentors.Barbarian)
+	action("Role", "Warrior")
+	action("Ability")
+	assert(profile.Role == "Warrior" and player:GetAttribute("RageUntil") > os.clock())
+	local highlands = world.highlands
+	near(highlands.watch)
+	action("Wildlands", "Watch")
+	assert(profile.Wildlands.Ridge and profile.XP == 15)
+	near(highlands.seed)
+	action("Wildlands", "Seed")
+	near(highlands.field)
+	action("Wildlands", "Plant")
+	assert(profile.Wildlands.Planted)
+	Profile.add(profile, "Earth_Common", 1)
+	Profile.add(profile, "Nature_Common", 1)
+	near(highlands.refinery)
+	action("Wildlands", "Growth")
+	assert(profile.Wildlands.GrowthKnown and profile.Inventory.GrowthEssence == 1)
+	near(highlands.field)
+	action("Wildlands", "Enrich")
+	action("Wildlands", "Water")
+	assert(profile.Wildlands.Enriched and profile.Wildlands.WateredAt > 0)
+	-- Stage elapsed time without making the command-line smoke wait for the crop.
+	profile.Wildlands.WateredAt -= 41
+	action("Wildlands", "Harvest")
+	assert(profile.Wildlands.FarmerXP == 10 and profile.Inventory.HighlandOats == 4)
+	near(highlands.hearth)
+	action("Wildlands", "Porridge")
+	assert(profile.Inventory.OatPorridge == 1 and profile.Inventory.HighlandOats == 2)
+	assert(Profile.decode(profile).Wildlands.GrowthKnown)
+	near(world.returnPads.Barbarian)
+	action("Wildlands", "Leave")
+	assert(root.Position.Z == 23)
+	near(highlands.gate)
+	action("Wildlands", "Travel")
+	assert(root.Position.Z > 500)
+	service:remove(player)
+	data.sessions[player] = nil
+	character:Destroy()
+	print("RIFT_WILDLANDS_JOURNEY_PASS", highlandParts)
 end, debug.traceback)
 if not ok then
 	print("RIFT_CHAPTER_JOURNEY_FAILED", detail)

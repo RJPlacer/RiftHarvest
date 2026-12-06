@@ -47,7 +47,7 @@ function Journey.vitals(s, now)
 	v.Updated = now
 	v.Mana = math.min(maxMana, v.Mana + dt * 4)
 	if p.Arrived then
-		v.Hunger = math.max(0, v.Hunger - dt * 0.075)
+		v.Hunger = math.max(0, v.Hunger - dt * (if p.Race == "Barbarian" then 0.06 else 0.075))
 	end
 	return v
 end
@@ -95,12 +95,14 @@ function Journey.action(g, player, s, h, action, arg, now)
 		else
 			say("Recipe unavailable. Check materials and equipment ownership.", "Craft")
 		end
-	elseif action == "Use" and (arg == "Ration" or arg == "Tonic") then
+	elseif action == "Use" and (arg == "Ration" or arg == "Tonic" or arg == "OatPorridge") then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
 			return
 		end
 		if arg == "Ration" then
 			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 40)
+		elseif arg == "OatPorridge" then
+			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 55)
 		end
 		if arg == "Tonic" then
 			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 25)

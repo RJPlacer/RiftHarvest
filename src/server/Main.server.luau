@@ -73,7 +73,7 @@ game:BindToClose(function()
 		task.wait(0.1)
 	end
 end)
-print("[RiftHarvest] Chapter I: The Awakening initialized. Cloud saves: " .. tostring(data.cloud))
+print("[RiftHarvest] Chapter II: The Wildlands slice initialized. Cloud saves: " .. tostring(data.cloud))
 
 local Lighting = game:GetService("Lighting")
 task.spawn(function()

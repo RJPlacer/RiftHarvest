@@ -1,7 +1,8 @@
 --!strict
 local Catalog = {
-	Version = 2,
+	Version = 3,
 	Capacity = 60,
+	RaceOrder = { "Elf", "Dwarf", "Barbarian" },
 	Races = {
 		Elf = {
 			Health = 90,
@@ -38,6 +39,24 @@ local Catalog = {
 			Affinity = "Earth",
 			Homeland = "Irondeep Mountains",
 			Ability = "Stoneheart",
+		},
+		Barbarian = {
+			Health = 115,
+			Speed = 16,
+			Power = 23,
+			Mana = 55,
+			Strength = 16,
+			Agility = 10,
+			Intellect = 6,
+			Vitality = 12,
+			Dexterity = 10,
+			Wisdom = 6,
+			Endurance = 17,
+			Perception = 11,
+			Luck = 10,
+			Affinity = "Earth",
+			Homeland = "Grimhorn Highlands",
+			Ability = "Primal Rage",
 		},
 	},
 	Roles = {

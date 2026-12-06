@@ -7,6 +7,7 @@ local Appearance = require(script.Parent.Appearance)
 local MonsterService = require(script.Parent.MonsterService)
 local DodgeService = require(script.Parent.DodgeService)
 local Journey = require(script.Parent.JourneyService)
+local Wildlands = require(script.Parent.WildlandsService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -87,7 +88,7 @@ function GameService:claimDrop(player, part)
 end
 function GameService:drop(player, profile, id, root)
 	local item = Profile.Items[id]
-	if not item or self.participants[player] then
+	if not item or item.Bound or self.participants[player] then
 		return
 	end
 	local drops = self.drops[player] or {}
@@ -138,6 +139,8 @@ function GameService:send(player, message, choose, panel)
 	end
 	local p = session.data
 	local stamina = self.dodge:state(player, p.Race, os.clock())
+	local unixTime = os.time()
+	local cropStage, cropSeconds = Profile.cropStatus(p, unixTime)
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
 		Panel = panel,
@@ -158,6 +161,12 @@ function GameService:send(player, message, choose, panel)
 		Inventory = p.Inventory,
 		Count = Profile.count(p),
 		RiftWins = p.RiftWins,
+		FarmerXP = p.Wildlands.FarmerXP,
+		Ridge = p.Wildlands.Ridge,
+		GrowthKnown = p.Wildlands.GrowthKnown,
+		CropStage = cropStage,
+		CropSeconds = cropSeconds,
+		CropEnriched = p.Wildlands.Enriched,
 		InRift = self.participants[player] == true,
 		RiftSeconds = math.max(0, math.ceil(self.riftUntil - os.clock())),
 		BossHealth = if self.boss and not self.boss.dead then self.boss.hp else 0,
@@ -188,6 +197,7 @@ function GameService:character(player, character)
 	self.dodge:reset(player)
 	player:SetAttribute("InRift", false)
 	player:SetAttribute("WardUntil", 0)
+	player:SetAttribute("RageUntil", 0)
 	local session = self.data.sessions[player]
 	if not session then
 		return
@@ -209,7 +219,12 @@ function GameService:character(player, character)
 		player:SetAttribute("InRift", false)
 		self:send(player, "You fall. Your carried mana stones remain; the rift offering is lost.")
 	end)
-	self:send(player, "Awaken at the altar. Discover the source of the fracture.")
+	self:send(
+		player,
+		if race == ""
+			then "Awaken at the altar. Discover the source of the fracture."
+			else "Explore your homeland, or travel to Grimhorn from Ashen Hollow."
+	)
 end
 function GameService:finishRift(victory)
 	if not self.boss then
@@ -361,8 +376,11 @@ function GameService:handle(player, action, arg)
 			v.Mana -= role.Mana
 			local stats = Journey.stats(p)
 			local base = if p.Role == "Mage" then stats.Magic else stats.Physical
+			local rage = if p.Role ~= "Mage" and (player:GetAttribute("RageUntil") or 0) > now
+				then 1.25
+				else 1
 			local damage =
-				math.max(1, math.floor(base * role.Power * (if v.Hunger <= 0 then 0.8 else 1) + 0.5))
+				math.max(1, math.floor(base * role.Power * rage * (if v.Hunger <= 0 then 0.8 else 1) + 0.5))
 			local critical = self.random:NextInteger(1, 100) <= stats.Critical
 			if critical then
 				damage = math.floor(damage * 1.5)
@@ -390,11 +408,13 @@ function GameService:handle(player, action, arg)
 		end
 		if p.Race == "Elf" then
 			h.Health = math.min(h.MaxHealth, h.Health + 35)
-		else
+		elseif p.Race == "Dwarf" then
 			player:SetAttribute("WardUntil", now + 5)
+		else
+			player:SetAttribute("RageUntil", now + 6)
 		end
 		self.net.Effect:FireAllClients(
-			if p.Race == "Elf" then "Heal" else "Ward",
+			if p.Race == "Elf" then "Heal" elseif p.Race == "Dwarf" then "Ward" else "Rage",
 			root.CFrame,
 			player.Character
 		)
@@ -402,7 +422,8 @@ function GameService:handle(player, action, arg)
 			player,
 			if p.Race == "Elf"
 				then "Nature's Embrace restores 35 health."
-				else "Stoneheart reduces damage for 5 seconds."
+				elseif p.Race == "Dwarf" then "Stoneheart reduces damage for 5 seconds."
+				else "Primal Rage raises physical damage by 25% for 6 seconds."
 		)
 	elseif action == "Gather" then
 		local node = self.world.nodes[arg]
@@ -477,6 +498,8 @@ function GameService:handle(player, action, arg)
 		end
 	elseif action == "Drop" then
 		self:drop(player, p, arg, root)
+	elseif action == "Wildlands" then
+		Wildlands.action(self, player, s, arg)
 	else
 		Journey.action(self, player, s, h, action, arg, now)
 	end
@@ -560,11 +583,14 @@ function GameService:bind()
 			self:handle(p, "Gather", id)
 		end)
 	end
-	for _, pad in self.world.returnPads do
-		World.prompt(pad, "Return to village", function(p)
-			self:handle(p, "Return")
-		end)
+	for race, pad in self.world.returnPads do
+		if race ~= "Barbarian" then
+			World.prompt(pad, "Return to village", function(p)
+				self:handle(p, "Return")
+			end)
+		end
 	end
+	Wildlands.bind(self)
 	World.prompt(self.world.portal, "Enter rift (3 stones)", function(p)
 		self:handle(p, "EnterRift")
 	end)

@@ -30,6 +30,9 @@ local os = {
 	clock = function()
 		return now
 	end,
+	time = function()
+		return 1800000000 + math.floor(now)
+	end,
 }
 local World = {
 	visible = function()
@@ -69,6 +72,9 @@ end
 local Journey = (function()
 	--[[JOURNEY]]
 end)()
+local Wildlands = (function()
+	--[[WILDLANDS]]
+end)()
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -94,6 +100,9 @@ player.Character = {
 }
 function player:SetAttribute(k, v)
 	self.attributes[k] = v
+end
+function player:GetAttribute(k)
+	return self.attributes[k]
 end
 local s = { data = Profile.new(), closing = false }
 local node = { part = { Position = Vector3.new(0, 0, 0) }, item = "Nature_Common", ready = 0 }
@@ -325,4 +334,52 @@ check(
 )
 request("Equip", "IronBlade")
 check(s.data.Equipment.Weapon == "IronBlade", "equipment endpoint validates ownership")
+local function at(x)
+	return { Position = Vector3.new(x, 0, 0) }
+end
+world.homes.Barbarian = Vector3.new(210, 0, 0)
+world.returnPads.Barbarian = at(210)
+world.highlands =
+	{ gate = at(10), seed = at(220), field = at(240), hearth = at(260), refinery = at(280), watch = at(310) }
+local highlands = world.highlands
+root.Position = Vector3.new(90, 0, 0)
+request("Wildlands", "Travel")
+check(root.Position.x == 90, "distant Grimhorn travel refused")
+root.Position = highlands.gate.Position
+request("Wildlands", "Travel")
+check(root.Position.x == 210, "Chapter I Elf can visit Grimhorn")
+root.Position = highlands.seed.Position
+request("Wildlands", "Seed")
+request("Wildlands", "Seed")
+check(s.data.Inventory.HighlandSeed == 1, "seed rack replacement does not duplicate seeds")
+request("Wildlands", "Plant")
+check(not s.data.Wildlands.Planted, "cannot plant remotely from the seed rack")
+root.Position = highlands.field.Position
+request("Wildlands", "Plant")
+request("Wildlands", "Water")
+request("Wildlands", "Harvest")
+check(
+	s.data.Wildlands.Planted and not s.data.Inventory.HighlandOats,
+	"farm endpoint rejects premature harvest"
+)
+now += 71
+request("Wildlands", "Harvest")
+check(
+	s.data.Inventory.HighlandOats == 3 and s.data.Wildlands.FarmerXP == 10,
+	"normal crop harvest grants Farmer XP"
+)
+root.Position = highlands.hearth.Position
+request("Wildlands", "Porridge")
+local vitals = Journey.vitals(s, now)
+vitals.Hunger = 10
+request("Use", "OatPorridge")
+check(not s.data.Inventory.OatPorridge and vitals.Hunger > 64, "cooked porridge restores hunger")
+root.Position = highlands.watch.Position
+local xp = s.data.XP
+request("Wildlands", "Watch")
+request("Wildlands", "Watch")
+check(s.data.Wildlands.Ridge and s.data.XP == xp + 15, "landmark discovery XP granted once")
+root.Position = world.returnPads.Barbarian.Position
+request("Wildlands", "Leave")
+check(root.Position.z == 23, "visiting Elf can use the Grimhorn return waystone")
 print(string.format("%d GameService checks passed (mock engine)", n))

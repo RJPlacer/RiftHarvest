@@ -116,12 +116,15 @@ flow.Parent = scroll
 text(scroll, "THE ALTAR REMEMBERS YOU", 32).ZIndex = 7
 text(scroll, "The Keeper of Origins awaits your choice. Your ancestry remains with this character.", 54).ZIndex =
 	7
-for _, race in { "Elf", "Dwarf" } do
+for _, race in Catalog.RaceOrder do
 	local stats = Catalog.Races[race]
 	local button = Instance.new("TextButton")
 	button.Size = UDim2.new(1, -32, 0, 100)
 	button.ZIndex = 7
-	button.BackgroundColor3 = if race == "Elf" then Color3.fromRGB(47, 80, 60) else Color3.fromRGB(87, 70, 47)
+	button.BackgroundColor3 = if race == "Elf"
+		then Color3.fromRGB(47, 80, 60)
+		elseif race == "Dwarf" then Color3.fromRGB(87, 70, 47)
+		else Color3.fromRGB(93, 58, 49)
 	button.TextColor3 = parchment
 	button.TextSize = 18
 	button.Font = Enum.Font.Garamond
@@ -138,7 +141,12 @@ for _, race in { "Elf", "Dwarf" } do
 		.. "\n"
 		.. stats.Ability
 		.. " - "
-		.. (if race == "Elf" then "restore 35 health" else "70% damage resistance for 5s")
+		.. (
+			if race == "Elf"
+				then "restore 35 health"
+				elseif race == "Dwarf" then "70% damage resistance for 5s"
+				else "25% more physical damage for 6s. Hunger drains more slowly."
+		)
 	button.Parent = scroll
 	button.Activated:Connect(function()
 		net.Request:FireServer("ChooseRace", race)

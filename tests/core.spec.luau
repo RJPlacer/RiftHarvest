@@ -85,7 +85,7 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 2 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 3 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
@@ -107,4 +107,78 @@ check(
 check(Profile.decode(artisan) ~= nil, "expanded profile round-trips")
 artisan.Equipment.Armor = "WardCoat"
 check(Profile.decode(artisan) == nil, "reject equipment without ownership")
+local old: any = Profile.new()
+old.Version, old.Wildlands = 2, nil
+old.Race, old.Role, old.Arrived = "Elf", "Archer", true
+old.Inventory, old.Equipment = { IronBlade = 1, Void_Rare = 2 }, { Weapon = "IronBlade" }
+old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
+local upgraded = Profile.decode(old)
+check(
+	upgraded ~= nil
+		and upgraded.Version == 3
+		and upgraded.Inventory.Void_Rare == 2
+		and upgraded.Equipment.Weapon == "IronBlade"
+		and upgraded.Role == "Archer"
+		and upgraded.XP == 340
+		and upgraded.ForgeXP == 75
+		and upgraded.RiftWins == 2
+		and upgraded.Wildlands.FarmerXP == 0,
+	"v2 migration preserves Chapter I gear, skills and rift rewards"
+)
+local grower = Profile.new()
+check(
+	Profile.choose(grower, "Barbarian") and not Profile.choose(grower, "Elf"),
+	"Barbarian creation preserves ancestry lock"
+)
+Profile.add(grower, "HighlandSeed", 1)
+Profile.farm(grower, "Plant", 100)
+Profile.farm(grower, "Harvest", 10000)
+check(grower.Wildlands.Planted and not grower.Inventory.HighlandOats, "unwatered crop cannot grow")
+Profile.add(grower, "Nature_Common", 1)
+check(
+	not Profile.craft(grower, "Growth", "Refinery") and grower.Inventory.Nature_Common == 1,
+	"missing fusion ingredient spends nothing"
+)
+Profile.add(grower, "Earth_Common", 1)
+check(
+	not Profile.craft(grower, "Growth")
+		and Profile.craft(grower, "Growth", "Refinery")
+		and grower.Inventory.GrowthEssence == 1
+		and not grower.Inventory.Nature_Common
+		and not grower.Inventory.Earth_Common,
+	"fusion consumes the exact inputs at its configured station"
+)
+Profile.farm(grower, "Enrich", 110)
+Profile.farm(grower, "Water", 115)
+Profile.farm(grower, "Water", 120)
+local resumed = assert(Profile.decode(grower))
+local stage, remaining = Profile.cropStatus(resumed, 154)
+check(
+	stage == "Growing" and remaining == 1 and resumed.Wildlands.WateredAt == 115,
+	"growth and enrichment survive serialization without extending timer on repeat water"
+)
+check(Profile.add(resumed, "Iron", 58), "fill pack to exercise blocked harvest")
+Profile.farm(resumed, "Harvest", 10000)
+check(
+	resumed.Wildlands.Planted and resumed.Wildlands.FarmerXP == 0 and not resumed.Inventory.HighlandOats,
+	"full pack leaves ready crop intact"
+)
+Profile.remove(resumed, "Iron", 4)
+Profile.farm(resumed, "Harvest", 10000)
+Profile.farm(resumed, "Harvest", 10000)
+check(
+	resumed.Inventory.HighlandOats == 4
+		and resumed.Inventory.HighlandSeed == 1
+		and resumed.Wildlands.FarmerXP == 10
+		and not resumed.Wildlands.Planted,
+	"offline catch-up produces precisely one enriched harvest"
+)
+check(
+	Profile.craft(resumed, "Porridge", "Hearth")
+		and resumed.Inventory.OatPorridge == 1
+		and resumed.Inventory.HighlandOats == 2,
+	"porridge uses two oats"
+)
+resumed.Wildlands.WateredAt = -5
+check(Profile.decode(resumed) == nil, "invalid saved crop timestamp rejected")
 print(string.format("%d core checks passed", count))
