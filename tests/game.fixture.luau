@@ -7,6 +7,9 @@ V.__index = function(self, key)
 	if key == "Magnitude" then
 		return math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z)
 	end
+	if key == "X" or key == "Y" or key == "Z" then
+		return self[string.lower(key)]
+	end
 	return V[key]
 end
 V.__sub = function(a, b)
@@ -14,6 +17,9 @@ V.__sub = function(a, b)
 end
 V.__add = function(a, b)
 	return setmetatable({ x = a.x + b.x, y = a.y + b.y, z = a.z + b.z }, V)
+end
+V.__mul = function(a, b)
+	return setmetatable({ x = a.x * b.x, y = a.y * b.y, z = a.z * b.z }, V)
 end
 local Vector3 = {
 	new = function(x, y, z)
@@ -29,10 +35,13 @@ local now = 0
 local holdAttack = false
 local pendingAttack
 local campExpiry
+local remainsExpiry
 local task = {
 	delay = function(duration, fn)
 		if duration == 180 then
 			campExpiry = fn
+		elseif duration == 40 then
+			remainsExpiry = fn
 		elseif holdAttack then
 			pendingAttack = fn
 		else
@@ -51,6 +60,28 @@ local os = {
 local World = {
 	visible = function()
 		return true
+	end,
+	part = function(_, _, _, at)
+		return {
+			Position = at,
+			SetAttribute = function() end,
+			Destroy = function(self)
+				self.Removed = true
+			end,
+		}
+	end,
+	prompt = function() end,
+}
+local Enum = { Material = { Fabric = "Fabric" }, HumanoidRigType = { R6 = "R6" } }
+local Color3 = { fromRGB = function() end }
+local CollectionService = { AddTag = function() end, RemoveTag = function() end }
+local Wildlife = {
+	ram = function()
+		return {
+			Destroy = function(self)
+				self.Removed = true
+			end,
+		}
 	end,
 }
 local Appearance = { apply = function() end }
@@ -99,6 +130,12 @@ end)()
 local Wildlands = (function()
 	--[[WILDLANDS]]
 end)()
+local Hunting = (function()
+	--[[HUNTING]]
+end)()
+local Mount = (function()
+	--[[MOUNT]]
+end)()
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -109,7 +146,7 @@ local function check(ok, name)
 	print("PASS " .. name)
 end
 local root = { Position = Vector3.new(0, 0, 0), CFrame = { Position = Vector3.new(0, 0, 0) } }
-local human = { Health = 100, MaxHealth = 100 }
+local human = { Health = 100, MaxHealth = 100, Parent = true, HipHeight = 2, JumpPower = 50, JumpHeight = 7 }
 local player = { Parent = true, attributes = {} }
 player.Character = {
 	FindFirstChild = function()
@@ -499,6 +536,71 @@ check(
 	"weapon affinity boosts only its matching ancestry"
 )
 s.data.Race = "Elf"
+local position = Vector3.new(40, 2, 655)
+local hunter =
+	{ hunt = true, max = 52, part = { Position = position }, contributors = { [player] = 32, [p2] = 20 } }
+g:onMonsterDeath(hunter, player)
+local remainsId = tostring(g.nextRemainsId)
+request("HarvestRemains", remainsId)
+check(s.data.Wildlands.HunterXP == 0, "distant remains claim refused")
+root.Position = position
+request("HarvestRemains", remainsId)
+request("HarvestRemains", remainsId)
+check(
+	s.data.Wildlands.HunterXP == 10 and s.data.Inventory.Venison == 1 and g.remains[remainsId],
+	"first hunter cannot claim again or consume the other hunter's share"
+)
+now += 1
+g:handle(p2, "HarvestRemains", remainsId)
+check(
+	s2.data.Wildlands.HunterXP == 10 and not g.remains[remainsId],
+	"second contributor gets a separate share"
+)
+g:onMonsterDeath(hunter, player)
+remainsId = tostring(g.nextRemainsId)
+remainsExpiry()
+check(not g.remains[remainsId], "remains expire with shares unclaimed")
+world.highlands.stable = { Position = Vector3.new(48, 1, 576) }
+world.forges.Barbarian = { Position = Vector3.new(24, 1, 566) }
+Profile.add(s.data, "Riverwood", 2)
+root.Position = world.forges.Barbarian.Position
+request("Craft", "TrailSaddle")
+check(
+	s.data.Inventory.TrailSaddle == 1 and s.data.Race == "Elf",
+	"visiting Elf can craft at Grimhorn's public forge"
+)
+request("Stable", "Fit")
+check(not s.data.Wildlands.TrailRam, "saddle fitting requires the stable")
+root.Position = world.highlands.stable.Position
+request("Stable", "Ride")
+check(not g.mounts, "stable refuses a player without a registered mount")
+request("Stable", "Fit")
+request("Stable", "Ride")
+check(
+	s.data.Wildlands.TrailRam and g.mounts[player] and human.HipHeight == 3.45 and human.JumpPower == 0,
+	"owned ram mounts the player"
+)
+local beforeMountedAttack = #effects
+request("Attack")
+check(#effects == beforeMountedAttack, "mounted rider cannot begin an attack")
+root.AssemblyLinearVelocity = Vector3.new(20, 0, 0)
+Mount.step(g, 1)
+check(
+	g.mounts[player].stamina == 91 and human.WalkSpeed == Catalog.Races.Elf.Speed + 7,
+	"moving ram drains stamina and raises travel speed"
+)
+root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+Mount.step(g, 1)
+check(g.mounts[player].stamina == 100, "standing ram recovers stamina")
+root.Position = Vector3.new(0, 2, 480)
+Mount.step(g, 0.1)
+check(
+	not g.mounts[player]
+		and human.HipHeight == 2
+		and human.JumpPower == 50
+		and human.WalkSpeed == Catalog.Races.Elf.Speed,
+	"leaving valley returns mount and restores locomotion"
+)
 root.Position = world.returnPads.Barbarian.Position
 request("Wildlands", "Leave")
 check(root.Position.z == 23, "visiting Elf can use the Grimhorn return waystone")

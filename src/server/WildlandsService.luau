@@ -12,6 +12,7 @@ local recipeActions = {
 	CampKit = "Hearth",
 	GrilledTrout = "Hearth",
 	GrilledPerch = "Hearth",
+	GrillVenison = "Hearth",
 }
 local campActions = { Camp1 = 1, Camp2 = 2 }
 
@@ -23,12 +24,16 @@ function Wildlands.fishingState(session, now)
 	return if now < cast.BiteAt then "Waiting" else "Bite"
 end
 
-function Wildlands.remove(g, player)
+local function clearCamp(g, player)
 	local camp = g.camps and g.camps[player]
 	if camp then
 		g.camps[player] = nil
 		camp.model:Destroy()
 	end
+end
+
+function Wildlands.remove(g, player)
+	clearCamp(g, player)
 	Wildlands.stable(g, player)
 end
 
@@ -145,21 +150,23 @@ local function actAtCamp(g, player, session, action)
 		g.camps[player] = newCamp
 		task.delay(180, function()
 			if g.camps[player] == newCamp then
-				Wildlands.remove(g, player)
+				clearCamp(g, player)
 			end
 		end)
 		g:send(player, "Camp pitched for three minutes.", false, "Camp")
 	elseif camp and camp.site == site then
 		if action == "PackCamp" then
-			Wildlands.remove(g, player)
+			clearCamp(g, player)
 			g:send(player, "Camp packed away.", false, "Camp")
 		elseif action == "CampRest" then
 			g:rest(player, "Camp")
-		elseif action == "GrilledTrout" or action == "GrilledPerch" then
+		elseif action == "GrilledTrout" or action == "GrilledPerch" or action == "GrillVenison" then
 			local cooked = Profile.craft(session.data, action, "Hearth")
 			g:send(
 				player,
-				if cooked then "Grilled river fish over your campfire." else "Catch the right fish first.",
+				if cooked
+					then "Cooked your meal over the campfire."
+					else "Bring the required ingredient first.",
 				false,
 				"Camp"
 			)
@@ -269,7 +276,7 @@ function Wildlands.action(g, player, session, action, now)
 		local station = recipeActions[action]
 		local part = if station == "Refinery" then w.refinery else w.hearth
 		if not g:near(player, part) then
-			if action == "GrilledTrout" or action == "GrilledPerch" then
+			if action == "GrilledTrout" or action == "GrilledPerch" or action == "GrillVenison" then
 				actAtCamp(g, player, session, action)
 			end
 			return

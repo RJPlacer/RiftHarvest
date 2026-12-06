@@ -9,6 +9,8 @@ local MonsterService = require(script.Parent.MonsterService)
 local DodgeService = require(script.Parent.DodgeService)
 local Journey = require(script.Parent.JourneyService)
 local Wildlands = require(script.Parent.WildlandsService)
+local Hunting = require(script.Parent.HuntingService)
+local Mount = require(script.Parent.MountService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -40,7 +42,7 @@ function GameService.new(world, data, net)
 		return math.max(1, amount - (defense or 0)) * (if v.BlockUntil > now then 0.35 else 1)
 	end)
 	for _, g in world.guards do
-		self.monsters:spawn(g.position, false, g.kind)
+		self.monsters:spawn(g.position, false, g.kind, false, g.hunt)
 	end
 	return self
 end
@@ -150,6 +152,7 @@ function GameService:send(player, message, choose, panel)
 	local unixTime = os.time()
 	local cropStage, cropSeconds = Profile.cropStatus(p, unixTime)
 	local pet = self.companions and self.companions[player]
+	local mount = Mount.get(self, player)
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
 		Panel = panel,
@@ -172,6 +175,10 @@ function GameService:send(player, message, choose, panel)
 		RiftWins = p.RiftWins,
 		FarmerXP = p.Wildlands.FarmerXP,
 		FishingXP = p.Wildlands.FishingXP,
+		HunterXP = p.Wildlands.HunterXP,
+		TrailRam = p.Wildlands.TrailRam,
+		Mounted = mount ~= nil,
+		MountStamina = if mount then mount.stamina else Mount.reserve(session, os.clock()),
 		GoatTrust = p.Wildlands.GoatTrust,
 		GoatState = if not pet then "At post" elseif pet.following then "Following" else "Staying",
 		FishingState = Wildlands.fishingState(session, os.clock()),
@@ -192,6 +199,7 @@ function GameService:send(player, message, choose, panel)
 	})
 end
 function GameService:teleport(player, position)
+	Mount.dismount(self, player)
 	self.dodge:cancel(player)
 	local session = self.data.sessions[player]
 	if session then
@@ -271,6 +279,7 @@ function GameService:character(player, character)
 		self:teleport(player, Vector3.new(0, 5, 19))
 	end
 	h.Died:Connect(function()
+		Mount.dismount(self, player)
 		Weapons.stow(character)
 		local wasInRift = self.participants[player] ~= nil
 		self.dodge:reset(player)
@@ -333,6 +342,10 @@ function GameService:finishRift(victory)
 	end
 end
 function GameService:onMonsterDeath(m, killer)
+	if m.hunt then
+		Hunting.leaveRemains(self, m, killer)
+		return
+	end
 	if m.boss then
 		self:finishRift(true)
 		return
@@ -445,6 +458,21 @@ function GameService:handle(player, action, arg)
 		self:send(player, "Choose your ancestry at the altar.")
 		return
 	end
+	if action == "Stable" then
+		Mount.action(self, player, s, root, h, arg, now)
+		if arg == "Ride" and Mount.get(self, player) then
+			Weapons.stow(player.Character)
+		end
+		return
+	end
+	if Mount.get(self, player) then
+		self:send(player, "Dismount to use this action.")
+		return
+	end
+	if action == "HarvestRemains" then
+		Hunting.claim(self, player, s, arg)
+		return
+	end
 	if p.Role == "" and (action == "Attack" or action == "EnterRift") then
 		self:send(player, "Choose a starter role with your homeland mentor.")
 		return
@@ -488,6 +516,7 @@ function GameService:handle(player, action, arg)
 				or s.closing
 				or s.data.Role ~= roleId
 				or self.dodge.active[player]
+				or Mount.get(self, player)
 				or self.participants[player] ~= inRift
 				or (current.Position - origin).Magnitude > 12
 			then
@@ -536,7 +565,12 @@ function GameService:handle(player, action, arg)
 			self:send(player, "This mana stone is reforming.")
 			return
 		end
-		if not node.safe and self.monsters:nearest(node.part.Position, 24) then
+		if
+			not node.safe
+			and self.monsters:nearest(node.part.Position, 24, function(candidate)
+				return not candidate.hunt
+			end)
+		then
 			self:send(player, "The stone is infested. Defeat the nearby Wretch first.")
 			return
 		end
@@ -673,6 +707,7 @@ function GameService:bind()
 		end
 	end
 	Wildlands.bind(self)
+	Mount.bind(self)
 	World.prompt(self.world.portal, "Enter rift (3 stones)", function(p)
 		self:handle(p, "EnterRift")
 	end)
@@ -687,6 +722,7 @@ function GameService:bind()
 			local dt = task.wait(0.1)
 			local now = os.clock()
 			self.monsters:step(math.min(dt, 0.25), now)
+			Mount.step(self, math.min(dt, 0.25))
 			for _, node in self.world.nodes do
 				if node.ready > 0 and now >= node.ready then
 					node.ready = 0
@@ -708,6 +744,8 @@ function GameService:bind()
 	end)
 end
 function GameService:remove(player)
+	Mount.dismount(self, player)
+	Hunting.remove(self, player)
 	Wildlands.remove(self, player)
 	local drops = self.drops[player]
 	if drops then

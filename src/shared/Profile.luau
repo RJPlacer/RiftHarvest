@@ -231,6 +231,31 @@ local items: { [string]: Item } = {
 		Quality = "Common",
 		Description = "Set up a temporary camp at the Grimhorn riverside clearing.",
 	},
+	Venison = {
+		Name = "Highland Venison",
+		Kind = "Ingredient",
+		Quality = "Common",
+		Description = "Gathered from a hunted deer. Grill it at a hearth or campfire.",
+	},
+	DeerHide = {
+		Name = "Highland Deer Hide",
+		Kind = "Resource",
+		Quality = "Common",
+		Description = "A hunter's material for leatherwork and saddle making.",
+	},
+	TrailSaddle = {
+		Name = "Trail Saddle",
+		Kind = "Tool",
+		Quality = "Uncommon",
+		Unique = true,
+		Description = "Fit once at the Grimhorn stable to acquire a trail ram.",
+	},
+	GrilledVenison = {
+		Name = "Grilled Venison",
+		Kind = "Food",
+		Quality = "Common",
+		Description = "Restores 60 hunger and a little health.",
+	},
 }
 Profile.Items = table.freeze(items)
 local recipes: { [string]: Recipe } = {
@@ -251,6 +276,8 @@ local recipes: { [string]: Recipe } = {
 	CampKit = { Item = "CampKit", Cost = { Riverwood = 3 }, Station = "Hearth" },
 	GrilledTrout = { Item = "GrilledFish", Cost = { HighlandTrout = 1 }, Station = "Hearth" },
 	GrilledPerch = { Item = "GrilledFish", Cost = { RiverPerch = 1 }, Station = "Hearth" },
+	GrillVenison = { Item = "GrilledVenison", Cost = { Venison = 1 }, Station = "Hearth" },
+	TrailSaddle = { Item = "TrailSaddle", Cost = { DeerHide = 1, Riverwood = 2 } },
 }
 Profile.Recipes = table.freeze(recipes)
 local styles: { [string]: boolean } = { Ash = true, Moss = true, Copper = true }
@@ -262,6 +289,8 @@ export type Wildlands = {
 	FarmerXP: number,
 	FishingXP: number,
 	GoatTrust: number,
+	HunterXP: number,
+	TrailRam: boolean,
 	Ridge: boolean,
 	GrowthKnown: boolean,
 	Planted: boolean,
@@ -287,7 +316,7 @@ export type Data = {
 }
 function Profile.new(): Data
 	return {
-		Version = 4,
+		Version = 5,
 		Race = "",
 		Role = "",
 		XP = 0,
@@ -305,6 +334,8 @@ function Profile.new(): Data
 			FarmerXP = 0,
 			FishingXP = 0,
 			GoatTrust = 0,
+			HunterXP = 0,
+			TrailRam = false,
 			Ridge = false,
 			GrowthKnown = false,
 			Planted = false,
@@ -317,7 +348,7 @@ local function validCount(n: any, maximum: number): boolean
 	return type(n) == "number" and n >= 0 and n <= maximum and n % 1 == 0
 end
 function Profile.decode(raw: any): Data?
-	if type(raw) ~= "table" or not validCount(raw.Version, 4) or raw.Version < 1 then
+	if type(raw) ~= "table" or not validCount(raw.Version, 5) or raw.Version < 1 then
 		return nil
 	end
 	if raw.Race ~= "" and (type(raw.Race) ~= "string" or not races[raw.Race]) then
@@ -390,8 +421,9 @@ function Profile.decode(raw: any): Data?
 		if
 			type(data) ~= "table"
 			or not validCount(data.FarmerXP, 100000000)
-			or (raw.Version == 4 and not validCount(data.FishingXP, 100000000))
-			or (raw.Version == 4 and not validCount(data.GoatTrust, 3))
+			or (raw.Version >= 4 and not validCount(data.FishingXP, 100000000))
+			or (raw.Version >= 4 and not validCount(data.GoatTrust, 3))
+			or (raw.Version == 5 and (not validCount(data.HunterXP, 100000000) or type(data.TrailRam) ~= "boolean"))
 			or not validCount(data.WateredAt, 253402300799)
 			or type(data.Ridge) ~= "boolean"
 			or type(data.GrowthKnown) ~= "boolean"
@@ -403,8 +435,10 @@ function Profile.decode(raw: any): Data?
 		end
 		out.Wildlands = {
 			FarmerXP = data.FarmerXP,
-			FishingXP = if raw.Version == 4 then data.FishingXP else 0,
-			GoatTrust = if raw.Version == 4 then data.GoatTrust else 0,
+			FishingXP = if raw.Version >= 4 then data.FishingXP else 0,
+			GoatTrust = if raw.Version >= 4 then data.GoatTrust else 0,
+			HunterXP = if raw.Version == 5 then data.HunterXP else 0,
+			TrailRam = raw.Version == 5 and data.TrailRam,
 			Ridge = data.Ridge,
 			GrowthKnown = data.GrowthKnown,
 			Planted = data.Planted,
@@ -413,6 +447,22 @@ function Profile.decode(raw: any): Data?
 		}
 	end
 	return out
+end
+function Profile.harvestDeer(data: Data): boolean
+	if Profile.count(data) > 58 then
+		return false
+	end
+	Profile.add(data, "Venison", 1)
+	Profile.add(data, "DeerHide", 1)
+	data.Wildlands.HunterXP = math.min(100000000, data.Wildlands.HunterXP + 10)
+	return true
+end
+function Profile.fitSaddle(data: Data): boolean
+	if data.Wildlands.TrailRam or not Profile.remove(data, "TrailSaddle", 1) then
+		return false
+	end
+	data.Wildlands.TrailRam = true
+	return true
 end
 function Profile.count(data: Data): number
 	local count = 0

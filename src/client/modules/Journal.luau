@@ -161,6 +161,30 @@ function Journal.new(gui, request, Profile)
 			choose(if idle then "Cast line" else "Reel in", function()
 				request("Wildlands", if idle then "Cast" else "Reel")
 			end)
+		elseif tab == "Stable" then
+			label("Grimhorn trail stable")
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			if snapshot.Mounted then
+				choose("Dismount and return the ram", function()
+					request("Stable", "Dismount")
+				end)
+			elseif snapshot.TrailRam then
+				label("Trail ram registered. Resting at the stable restores stamina.")
+				choose("Ride your trail ram", function()
+					panel.Visible = false
+					request("Stable", "Ride")
+				end)
+				choose("Feed one oat to restore stamina", function()
+					request("Stable", "Feed")
+				end)
+			else
+				label("Forge a trail saddle from one deer hide and two riverwood.")
+				choose("Fit one trail saddle", function()
+					request("Stable", "Fit")
+				end)
+			end
 		elseif tab == "Companion" then
 			label("Crag goat | Trust " .. snapshot.GoatTrust .. "/3")
 			if snapshot.Message ~= "" then
@@ -190,6 +214,7 @@ function Journal.new(gui, request, Profile)
 					{ "Rest by the fire", "CampRest" },
 					{ "Grill Highland Trout", "GrilledTrout" },
 					{ "Grill Copperfin Perch", "GrilledPerch" },
+					{ "Grill Highland Venison", "GrillVenison" },
 					{ "Pack up", "PackCamp" },
 				}
 				else { { "Pitch camp with one Trail Camp Kit", "Pitch" } }
@@ -213,6 +238,7 @@ function Journal.new(gui, request, Profile)
 						{ "Craft Trail Camp Kit | 3 riverwood", "CampKit" },
 						{ "Grill Highland Trout", "GrilledTrout" },
 						{ "Grill Copperfin Perch", "GrilledPerch" },
+						{ "Grill Highland Venison", "GrillVenison" },
 					}
 				do
 					choose(recipe[1], function()
@@ -264,6 +290,9 @@ function Journal.new(gui, request, Profile)
 				)
 			end
 			label("Role XP " .. snapshot.RoleXP .. "   |   Blacksmith XP " .. snapshot.ForgeXP)
+			if snapshot.HunterXP > 0 then
+				label("Hunter XP " .. snapshot.HunterXP)
+			end
 			if snapshot.FarmerXP > 0 or snapshot.Ridge or snapshot.GrowthKnown then
 				label("Grimhorn Highlands  |  Farmer XP " .. snapshot.FarmerXP)
 				if snapshot.Ridge then

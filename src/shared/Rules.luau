@@ -30,6 +30,9 @@ function Rules.validAction(action: any, arg: any): boolean
 	if action == "Gather" then
 		return type(arg) == "string" and #arg <= 32
 	end
+	if action == "Stable" then
+		return arg == "Menu" or arg == "Fit" or arg == "Ride" or arg == "Dismount" or arg == "Feed"
+	end
 	if
 		action == "Style"
 		or action == "Role"
@@ -38,6 +41,7 @@ function Rules.validAction(action: any, arg: any): boolean
 		or action == "Craft"
 		or action == "Use"
 		or action == "Wildlands"
+		or action == "HarvestRemains"
 	then
 		return type(arg) == "string" and #arg > 0 and #arg <= 32
 	end

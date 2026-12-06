@@ -1,4 +1,5 @@
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local CombatPose = {}
 
 local function angles(x, y, z)
@@ -141,13 +142,34 @@ local tracks = {
 	},
 }
 
-local boneNames = {
+local boneNames: { [string]: { string } } = {
 	right = { "RightShoulder", "Right Shoulder" },
 	left = { "LeftShoulder", "Left Shoulder" },
 	rightElbow = { "RightElbow" },
 	leftElbow = { "LeftElbow" },
 	core = { "Waist", "RootJoint" },
 	grip = { "RiftGrip" },
+}
+local mountedBones: { [string]: { string } } = {
+	right = boneNames.right,
+	left = boneNames.left,
+	rightElbow = boneNames.rightElbow,
+	leftElbow = boneNames.leftElbow,
+	core = boneNames.core,
+	rightHip = { "RightHip", "Right Hip" },
+	leftHip = { "LeftHip", "Left Hip" },
+	rightKnee = { "RightKnee" },
+	leftKnee = { "LeftKnee" },
+}
+local sitting = {
+	right = angles(48, -15, 7),
+	left = angles(48, 15, -7),
+	rightElbow = angles(49, 0, 0),
+	leftElbow = angles(49, 0, 0),
+	rightHip = angles(36, 0, 21),
+	leftHip = angles(36, 0, -21),
+	rightKnee = angles(-62, 0, 0),
+	leftKnee = angles(-62, 0, 0),
 }
 local active = {}
 
@@ -166,14 +188,15 @@ local function stop(character)
 end
 
 function CombatPose.play(character, kind)
-	local frames = tracks[kind]
+	local mounted = kind == "Mounted"
+	local frames = if mounted then { { 0, sitting }, { 1, sitting } } else tracks[kind]
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not frames or not humanoid or humanoid.Health <= 0 then
 		return
 	end
 	stop(character)
 	local joints = {}
-	for id, names in boneNames do
+	for id, names in pairs(if mounted then mountedBones else boneNames) do
 		for _, name in names do
 			local joint = character:FindFirstChild(name, true)
 			if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
@@ -182,13 +205,30 @@ function CombatPose.play(character, kind)
 			end
 		end
 	end
-	active[character] = { time = os.clock(), frames = frames, joints = joints, humanoid = humanoid }
+	active[character] =
+		{ time = os.clock(), frames = frames, joints = joints, humanoid = humanoid, mounted = mounted }
 end
 
-RunService.PreSimulation:Connect(function()
+local function sit(character)
+	CombatPose.play(character, "Mounted")
+end
+CollectionService:GetInstanceAddedSignal("RiftMounted"):Connect(sit)
+CollectionService:GetInstanceRemovedSignal("RiftMounted"):Connect(function(character)
+	if active[character] and active[character].mounted then
+		stop(character)
+	end
+end)
+for _, character in CollectionService:GetTagged("RiftMounted") do
+	sit(character)
+end
+
+RunService.PreSimulation:Connect(function(dt)
 	local now = os.clock()
 	for character, pose in active do
 		local elapsed = now - pose.time
+		if pose.mounted then
+			elapsed = math.min(elapsed, 0.5)
+		end
 		local frames = pose.frames
 		local duration = frames[#frames][1]
 		if not character.Parent or pose.humanoid.Health <= 0 or elapsed >= duration then
@@ -203,6 +243,29 @@ RunService.PreSimulation:Connect(function()
 		local alpha = (elapsed - a[1]) / (b[1] - a[1])
 		alpha = alpha * alpha * (3 - 2 * alpha)
 		local weight = math.min(elapsed / 0.06, (duration - elapsed) / 0.10, 1)
+		if pose.mounted then
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local ram = character:FindFirstChild("Grimhorn trail ram")
+			if ram and not pose.gait then
+				pose.gait = {}
+				for _, part in ram:GetDescendants() do
+					if part:IsA("Motor6D") then
+						table.insert(pose.gait, part)
+					end
+				end
+			end
+			if root and pose.gait then
+				local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+				pose.step = (pose.step or 0) + math.min(dt, 0.05) * speed * 0.55
+				for _, leg in pose.gait do
+					leg.Transform = CFrame.Angles(
+						math.sin(pose.step) * math.min(speed / 25, 0.46) * (leg:GetAttribute("Phase") or 1),
+						0,
+						0
+					)
+				end
+			end
+		end
 		for key, state in pose.joints do
 			local joint = state.joint
 			if not joint.Parent then

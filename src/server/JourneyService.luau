@@ -4,6 +4,18 @@ local Profile = require(Shared.Profile)
 local Rules = require(Shared.Rules)
 local Journey = {}
 
+local function atForge(g, player)
+	if g:near(player, g.world.villageForge) then
+		return true
+	end
+	for _, forge in g.world.forges do
+		if g:near(player, forge) then
+			return true
+		end
+	end
+	return false
+end
+
 function Journey.stats(p)
 	local race = Catalog.Races[p.Race]
 	if not race then
@@ -116,10 +128,7 @@ function Journey.action(g, player, s, h, action, arg, now)
 		end
 	elseif action == "Craft" then
 		local equippedWeapon = p.Equipment.Weapon
-		if
-			g.participants[player]
-			or not (g:near(player, w.villageForge) or g:near(player, w.forges[p.Race]))
-		then
+		if g.participants[player] or not atForge(g, player) then
 			say("Use a forge to craft.")
 		elseif Profile.craft(p, arg) then
 			p.ForgeXP += if p.Race == "Dwarf" then 15 else 10
@@ -132,7 +141,13 @@ function Journey.action(g, player, s, h, action, arg, now)
 		end
 	elseif
 		action == "Use"
-		and (arg == "Ration" or arg == "Tonic" or arg == "OatPorridge" or arg == "GrilledFish")
+		and (
+			arg == "Ration"
+			or arg == "Tonic"
+			or arg == "OatPorridge"
+			or arg == "GrilledFish"
+			or arg == "GrilledVenison"
+		)
 	then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
 			return
@@ -143,6 +158,8 @@ function Journey.action(g, player, s, h, action, arg, now)
 			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 55)
 		elseif arg == "GrilledFish" then
 			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 48)
+		elseif arg == "GrilledVenison" then
+			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 60)
 		end
 		if arg == "Tonic" then
 			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 25)

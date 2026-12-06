@@ -363,6 +363,51 @@ local ok, detail = xpcall(function()
 	action("Wildlands", "StableGoat")
 	assert(not service.companions[player] and not pet.model.Parent)
 	print("RIFT_GOAT_COMPANION_PASS")
+	local deer
+	for _, creature in service.monsters.monsters do
+		if creature.hunt and creature.home.X > 0 then
+			deer = creature
+			break
+		end
+	end
+	assert(deer and deer.model:FindFirstChild("Deer antler"))
+	near(deer.part)
+	for _ = 1, 4 do
+		action("Attack")
+		task.wait(0.3)
+		if deer.dead then
+			break
+		end
+	end
+	assert(deer.dead and profile.Wildlands.HunterXP == 0, "hunt loot must require harvesting")
+	local id = tostring(service.nextRemainsId)
+	near(service.remains[id].part)
+	action("HarvestRemains", id)
+	action("HarvestRemains", id)
+	assert(
+		profile.Wildlands.HunterXP == 10
+			and profile.Inventory.Venison == 1
+			and profile.Inventory.DeerHide == 1
+	)
+	near(highlands.hearth)
+	action("Wildlands", "GrillVenison")
+	assert(profile.Inventory.GrilledVenison == 1)
+	Profile.add(profile, "Riverwood", 2)
+	near(world.forges.Barbarian)
+	action("Craft", "TrailSaddle")
+	assert(profile.Inventory.TrailSaddle == 1)
+	near(highlands.stable)
+	action("Stable", "Fit")
+	action("Stable", "Ride")
+	local ram = service.mounts[player]
+	assert(ram and ram.model:FindFirstChild("Leather saddle") and profile.Wildlands.TrailRam)
+	local Mount = require(server.MountService)
+	Mount.step(service, 0.1)
+	assert(ram.humanoid.WalkSpeed > ram.walkSpeed)
+	action("Stable", "Dismount")
+	assert(not service.mounts[player] and not ram.model.Parent and ram.humanoid.WalkSpeed == ram.walkSpeed)
+	assert(assert(Profile.decode(profile)).Wildlands.TrailRam)
+	print("RIFT_HUNT_AND_STABLE_PASS")
 	assert(Profile.decode(profile).Wildlands.GrowthKnown)
 	near(world.returnPads.Barbarian)
 	action("Wildlands", "Leave")

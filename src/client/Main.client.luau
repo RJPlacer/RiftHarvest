@@ -164,6 +164,13 @@ close.Activated:Connect(function()
 	selection.Visible = false
 end)
 local awakened = false
+local mounted = false
+local function dismount(_, state)
+	if state == Enum.UserInputState.Begin then
+		net.Request:FireServer("Stable", "Dismount")
+	end
+	return Enum.ContextActionResult.Sink
+end
 local function action(name, state)
 	if state ~= Enum.UserInputState.Begin or selection.Visible or journal.isOpen() or not awakened then
 		return Enum.ContextActionResult.Pass
@@ -226,6 +233,16 @@ end
 net.Snapshot.OnClientEvent:Connect(function(s)
 	setQuiet(s.Quiet)
 	awakened = s.Race ~= ""
+	if s.Mounted ~= mounted then
+		mounted = s.Mounted
+		if mounted then
+			ContextActionService:BindAction("Dismount", dismount, true, Enum.KeyCode.X, Enum.KeyCode.ButtonY)
+			ContextActionService:SetTitle("Dismount", "Dismount")
+			ContextActionService:SetPosition("Dismount", UDim2.new(1, -105, 1, -345))
+		else
+			ContextActionService:UnbindAction("Dismount")
+		end
+	end
 	journal.update(s)
 	survival.Text =
 		string.format("Mana %d/%d | Hunger %d%%", math.floor(s.Mana), s.Stats.Mana or 0, math.floor(s.Hunger))
@@ -242,7 +259,12 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 	)
 	mode.Text = s.SaveMode
 	local value, maximum = s.Stamina or 0, s.MaxStamina or 1
-	staminaText.Text = string.format("Stamina %d/%d | Dodge 30", math.floor(value), maximum)
+	if mounted then
+		value, maximum = s.MountStamina, 100
+	end
+	staminaText.Text = if mounted
+		then string.format("Ram stamina %d/100 | X: dismount", math.floor(value))
+		else string.format("Stamina %d/%d | Dodge 30", math.floor(value), maximum)
 	staminaFill.Size = UDim2.fromScale(math.clamp(value / maximum, 0, 1), 1)
 	staminaFill.BackgroundColor3 = if value >= 30
 		then Color3.fromRGB(162, 196, 117)

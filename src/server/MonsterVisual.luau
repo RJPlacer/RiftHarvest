@@ -1,7 +1,8 @@
 local CollectionService = game:GetService("CollectionService")
 local Scenery = require(script.Parent.Scenery)
+local WildlifeVisuals = require(script.Parent.WildlifeVisuals)
 local Visual = {}
-function Visual.build(model, root, boss)
+local function monsterParts(model, root, boss)
 	local scale = if boss then 1.6 else 1
 	local limbs = {}
 	local parts = {}
@@ -73,6 +74,11 @@ function Visual.build(model, root, boss)
 			shard.CFrame *= CFrame.Angles(0, 0, -side * (0.3 + j * 0.2))
 		end
 	end
+	return { limbs = limbs, parts = parts, core = core }
+end
+function Visual.build(model, root, boss, hunt)
+	local visual = if hunt then WildlifeVisuals.deer(model, root) else monsterParts(model, root, boss)
+	local scale = if boss then 1.6 elseif hunt then 0.84 else 1
 	local board = Instance.new("BillboardGui")
 	board.Size = UDim2.fromOffset(155, 43)
 	board.StudsOffset = Vector3.new(0, 4.8 * scale, 0)
@@ -99,10 +105,15 @@ function Visual.build(model, root, boss)
 	fill.BorderSizePixel = 0
 	fill.Parent = track
 	CollectionService:AddTag(model, "RiftMonster")
-	return { limbs = limbs, parts = parts, fill = fill, board = board, core = core }
+	visual.fill, visual.board = fill, board
+	return visual
 end
 function Visual.pose(m, now, moving)
-	m.visual.core.Color = if m.pending then Color3.fromRGB(245, 111, 82) else Color3.fromRGB(172, 105, 224)
+	if m.visual.core then
+		m.visual.core.Color = if m.pending
+			then Color3.fromRGB(245, 111, 82)
+			else Color3.fromRGB(172, 105, 224)
+	end
 	for _, limb in m.visual.limbs do
 		local angle = if m.pending and limb.arm
 			then -1.3

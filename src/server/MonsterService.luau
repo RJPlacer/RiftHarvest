@@ -9,28 +9,31 @@ function MonsterService.new(world, onDeath, emit, mitigate)
 		MonsterService
 	)
 end
-function MonsterService:spawn(position, boss, kind, rift)
+function MonsterService:spawn(position, boss, kind, rift, hunt)
 	local model = Instance.new("Model")
 	model.Name = kind or (if boss then "Fracture Sentinel" else "Rift-touched Wretch")
 	model.Parent = self.world.root
 	local part = World.part(
 		model,
 		model.Name,
-		if boss then Vector3.new(6, 8, 5) else Vector3.new(3, 5, 3),
+		if boss then Vector3.new(6, 8, 5) elseif hunt then Vector3.new(1.7, 2.6, 3.1) else Vector3.new(3, 5, 3),
 		position,
 		Color3.fromRGB(92, 68, 112)
 	)
 	part.CanCollide = false
 	model.PrimaryPart = part
 	part.Transparency = 1
-	local visual = Visual.build(model, part, boss)
+	local visual = Visual.build(model, part, boss, hunt)
+	local health = if boss then 180 elseif hunt then 52 else 65
 	local m = {
 		model = model,
 		visual = visual,
 		part = part,
 		home = position,
-		hp = if boss then 180 else 65,
-		max = if boss then 180 else 65,
+		hp = health,
+		max = health,
+		hunt = hunt == true,
+		contributors = if hunt then {} else nil,
 		boss = boss,
 		rift = boss or rift == true,
 		ready = 0,
@@ -74,6 +77,9 @@ function MonsterService:damage(m, amount, player)
 	if m.dead then
 		return
 	end
+	if m.contributors and player then
+		m.contributors[player] = (m.contributors[player] or 0) + math.min(amount, m.hp)
+	end
 	m.hp = math.max(0, m.hp - amount)
 	m.model:SetAttribute("Health", m.hp)
 	Visual.health(m)
@@ -82,13 +88,16 @@ function MonsterService:damage(m, amount, player)
 		m.pending = nil
 		m.part.Transparency = 1
 		Visual.dead(m, true)
-		if self.emit then
+		if self.emit and not m.hunt then
 			self.emit("Shatter", m.part.CFrame)
 		end
 		m.part.CanQuery = false
 		self.onDeath(m, player)
+		if m.contributors then
+			table.clear(m.contributors)
+		end
 		if not m.rift then
-			task.delay(22, function()
+			task.delay(if m.hunt then 50 else 22, function()
 				m.hp = m.max
 				m.dead = false
 				m.ready = 0
@@ -128,6 +137,24 @@ function MonsterService:step(dt, now)
 					target, dist = player, d
 				end
 			end
+		end
+		if m.hunt then
+			local offset = m.home - m.part.Position
+			local moving = false
+			if target and offset.Magnitude < 23 then
+				local at = target.Character.HumanoidRootPart.Position
+				local away = (m.part.Position - at) * Vector3.new(1, 0, 1)
+				if away.Magnitude > 0.1 then
+					moving = self:move(m, away.Unit, dt * 11.5, target.Character)
+				end
+			elseif not target and offset.Magnitude > 1 then
+				local flat = offset * Vector3.new(1, 0, 1)
+				if flat.Magnitude > 0.1 then
+					moving = self:move(m, flat.Unit, math.min(flat.Magnitude, dt * 5))
+				end
+			end
+			Visual.pose(m, now, moving)
+			continue
 		end
 		if m.pending and now >= m.pending.at then
 			local pending = m.pending

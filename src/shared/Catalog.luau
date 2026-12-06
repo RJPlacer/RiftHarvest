@@ -1,6 +1,6 @@
 --!strict
 local Catalog = {
-	Version = 4,
+	Version = 5,
 	Capacity = 60,
 	RaceOrder = { "Elf", "Dwarf", "Barbarian" },
 	Races = {

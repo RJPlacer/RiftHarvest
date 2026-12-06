@@ -127,6 +127,18 @@ function Highlands.build(world, World)
 	local dock = marker("Grimhorn fishing dock", -49, 1.55, 585, "RIVER FISHING")
 	local trough = marker("Crag goat feeding post", 28, 1.55, 590, "CRAG GOATS\nTaming and companion care")
 	block("Goat trough", 29, 0.48, 587, 3.8, 0.96, 1.8, timber, Enum.Material.WoodPlanks)
+	local stable = marker("Grimhorn trail stable", 48, 1.6, 576, "TRAIL STABLE\nFit saddles and ride")
+	block("Stable canopy", 58, 5.25, 568, 21, 0.55, 12, timber, Enum.Material.WoodPlanks)
+	for _, x in { 49, 58, 67 } do
+		for _, z in { 563, 573 } do
+			block("Split timber stable post", x, 2.5, z, 0.7, 5, 0.7, timber, Enum.Material.Wood)
+		end
+	end
+	block("Feed manger", 64, 1, 565, 5.4, 2, 1.8, wheat, Enum.Material.WoodPlanks)
+	table.insert(world.clues, {
+		part = marker("Windstep game trail", 19, 1.55, 627, "WINDSTEP GAME TRAIL"),
+		text = "Windstep deer flee when approached. Gather venison and hide after a hunt. Use hide and riverwood to forge a trail saddle.",
+	})
 	block("Dock boards", -51, 0.31, 585, 8, 0.62, 7, timber, Enum.Material.WoodPlanks)
 	local campSites = {
 		marker("Upper riverside clearing", -36, 1.55, 610, "CAMP CLEARING"),
@@ -162,6 +174,9 @@ function Highlands.build(world, World)
 	deposit.CanQuery = false
 	world.nodes.GrimhornEarth = { part = deposit, item = "Earth_Common", ready = 0 }
 	table.insert(world.guards, { position = Vector3.new(4, 3, 685), kind = "Grimhorn Rift Stalker" })
+	for _, at in { Vector3.new(38, 2.3, 655), Vector3.new(-26, 2.3, 662) } do
+		table.insert(world.guards, { position = at, kind = "Windstep deer", hunt = true })
+	end
 
 	world.homes.Barbarian = Vector3.new(0, 5, 534)
 	world.returnPads.Barbarian = marker("Grimhorn waystone", -7, 1.55, 526, "RETURN TO ASHEN HOLLOW")
@@ -216,6 +231,7 @@ function Highlands.build(world, World)
 		watch = watch,
 		dock = dock,
 		trough = trough,
+		stable = stable,
 		campSites = campSites,
 		goat = goat,
 		goatHome = home + Vector3.new(0, 1.7, 0),

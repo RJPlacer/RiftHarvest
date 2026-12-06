@@ -2,13 +2,15 @@
 
 ## Chapter II — The Wildlands
 
-RiftHarvest is an original Roblox medieval fantasy survival MMORPG in development. The Wildlands local build includes Grimhorn Highlands, Barbarian ancestry, farming, fishing, cooking, temporary camps, crag goat companions and Nature–Earth fusion. It also includes the Chapter I opening and the First Fracture. See [the Wildlands slice](docs/WILDLANDS.md) and [Chapter I acceptance](docs/TESTING.md).
+RiftHarvest is an original Roblox medieval fantasy survival MMORPG in development. The Wildlands local build includes Grimhorn Highlands, Barbarian ancestry, farming, fishing, hunting, cooking, temporary camps, crag goat companions, trail rams, and Nature–Earth fusion. It also includes the Chapter I opening and the First Fracture. See [the Wildlands slice](docs/WILDLANDS.md) and [Chapter I acceptance](docs/TESTING.md).
 
 ### Open the local build
 
 Open `build/RiftHarvest-Wildlands.rbxlx` in Roblox Studio and choose **Test → Play** (F5). The world is created when the server starts, so the edit viewport is initially empty. Local profiles survive character death during Play and reset when the session ends. Rojo sync is optional for opening the built place.
 
 To try the Wildlands first, choose **Barbarian** at the Altar of Origins and use the Ancestral Gate. After visiting their homeland, Elf and Dwarf characters can reach the valley from the **Grimhorn trail marker** near the old well. Gather oat seed at the terrace or riverwood along the riverbank. The clan hearth prepares food, fishing rods, and trail camp kits. Collect a Nature and an Earth mana stone to try Growth Essence at the copper refinery.
+
+To ride, choose a role and hunt a Windstep deer past the game trail sign. Dress the remains, gather two riverwood, and forge a Trail Saddle. Fit it at the **Grimhorn trail stable** beside the longhouse, then choose **Ride**. Use movement controls to steer and **X**, gamepad **Y**, or the **Dismount** touch button to return the ram. Stop moving to recover mount stamina.
 
 ### The Awakening route
 

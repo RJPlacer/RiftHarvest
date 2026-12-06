@@ -17,6 +17,9 @@ journey=(ROOT/'src/server/JourneyService.luau').read_text()
 fixture=fixture.replace('--[[JOURNEY]]',journey[journey.index('local Journey ='):])
 wildlands=(ROOT/'src/server/WildlandsService.luau').read_text()
 fixture=fixture.replace('--[[WILDLANDS]]',wildlands[wildlands.index('local Wildlands ='):])
+for module, binding in [('HuntingService', 'Hunting'), ('MountService', 'Mount')]:
+    service=(ROOT/f'src/server/{module}.luau').read_text()
+    fixture=fixture.replace('--[['+binding.upper()+']]',service[service.index(f'local {binding} ='):])
 generated=ROOT/'tests/.generated-game.luau'
 try:
     generated.write_text(fixture.replace('--[[SOURCE]]',source))

@@ -85,7 +85,7 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 4 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 5 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
@@ -115,7 +115,7 @@ old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
 local upgraded = Profile.decode(old)
 check(
 	upgraded ~= nil
-		and upgraded.Version == 4
+		and upgraded.Version == 5
 		and upgraded.Inventory.Void_Rare == 2
 		and upgraded.Equipment.Weapon == "IronBlade"
 		and upgraded.Role == "Archer"
@@ -188,7 +188,7 @@ farmLegacy.Wildlands.FishingXP = nil
 farmLegacy.Wildlands.GrowthKnown = true
 local migrated = assert(Profile.decode(farmLegacy))
 check(
-	migrated.Version == 4
+	migrated.Version == 5
 		and migrated.Wildlands.FarmerXP == 65
 		and migrated.Wildlands.GrowthKnown
 		and migrated.Wildlands.FishingXP == 0,
@@ -203,4 +203,45 @@ migrated.Wildlands.GoatTrust = 3
 check(assert(Profile.decode(migrated)).Wildlands.GoatTrust == 3, "companion trust round trips")
 migrated.Wildlands.GoatTrust = 4
 check(not Profile.decode(migrated), "companion trust outside valid bounds is rejected")
+local previousWildlands: any = Profile.new()
+previousWildlands.Version = 4
+previousWildlands.Wildlands.HunterXP = nil
+previousWildlands.Wildlands.TrailRam = nil
+previousWildlands.Wildlands.FishingXP = 70
+previousWildlands.Wildlands.GoatTrust = 3
+local huntingProfile = assert(Profile.decode(previousWildlands))
+check(
+	huntingProfile.Wildlands.FishingXP == 70
+		and huntingProfile.Wildlands.GoatTrust == 3
+		and huntingProfile.Wildlands.HunterXP == 0
+		and not huntingProfile.Wildlands.TrailRam,
+	"v4 migration preserves fishing and goat bond"
+)
+Profile.add(huntingProfile, "Iron", 59)
+check(
+	not Profile.harvestDeer(huntingProfile)
+		and not huntingProfile.Inventory.Venison
+		and huntingProfile.Wildlands.HunterXP == 0,
+	"deer shares are atomic when a pack is nearly full"
+)
+Profile.remove(huntingProfile, "Iron", 3)
+check(
+	Profile.harvestDeer(huntingProfile)
+		and huntingProfile.Inventory.Venison == 1
+		and huntingProfile.Inventory.DeerHide == 1
+		and huntingProfile.Wildlands.HunterXP == 10,
+	"one harvest grants meat, hide and Hunter XP"
+)
+Profile.add(huntingProfile, "Riverwood", 2)
+check(
+	Profile.craft(huntingProfile, "TrailSaddle") and Profile.fitSaddle(huntingProfile),
+	"hide and riverwood craft a saddle and unlock the ram"
+)
+Profile.add(huntingProfile, "TrailSaddle", 1)
+check(
+	not Profile.fitSaddle(huntingProfile)
+		and huntingProfile.Inventory.TrailSaddle == 1
+		and assert(Profile.decode(huntingProfile)).Wildlands.TrailRam,
+	"ram ownership persists without consuming a second saddle"
+)
 print(string.format("%d core checks passed", count))

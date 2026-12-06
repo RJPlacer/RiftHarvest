@@ -14,6 +14,8 @@ The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the 
 | Riverbank and dock | Gather riverwood, craft a rod at the hearth and equip it in the Journal. Cast at the dock and reel when the panel shows a bite. A catch grants Fishing XP and either highland trout or the less common copperfin perch. |
 | Riverside clearings | Craft a kit from three riverwood, pitch it at a marked clearing, then rest or grill caught fish. Each player can have one camp live for up to three minutes. |
 | Crag goat feeding post | Offer two oats per visit three times, with a pause between feeds. Call the bonded goat here, ask it to follow or stay when nearby, or send it back to the post. Its bond is saved in the profile. |
+| Windstep game trail | Hunt deer near the Old Watch. Deer flee approaching players. Dress the remains for venison, hide, and 10 Hunter XP. The final attacker and hunters who dealt at least one fifth of the animal's health each qualify for one share. |
+| Grimhorn trail stable | Forge a saddle from one deer hide and two riverwood. Fit it at the stable to register a trail ram. Ride with normal movement, stop to catch your breath, or return to the stable and feed one oat to restore stamina. Press X, gamepad Y, or tap Dismount. |
 
 ## Starter loadout and affinity
 
@@ -26,17 +28,21 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 ## Architecture and profile compatibility
 
 - `Highlands.luau` builds the region and the bounded goat behavior. `WildlandsService.luau` binds the region's world prompts to the existing command dispatcher.
-- `Profile.luau` keeps the v3 plot, farming XP, landmark and fusion discoveries and adds v4 fishing XP and goat trust. Migration accepts v1 through v3 and preserves ancestry, roles, gear, currency, inventory and rift progress. The save service keeps the existing store identifier and lease protocol.
+- `Profile.luau` preserves the plot, fishing, goat bond, and prior progression. Schema v5 adds Hunter XP and trail ram ownership. Migration accepts v1 through v4. The save service keeps the existing store identifier and lease protocol.
 - The plot stores one server-generated Unix timestamp when watered. On rehydrate it can mature at most once, grants no passive yields, and changes status when queried. In the portable build the save adapter remains disabled, so persistent offline growth is covered by timestamp and migration tests.
-- Station requirements are part of the recipe data. The server checks the live character, distance and line of sight before transactions. Inventory, eligibility, yield and experience come from server state. A bound starter seed cannot be dropped to repeatedly extract free seeds from the rack.
+- Station requirements are part of the recipe data. Visitors can use public forges in any homeland. The server checks the live character, distance and line of sight before transactions. Inventory, eligibility, yield and experience come from server state. A bound starter seed cannot be dropped to repeatedly extract free seeds from the rack.
 - Journal panels display crop and recipe states using snapshots. World rows are shared scenery and the personal plot state appears in the Journal.
+- Hunting claims are generated from server damage records, consumed once per eligible hunter, and expire after 40 seconds. Harvesting requires line of sight, proximity, and two pack slots. Venison cooks at the hearth or a personal campfire.
+- Mounts use the avatar locomotion and collision controller with a visible ram and riding pose. The server controls the speed boost, stamina, and lifetime. Leaving the rideable area, dismounting, death, or leaving the session returns the ram and clears the temporary rider state. Ownership remains in the profile. There is one registered mount and one playable region for riding in this slice.
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 133 automated checks covering profile migrations, habitat travel, race and role equipment, combat, farming, fishing windows and replay protection, camp limits and cleanup, and goat trust. The isolated Studio gameplay probe stages avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 150 automated checks covering migration, habitat travel, equipment, combat, farming, fishing, camp cleanup, goat trust, hunter contribution and expiry, public forge access, and mount ownership, stamina, and recovery. The isolated Studio gameplay probe stages avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
 The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` verifies the unarmed opening, stowed Elf Archer and Dwarf Warrior loadouts, attack draw, nocked arrow, return to stow, and client attack poses. It also checks gate reuse after respawn. The probe positions each avatar and sends the game's normal actions through its remote API.
 
-This build extends Grimhorn through the river and companion loops. Hunting and remains, rideable mounts, the full stable system, expanded professions and roles, Nocthar and the Hollow Marshes, the optional Human homeland, dynamic weather, and deeper instability remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).
+The `scripts/studio_hunt_ride_smoke.luau` probe passed. It stages a visiting Elf Archer at each stop, then uses the live client and gameplay remotes to hunt, harvest, gather riverwood, craft at the Grimhorn forge, register the ram, ride, and dismount. The probe verified movement, stamina drain and restoration of normal avatar controls.
+
+This build extends Grimhorn through hunting and trail ram riding. More huntable species and mounts, expanded professions and roles, Nocthar and the Hollow Marshes, the optional Human homeland, dynamic weather, and deeper instability remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).
