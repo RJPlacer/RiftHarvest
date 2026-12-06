@@ -64,6 +64,10 @@ Clients send bounded intentions, not damage values, prices, item counts, or rewa
 
 Graphify is installed locally as a separate development tool. See `docs/GRAPHIFY.md`; `python scripts/graphify.py build` refreshes the code map without AI services.
 
+### Smaller development output
+
+RTK OSS is available through `python scripts/rtk.py`, with project-local history and telemetry disabled. Use `python scripts/rtk.py test python scripts/check.py` for condensed check output and `python scripts/rtk.py gain --project` for measured estimates. See `docs/RTK.md`.
+
 ### Saving and assets
 
 Default **EnableCloudSaves=false** makes no DataStore calls. The cloud adapter is implemented and tested with a mock store, but it has not been verified against Roblox cloud services. It rejects unsupported/corrupt profiles, refuses a second active lease, clones save snapshots, and freezes/kicks on uncertain save ownership/failure. Lease duration is 180 seconds and autosave runs every 45 seconds. A crash can lose changes since the last successful save. Production needs migration, retry/recovery, load and failure testing first.
