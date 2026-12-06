@@ -1,81 +1,63 @@
-# Rift Harvest — playable simulator starter
+# RiftHarvest — The Fractured World of Vaeltharyn
+## Chapter I: The Awakening
 
-A rift storm damaged a small town. Gather crystal energy, deliver it to the refinery for repair wages, and restore water, the clinic, homes, and a bridge. Everyone in the server contributes to the same visible rebuilding project. A rift pulse doubles extraction for 10 seconds every 45 seconds.
+An original medieval fantasy survival MMORPG in early development. This chapter is a **graybox vertical-slice candidate**, with locally tested rules and server services. It has **not completed a Roblox Studio playthrough**. No game, asset, purchase, or GitHub repository was published.
 
-**Version 2:** compact side HUD, fewer floating labels, and a four-project town-rebuilding chapter. See `UPDATE-v2.md` for the story and a short playtest.
+The existing RiftHarvest project was adapted in place. `legacy/town-v2/` preserves the old runnable simulator prototype, and Git commit `f0f2cc7` preserves the original source. The simulator loop is not part of the new chapter.
 
-**Start here:** open `RiftHarvest.rbxlx` in Roblox Studio, then press **F5 / Test**. The world is built when the server starts, so an empty viewport before testing is expected. This file contains all game scripts; Rojo, Python, Blender, and VS Code are not required to play it.
+### Open the chapter
 
-**Progress is session-only.** Personal balances survive character death but reset on leaving. The shared town lasts for this server; a fresh server or stopped test resets it. This starter has no saving, purchases with Robux, pets, trading, or extra worlds. Complete the Studio checks in `TESTING.md` before sharing it as a playable release.
+Open `build/RiftHarvest-Awakening.rbxlx` in Roblox Studio. Use **Test / Play (F5)** to spawn a character. The world is built on the server at runtime, so the edit viewport starts empty. No Rojo connection, asset upload, cloud API access, or publishing is required to try the local place.
 
-## Windows setup — Studio only
+1. You awaken in abandoned **Ashen Hollow**. Walk to the **Altar of Awakening** and use its prompt (E / tap / gamepad X).
+2. Choose **Elf** or **Dwarf**. You start as a Warrior. Elf arrives in **Elderweald**; Dwarf arrives in **Stonewake**. Ancestry is permanent for this profile. In the default local mode, leaving the session resets that profile.
+3. Follow the homeland north to the glowing mana stones. Defeat the purple **Rift-touched Wretch** using **F**, the touch **Strike** button, or gamepad R2. You strike the closest living monster within 10 studs and clear line of sight. Attack cooldown: 0.65 seconds. There are no player damage targets.
+4. Monsters turn red 0.85 seconds before a melee hit. Move out of reach to evade. **Q / Ancestry / gamepad L2** uses your racial ability: Elf restores 35 HP; Dwarf resists 70% of incoming monster damage for 5 seconds. Ability cooldown: 12 seconds.
+5. Harvest three **Nature_Common** or **Earth_Common** stones using their prompts. Nodes deplete for 20 seconds across all players. A nearby living monster blocks gathering. Your pack holds 60 stones total.
+6. Use your homeland waystone to return to the village. Follow the central road north to the **Fractured Gate**. Its prompt consumes three common stones and sends you into the fracture.
+7. Defeat the **Fracture Sentinel** within 120 seconds, alone or with other players who enter. Surviving enrolled players in the arena receive one **Void_Rare** stone and 100 XP. The encounter resets after victory, failure, or the last participant leaving. Death and retreat consume the entry offering. No ordinary inventory is lost on death in this chapter.
+8. Your ancestry and pack survive character death; stopping Play or leaving resets everything in default session-only mode.
 
-1. If Studio is missing, install it from [Roblox Creator Hub](https://create.roblox.com/docs/studio/setup), then sign in with your Roblox account.
-2. Extract the downloaded project ZIP into a normal folder first. In Studio, use **Open from File** to open `RiftHarvest.rbxlx`.
-3. Open the **Explorer** and **Output** panels from Studio's window/view controls. Press **F5** in **Test** mode, rather than Run mode, to spawn an avatar.
-4. Move with WASD. At a mint crystal, use the on-screen Gather prompt (**E** on keyboard; tap the prompt on touch; **X** on a gamepad). Each activation gathers once. Move among crystals when they recharge.
-5. Carry 20 energy to the **gold refinery** near spawn. Use its prompt or the HUD's **Sell** button while close to it. A full initial tank sells for 60 coins.
-6. Go to the **blue workshop**, use its prompt or **Upgrades**, and buy the **Copper siphon** for 60 coins. It gathers 4 energy instead of 2. Upgrade buttons also work with touch.
-7. Wait for the purple pulse, which begins 35 seconds after server startup. Gathering doubles during its 10-second active window.
-8. Keep delivering energy: the pump is restored at 20 total energy, clinic at 60, homes at 120, and bridge at 200. The bridge opens and residents return home. Expand **TOWN MISSION +** for the current reason and objective.
-9. Stop the test to return to editing. Save a local copy after any edits. No API access or publishing is needed for the basic loop.
+### Local development
 
-If an old version is open in Studio, save custom edits separately, close that place, and reopen the updated file before testing. Changes to the file on disk do not update an already open place.
+The canonical working folder remains the original project folder dated 2026-12-05. Open it with the supplied `RiftHarvest.code-workspace` shortcut. Local tools live in ignored `.tools/`; no system PATH changes are required.
 
-The island, prompts, and HUD are procedural prototypes. Nothing is downloaded at runtime and no external assets, paid items, plugins, or API keys are used.
+```powershell
+python scripts/check.py
+.\.tools\rojo.exe serve default.project.json --address 127.0.0.1
+```
 
-## Optional — web-development-style workflow with Rojo
+For live sync, open the generated place, connect the Rojo 7 Studio plugin to `localhost:34872`, review the proposed changes, then accept. Rojo owns the mapped scripts. Save source files in VS Code and restart Play to rerun server initialization. Source changes do not update an already-open standalone place unless Rojo is connected or you reopen a rebuilt file.
 
-Use this route to edit Luau in VS Code or another editor and sync into Studio. Rojo is optional and is not assumed to be installed.
+VS Code includes a **RiftHarvest: check and build** task and a local-only Rojo serve task. `rokit.toml` pins tool versions for future toolchain installs. Rokit itself is available at `.tools/rokit.exe`; it has not been installed into a global PATH. `scripts/setup_tools.py` can restore portable tools on another Windows x64 machine, using official release URLs.
 
-1. Install Rojo 7 using its [official Windows/VS Code instructions](https://rojo.space/docs/v7/getting-started/installation/). You need both the Rojo server and its matching Studio plugin. The VS Code extension does **not** add the CLI to PATH.
-2. Open this project folder in your editor. If using the CLI, verify `rojo --version`. A portable download also works: replace `rojo` below with its executable's full path.
-3. From PowerShell in this folder:
+### Architecture
 
-   ```powershell
-   rojo build default.project.json -o RiftHarvest.rbxlx
-   rojo serve default.project.json
-   ```
+| Location | Responsibility |
+|---|---|
+| `src/shared/Catalog.luau` | Ancestry stats, ability names, item registry, timing constants |
+| `src/shared/Profile.luau` | Validated profile schema, pack capacity, ancestry and entry transactions |
+| `src/shared/Rules.luau`, `Lease.luau` | Request validation, cooldowns, finite ranges, atomic session ownership |
+| `src/server/World.luau` | Ashen Hollow ruins, altar, two habitats, stones, portal, arena |
+| `src/server/Appearance.luau` | Original ancestry attachments, R15 scale hooks, derived stat attributes |
+| `src/server/GameService.luau` | Authoritative commands, prompts, inventory, co-op rift lifecycle and rewards |
+| `src/server/MonsterService.luau` | Server-controlled graybox monsters, leashing, telegraphs, damage and respawn |
+| `src/server/DataService.luau` | In-memory profiles; gated cloud adapter with atomic leases and shutdown saving |
+| `src/server/Settings.luau` | Cloud saving stays disabled by default |
+| `src/server/Main.server.luau` | Composition, player lifecycle, autosave/shutdown wiring |
+| `src/client/Main.client.luau` | Race selection, compact collapsible HUD, touch/gamepad controls, feedback |
+| `assets/` | Six original low-poly Blender modules, FBX exports, manifest and rendered preview |
+| `tests/` | Tests of real rule, gameplay and save-service source with explicit engine adapters |
+| `docs/DESIGN.md`, `docs/TESTING.md` | Full future vision and Studio acceptance checklist |
 
-4. Open the built `RiftHarvest.rbxlx` in Studio. In the Rojo plugin, connect to `localhost:34872`. Review the sync changes and accept them for this starter place.
-5. Edit a file under `src/`, save it, then restart the playtest. The source files are authoritative for the Rojo-managed scripts. Studio-only code edits are not copied back to disk and may be replaced by the next sync/build.
-6. After editing, rerun `rojo build` to update the standalone place file. Merely saving source files does not rebuild that file.
+Clients send bounded intentions, not damage values, prices, item counts, or reward amounts. The server validates ancestry, living character, distance, line of sight, timing, enrolled rift participants and shared depletion. Character movement remains Roblox client-controlled; this is not a complete anti-cheat system or production economy.
 
-Built with Rojo 7.7.1. The project uses standard Rojo 7 mappings and contains no package dependencies.
+### Saving and assets
 
-## Where things live
+Default **EnableCloudSaves=false** makes no DataStore calls. The cloud adapter is implemented and tested with a mock store, but it has not been verified against Roblox cloud services. It rejects unsupported/corrupt profiles, refuses a second active lease, clones save snapshots, and freezes/kicks on uncertain save ownership/failure. Lease duration is 180 seconds and autosave runs every 45 seconds. A crash can lose changes since the last successful save. Production needs migration, retry/recovery, load and failure testing first.
 
-| File | What to change |
-| --- | --- |
-| `src/shared/Config.luau` | Prices, extraction power, tank capacities, timers, interaction range |
-| `src/shared/Economy.luau` | Pure gathering, selling, and upgrade rules |
-| `src/shared/Rules.luau` | Cooldowns, finite distance check, pulse timing |
-| `src/shared/Town.luau` | Shared rebuilding milestones and objective descriptions |
-| `src/server/Main.server.luau` | Server-owned player state, validated actions, node depletion/respawn |
-| `src/server/World.luau` | Island geometry, stations, crystal placement, prompts |
-| `src/client/Main.client.luau` | HUD, upgrade panel, pulse countdown, server requests |
-| `tests/economy.spec.luau` | Tests of the actual economy and rules modules |
-| `GAME_PLAN.md` | MVP, balance, milestones, Blender handoff |
-| `TESTING.md` | Automated checks and step-by-step Studio acceptance tests |
+Only after a separate private test experience is authorized should cloud testing be configured. Use a dedicated test store; keep production data isolated. See `docs/TESTING.md`.
 
-Studio hierarchy: `ReplicatedStorage/Shared` holds the four shared ModuleScripts; `ServerScriptService/RiftServer` holds `Main` (Script) and `World` (ModuleScript); `StarterPlayer/StarterPlayerScripts/RiftClient` is a LocalScript. During play, the server adds `Workspace/RiftWorld` and `ReplicatedStorage/RiftNet`.
+Blender modules are original grayboxes: wall, doorway, floor, timber, altar and mana shard (188 triangles total). They are **not uploaded or imported into the place**. The current game uses script-built primitive grayboxes so it stays self-contained. Import and check scale, pivots, collision hulls and mobile budgets before replacing those primitives. `assets/manifest.json` records counts and dimensions.
 
-Think of the server scripts as your web backend, the LocalScript as a browser interface, and RemoteEvents as requests. The client can ask to gather or buy; it cannot choose prices, rewards, or balances. Shared modules are replicated for display, but server and client execute separate copies.
-
-## Troubleshooting
-
-- **Empty scene before Play:** expected; `World.build` runs on the server. Use Test/F5 to create the island and avatar.
-- **No HUD:** inspect Output on both client and server; verify the source containers above. Use Test rather than Run.
-- **Sell/upgrade refused:** stand within 12 studs of the appropriate station with a living character. Wait briefly between actions.
-- **Crystal says Recharging:** it is shared by the server's players; it returns 8 seconds after depletion.
-- **Progress reset:** expected when leaving/stopping. Saving is a later milestone, not a broken DataStore configuration.
-- **Studio world edits disappear on Stop:** runtime objects are temporary. Adjust `World.luau` or replace the procedural map in a later iteration.
-- **Rojo not recognized:** install its CLI or use the VS Code extension's server controls; see the official installation page above.
-
-## Before publishing
-
-Finish the manual tests, add persistent profiles with session locking, and test reconnects and save failures. Publish a separate private test experience first. This prototype validates server-side actions but is not a complete anti-cheat system: Roblox character movement still needs a movement/teleport validation strategy before competitive progression or a valuable economy.
-
-Keep Studio access to live production data stores disabled. If saving is added, test it in a separate published test experience, as explained in [Roblox's data-store guidance](https://create.roblox.com/docs/cloud-services/data-stores). No DataStore setting is needed for this starter.
-
-References: [Rojo project format](https://rojo.space/docs/v7/project-format/), [Roblox client/server security](https://create.roblox.com/docs/scripting/security/client-server-boundary), [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes).
+The chapter is the foundation for an MMORPG, not a finished MMO. Level scaling, survival, crafting, trading, housing, PvP and cross-server progression are planned in `docs/DESIGN.md`.

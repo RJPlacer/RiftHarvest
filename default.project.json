@@ -1,14 +1,52 @@
 {
-  "name": "Rift Harvest",
+  "name": "RiftHarvest - The Awakening",
   "tree": {
     "$className": "DataModel",
-    "Workspace": { "$className": "Workspace", "$properties": { "FilteringEnabled": true, "Gravity": 196.2 } },
-    "Lighting": { "$className": "Lighting", "$properties": { "ClockTime": 15, "Brightness": 2, "Ambient": [0.35, 0.4, 0.5], "OutdoorAmbient": [0.55, 0.6, 0.65] } },
-    "ReplicatedStorage": { "$className": "ReplicatedStorage", "Shared": { "$path": "src/shared" } },
-    "ServerScriptService": { "$className": "ServerScriptService", "RiftServer": { "$path": "src/server" } },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "Gravity": 196.2,
+        "StreamingEnabled": true
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "ClockTime": 17.2,
+        "Brightness": 2,
+        "Ambient": [
+          0.34,
+          0.37,
+          0.42
+        ],
+        "OutdoorAmbient": [
+          0.45,
+          0.48,
+          0.5
+        ],
+        "FogEnd": 650
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "RiftServer": {
+        "$path": "src/server"
+      }
+    },
     "StarterPlayer": {
       "$className": "StarterPlayer",
-      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "RiftClient": { "$path": "src/client/Main.client.luau" } }
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "RiftClient": {
+          "$path": "src/client/Main.client.luau"
+        }
+      }
     }
   }
 }

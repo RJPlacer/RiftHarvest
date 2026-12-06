@@ -1,6 +1,8 @@
+.tools/
 build/
+sourcemap.json
 *.rbxl.lock
 *.rbxlx.lock
-.DS_Store
-tests/.server-test.generated.luau
 __pycache__/
+tests/.generated*
+assets/*.blend1

@@ -1,26 +1,37 @@
-# Verification report
+# RiftHarvest verification — 6 December 2026
 
-Checked on 5 December 2026. Tools were downloaded as portable official binaries into the build workspace; they are not required to open the delivered place and are not included in this project.
+## Tool verification
 
-| Check | Result |
-| --- | --- |
-| Actual economy/rules unit tests | **17 passed**, official Luau 0.749 CLI |
-| Actual server script with mocked Roblox services | **14 passed**, official Luau 0.749 CLI |
-| Town progression unit tests | **8 passed**, official Luau 0.749 CLI |
-| Type analysis of four pure shared modules and unit tests | **Passed**, no diagnostics |
-| Compilation of all seven game source files | **Passed**, Luau compiler |
-| Rojo project build | **Passed**, Rojo 7.7.1 produced `RiftHarvest.rbxlx` |
-| Project JSON and built place XML | **Parsed successfully** |
-| Embedded script classes, names, and content | **All seven match source files** |
-| Original Studio playthrough | **User reported working** |
-| Version 2 HUD, town repairs, and bridge playthrough | **Not run; pending** |
-| Two-client replication and simultaneous prompt use in Studio | **Not run; pending** |
-| Phone rendering, touch controls, and controller navigation | **Not run; pending** |
+Studio 0.749.0.7491426, Blender 5.3.0, VS Code 1.149.0 and Git 2.47.1.windows.1 are installed. Rojo 7.7.1 and Luau 0.749 were reused. Portable Rokit 1.2.0, StyLua 2.6.0, Selene 0.33.0 and Luau LSP 1.70.1 were added. Rojo's local Studio plugin and the Rojo/Luau LSP/StyLua/Selene VS Code extensions were installed. Detailed paths and limits are in `docs/TOOLCHAIN.md`.
 
-The server fixture executes `src/server/Main.server.luau` itself against simplified services. It does not duplicate its transaction logic. Checks cover malformed/unknown requests, registered targets outside range, dead characters, cooldowns across nodes and prompt/remote routes, two players competing for the last unit, distant selling/buying, server prices and affordability, player isolation, node recharge timing, pulse rewards, and session cleanup.
+## Foundation and build checks
 
-The fixture substitutes Roblox objects and world construction. It cannot validate real engine APIs, rendering, physics, ProximityPrompt delivery, character spawning, network replication, or UI layout. Use `TESTING.md` for those acceptance checks. The place is a built starter prototype, not a Studio-certified release.
+| Check | Actual result |
+|---|---|
+| Pure rules/profile/lease suite | **25 passed**, official Luau CLI |
+| Actual GameService with mocked engine objects | **22 passed** |
+| Actual DataService with mocked cloud store | **11 passed** |
+| Total automated assertions | **58 passed** |
+| StyLua formatting | Passed |
+| Selene on 12 game scripts | 0 errors, 0 warnings, 0 parse errors |
+| Luau strict analysis of pure shared modules/tests | Passed |
+| Luau compilation of all 12 game scripts | Passed |
+| Luau LSP / Roblox definitions / Rojo sourcemap analysis | Passed; nonstrict engine modules, no diagnostics |
+| Rojo chapter place and sourcemap build | Passed |
+| Built XML, all 12 embedded sources, classes and names | Match source / expected mappings |
+| JSON config and helper Python syntax | Passed |
+| Local Rojo server API smoke check | HTTP 200, MessagePack response identifies 7.7.1; temporary server stopped |
+| Original Blender kit | Six FBX modules, 188 total triangles; .blend saved and PNG rendered/inspected |
+| Git whitespace check | Passed |
 
-Persistent saving is deliberately outside this MVP. No DataStore APIs are called. Personal balances reset on leaving; town repairs persist for this server only. A new server or stopped test resets the town. The prototype validates server-owned economy actions but does not include a complete movement/teleport anti-cheat strategy.
+The LSP CLI reports a watcher-registration warning because it is a one-shot check, not an editor client; automatic watching was not part of that check. Compilation/type analysis does not execute Roblox engine APIs.
 
-Version 2 adds cooperative town progress, visible public works, a bridge unlock, and compact side feedback. Additional checks cover threshold carryover, invalid contributions, completion caps, server isolation, sale-only progress, duplicate sales, synchronized player snapshots, fabricated amounts, and the shared town surviving a personal rejoin. New engine/UI behavior remains unverified until a Studio playtest.
+## Roblox engine checks
+
+Studio was launched and its window returned. Computer Use was then stopped by physical Escape. **No chapter engine playthrough was completed**. Roblox login state is unverified. Solo gameplay, two-client replication, prompts, R6/R15 appearance, streamed regions, collision/physics, phone rendering and controller usability remain pending. `docs/TESTING.md` provides reproducible acceptance steps. The previous simulator's playability is not evidence that this new chapter works in Studio.
+
+The mock fixtures execute actual service source and validate transactions/state boundaries. They replace Roblox services and do not prove engine behavior, rendering, network replication, physics or real cloud persistence. Monster pursuit is a simple open-space graybox controller, not production pathfinding. Full movement anti-cheat, item transactions, production save recovery and MMO load testing remain future work.
+
+## Persistence and publication checks
+
+Cloud saving is implemented behind `EnableCloudSaves=false`; default runs make no DataStore calls. Cloud lease/load/save/failure decisions passed mock tests only. No real cloud save, private or public experience publication, asset upload, GitHub push, paid installation, trial or purchase occurred. The optional Blender Bridge subscription blocker was avoided by using installed local Blender; no paid dependency is necessary for this chapter.

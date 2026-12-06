@@ -1,0 +1,14 @@
+{
+  "luau-lsp.platform.type": "roblox",
+  "luau-lsp.sourcemap.enabled": true,
+  "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
+  "luau-lsp.sourcemap.autogenerate": true,
+  "luau-lsp.sourcemap.rojoPath": ".tools/rojo.exe",
+  "luau-lsp.server.path": ".tools/luau-lsp.exe",
+  "stylua.styluaPath": ".tools/stylua.exe",
+  "selene.selenePath": ".tools/selene.exe",
+  "[luau]": {
+    "editor.defaultFormatter": "JohnnyMorganz.stylua",
+    "editor.formatOnSave": true
+  }
+}

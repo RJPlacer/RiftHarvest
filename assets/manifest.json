@@ -1,0 +1,78 @@
+{
+  "authoring": "Original RiftHarvest graybox kit; generated in Blender 5.3",
+  "modules": [
+    {
+      "name": "Wall_4x4",
+      "triangles": 48,
+      "vertices": 32,
+      "dimensions_blender_units": [
+        4.0,
+        0.550000011920929,
+        4.199999809265137
+      ],
+      "pivot": "ground center",
+      "file": "Wall_4x4.fbx"
+    },
+    {
+      "name": "Doorway_4x4",
+      "triangles": 36,
+      "vertices": 24,
+      "dimensions_blender_units": [
+        4.0,
+        0.800000011920929,
+        4.0
+      ],
+      "pivot": "ground center",
+      "file": "Doorway_4x4.fbx"
+    },
+    {
+      "name": "Floor_4x4",
+      "triangles": 12,
+      "vertices": 8,
+      "dimensions_blender_units": [
+        4.0,
+        4.0,
+        0.30000001192092896
+      ],
+      "pivot": "ground center",
+      "file": "Floor_4x4.fbx"
+    },
+    {
+      "name": "Timber_4",
+      "triangles": 12,
+      "vertices": 8,
+      "dimensions_blender_units": [
+        0.4000000059604645,
+        0.4000000059604645,
+        4.0
+      ],
+      "pivot": "ground center",
+      "file": "Timber_4.fbx"
+    },
+    {
+      "name": "Awakening_Altar",
+      "triangles": 60,
+      "vertices": 40,
+      "dimensions_blender_units": [
+        3.0,
+        2.4000000953674316,
+        1.6399999856948853
+      ],
+      "pivot": "ground center",
+      "file": "Awakening_Altar.fbx"
+    },
+    {
+      "name": "Mana_Shard",
+      "triangles": 20,
+      "vertices": 14,
+      "dimensions_blender_units": [
+        0.952627956867218,
+        1.100000023841858,
+        2.4000000953674316
+      ],
+      "pivot": "ground center",
+      "file": "Mana_Shard.fbx"
+    }
+  ],
+  "runtime_status": "Not uploaded/imported into Roblox. Runtime uses original primitive grayboxes. Verify scale and collisions in Studio before substitution."
+}

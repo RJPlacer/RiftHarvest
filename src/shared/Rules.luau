@@ -1,22 +1,39 @@
 --!strict
 local Rules = {}
-
-function Rules.inRange(distance: number, maximum: number): boolean
-	-- NaN fails distance >= 0; infinity fails distance <= maximum.
-	return distance >= 0 and distance <= maximum
+function Rules.finite(n: any): boolean
+	return type(n) == "number" and n == n and math.abs(n) < math.huge
 end
-
-function Rules.allow(timestamps: { [string]: number }, key: string, now: number, interval: number): boolean
-	local previous = timestamps[key]
-	if previous ~= nil and now - previous < interval then return false end
-	timestamps[key] = now
+function Rules.inRange(distance: number, maximum: number): boolean
+	return Rules.finite(distance) and distance >= 0 and distance <= maximum
+end
+function Rules.allow(times: { [string]: number }, key: string, now: number, interval: number): boolean
+	if not Rules.finite(now) then
+		return false
+	end
+	local previous = times[key]
+	if previous and now - previous < interval then
+		return false
+	end
+	times[key] = now
 	return true
 end
-
-function Rules.pulse(elapsed: number, period: number, duration: number): (boolean, number)
-	local phase = elapsed % period
-	local active = phase >= period - duration
-	return active, math.ceil(if active then period - phase else period - duration - phase)
+function Rules.validAction(action: any, arg: any): boolean
+	if type(action) ~= "string" or #action > 16 then
+		return false
+	end
+	if action == "ChooseRace" then
+		return arg == "Elf" or arg == "Dwarf"
+	end
+	if action == "Gather" then
+		return type(arg) == "string" and #arg <= 32
+	end
+	return arg == nil
+		and (
+			action == "Sync"
+			or action == "Attack"
+			or action == "Ability"
+			or action == "EnterRift"
+			or action == "Return"
+		)
 end
-
 return table.freeze(Rules)

@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "RiftHarvest: check and build",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/check.py"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RiftHarvest: Rojo serve (local only)",
+      "type": "process",
+      "command": "${workspaceFolder}/.tools/rojo.exe",
+      "args": [
+        "serve",
+        "default.project.json",
+        "--address",
+        "127.0.0.1"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
