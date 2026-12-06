@@ -85,7 +85,7 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 3 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 4 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
@@ -115,7 +115,7 @@ old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
 local upgraded = Profile.decode(old)
 check(
 	upgraded ~= nil
-		and upgraded.Version == 3
+		and upgraded.Version == 4
 		and upgraded.Inventory.Void_Rare == 2
 		and upgraded.Equipment.Weapon == "IronBlade"
 		and upgraded.Role == "Archer"
@@ -181,4 +181,26 @@ check(
 )
 resumed.Wildlands.WateredAt = -5
 check(Profile.decode(resumed) == nil, "invalid saved crop timestamp rejected")
+local farmLegacy: any = Profile.new()
+farmLegacy.Version = 3
+farmLegacy.Wildlands.FarmerXP = 65
+farmLegacy.Wildlands.FishingXP = nil
+farmLegacy.Wildlands.GrowthKnown = true
+local migrated = assert(Profile.decode(farmLegacy))
+check(
+	migrated.Version == 4
+		and migrated.Wildlands.FarmerXP == 65
+		and migrated.Wildlands.GrowthKnown
+		and migrated.Wildlands.FishingXP == 0,
+	"v3 farm and discovery progress survive fishing migration"
+)
+Profile.add(migrated, "SylvarisRecurve", 1)
+migrated.Role = "Warrior"
+check(not Profile.equip(migrated, "SylvarisRecurve"), "crafted bow requires Archer role")
+migrated.Role = "Archer"
+check(Profile.equip(migrated, "SylvarisRecurve"), "compatible Archer equips crafted bow")
+migrated.Wildlands.GoatTrust = 3
+check(assert(Profile.decode(migrated)).Wildlands.GoatTrust == 3, "companion trust round trips")
+migrated.Wildlands.GoatTrust = 4
+check(not Profile.decode(migrated), "companion trust outside valid bounds is rejected")
 print(string.format("%d core checks passed", count))

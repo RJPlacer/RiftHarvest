@@ -1,3 +1,4 @@
+local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local Journal = {}
 function Journal.new(gui, request, Profile)
 	local ink = Color3.fromRGB(26, 30, 28)
@@ -105,11 +106,14 @@ function Journal.new(gui, request, Profile)
 					{ "Mage", "Ranged spells that use mana" },
 				}
 			do
-				choose(info[1] .. "  |  " .. info[2], function()
+				local starters = Catalog.StarterGear[snapshot.Race]
+				local title = info[1] .. "  |  " .. (if starters then starters[info[1]] else info[2])
+				choose(title, function()
 					request("Role", info[1])
 					panel.Visible = false
 				end)
 			end
+			label("A starter suited to your ancestry grants +3 power in its role.")
 			label("Train as a Blacksmith alongside your combat role by crafting at a forge.")
 		elseif tab == "Appearance" then
 			label("The Keeper of Origins")
@@ -144,6 +148,56 @@ function Journal.new(gui, request, Profile)
 			elseif stage == "Ready" then
 				farm("Harvest oats and seed", "Harvest")
 			end
+		elseif tab == "Fishing" then
+			label("Grimhorn river dock | Fishing XP " .. snapshot.FishingXP)
+			if snapshot.FishingState == "Bite" then
+				label("BITE! Reel now.")
+			elseif snapshot.FishingState == "Waiting" then
+				label("Float steady. Wait for a bite.")
+			elseif snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			local idle = snapshot.FishingState == "Idle"
+			choose(if idle then "Cast line" else "Reel in", function()
+				request("Wildlands", if idle then "Cast" else "Reel")
+			end)
+		elseif tab == "Companion" then
+			label("Crag goat | Trust " .. snapshot.GoatTrust .. "/3")
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			local actions = if snapshot.GoatTrust < 3
+				then { { "Offer two oats at the post", "FeedGoat" } }
+				elseif snapshot.GoatState == "At post" then { { "Call goat from the post", "CallGoat" } }
+				else {
+					if snapshot.GoatState == "Following"
+						then { "Stay here", "StayGoat" }
+						else { "Follow me", "FollowGoat" },
+					{ "Send back to the post", "StableGoat" },
+				}
+			for _, action in actions do
+				choose(action[1], function()
+					request("Wildlands", action[2])
+				end)
+			end
+		elseif tab == "Camp" then
+			label("Riverside camp")
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			local actions = if snapshot.CampHere
+				then {
+					{ "Rest by the fire", "CampRest" },
+					{ "Grill Highland Trout", "GrilledTrout" },
+					{ "Grill Copperfin Perch", "GrilledPerch" },
+					{ "Pack up", "PackCamp" },
+				}
+				else { { "Pitch camp with one Trail Camp Kit", "Pitch" } }
+			for _, action in actions do
+				choose(action[1], function()
+					request("Wildlands", action[2])
+				end)
+			end
 		elseif tab == "Hearth" or tab == "Refinery" then
 			if snapshot.Message ~= "" then
 				label(snapshot.Message)
@@ -153,6 +207,18 @@ function Journal.new(gui, request, Profile)
 				choose("Cook porridge", function()
 					request("Wildlands", "Porridge")
 				end)
+				for _, recipe in
+					{
+						{ "Craft Riverwood Rod | 2 riverwood", "FishingRod" },
+						{ "Craft Trail Camp Kit | 3 riverwood", "CampKit" },
+						{ "Grill Highland Trout", "GrilledTrout" },
+						{ "Grill Copperfin Perch", "GrilledPerch" },
+					}
+				do
+					choose(recipe[1], function()
+						request("Wildlands", recipe[2])
+					end)
+				end
 			else
 				label(
 					"Growth Essence\n1 Nature stone + 1 Earth stone\nStable at the Grimhorn refinery. Enrich one planted crop before watering."
@@ -184,6 +250,11 @@ function Journal.new(gui, request, Profile)
 			end
 		else
 			label("Travel journal")
+			if snapshot.GoatTrust == 3 then
+				choose("Crag goat | " .. snapshot.GoatState, function()
+					open("Companion")
+				end)
+			end
 			if snapshot.Race ~= "" then
 				choose(
 					if snapshot.Quiet then "Show butterfly effects" else "Hide butterfly effects",
@@ -203,6 +274,19 @@ function Journal.new(gui, request, Profile)
 				end
 			end
 			local a = snapshot.Stats
+			if a.WeaponName then
+				label(
+					a.WeaponName
+						.. (
+							if a.WeaponSynergy > 0
+								then " | Ancestral synergy +" .. a.WeaponSynergy .. (if snapshot.Role
+										== "Mage"
+									then " magic"
+									else " physical")
+								else ""
+						)
+				)
+			end
 			if a.Strength then
 				label(
 					string.format(
@@ -320,6 +404,9 @@ function Journal.new(gui, request, Profile)
 					or previous.CropStage ~= s.CropStage
 					or previous.Ridge ~= s.Ridge
 					or previous.GrowthKnown ~= s.GrowthKnown
+					or (tab == "Fishing" and previous.FishingState ~= s.FishingState)
+					or (tab == "Camp" and previous.CampHere ~= s.CampHere)
+					or (tab == "Companion" and previous.GoatState ~= s.GoatState)
 					or (tab == "Pack" and s.Message == "Equipment updated.")
 				)
 			then

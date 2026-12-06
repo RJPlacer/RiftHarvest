@@ -10,8 +10,16 @@ function Journey.stats(p)
 		return {}
 	end
 	local weapon = Profile.Items[p.Equipment.Weapon or ""]
+	if weapon and weapon.Role and weapon.Role ~= p.Role then
+		weapon = nil
+	end
 	local armor = Profile.Items[p.Equipment.Armor or ""]
 	local mastery = math.min(4, math.floor(p.RoleXP / 120))
+	local starter = Catalog.StarterGear[p.Race][p.Role]
+	local synergy = if starter and (not weapon or not weapon.Ancestry or weapon.Ancestry == p.Race)
+		then Catalog.AncestralGearBonus
+		else 0
+	local focusPower = if weapon and weapon.Role == "Mage" then weapon.Power or 0 else 0
 	return {
 		Strength = race.Strength,
 		Vitality = race.Vitality,
@@ -25,8 +33,15 @@ function Journey.stats(p)
 		Affinity = race.Affinity,
 		Health = race.Health,
 		Mana = race.Mana,
-		Physical = race.Power + (if weapon then weapon.Power or 0 else 0) + mastery,
-		Magic = race.Intellect + race.Wisdom + mastery,
+		Physical = race.Power
+			+ (if weapon and weapon.Role ~= "Mage" then weapon.Power or 0 else 0)
+			+ mastery
+			+ (if p.Role ~= "Mage" then synergy else 0),
+		Magic = race.Intellect + race.Wisdom + mastery + focusPower + (if p.Role == "Mage"
+			then synergy
+			else 0),
+		WeaponName = if weapon and weapon.Ancestry then weapon.Name else starter,
+		WeaponSynergy = synergy,
 		Defense = math.floor(race.Vitality / 5) + (if armor then armor.Defense or 0 else 0),
 		Resistance = math.floor(race.Wisdom / 3),
 		Speed = race.Speed,
@@ -89,9 +104,18 @@ function Journey.action(g, player, s, h, action, arg, now)
 		p.Quest = math.max(p.Quest, 3)
 		g:applyAppearance(player, h)
 		say(arg .. " selected. Follow the trail to the corrupted stones.")
-	elseif action == "Equip" and Profile.equip(p, arg) then
-		say("Equipment updated.")
+	elseif action == "Equip" then
+		local item = Profile.Items[arg]
+		if Profile.equip(p, arg) then
+			if item.Slot == "Weapon" then
+				g:applyAppearance(player, h)
+			end
+			say("Equipment updated.")
+		elseif item and item.Role then
+			say("This weapon requires the " .. item.Role .. " role.")
+		end
 	elseif action == "Craft" then
+		local equippedWeapon = p.Equipment.Weapon
 		if
 			g.participants[player]
 			or not (g:near(player, w.villageForge) or g:near(player, w.forges[p.Race]))
@@ -99,11 +123,17 @@ function Journey.action(g, player, s, h, action, arg, now)
 			say("Use a forge to craft.")
 		elseif Profile.craft(p, arg) then
 			p.ForgeXP += if p.Race == "Dwarf" then 15 else 10
+			if p.Equipment.Weapon ~= equippedWeapon then
+				g:applyAppearance(player, h)
+			end
 			say("Forged " .. Profile.Items[Profile.Recipes[arg].Item].Name .. ".", "Craft")
 		else
 			say("Recipe unavailable. Check materials and equipment ownership.", "Craft")
 		end
-	elseif action == "Use" and (arg == "Ration" or arg == "Tonic" or arg == "OatPorridge") then
+	elseif
+		action == "Use"
+		and (arg == "Ration" or arg == "Tonic" or arg == "OatPorridge" or arg == "GrilledFish")
+	then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
 			return
 		end
@@ -111,6 +141,8 @@ function Journey.action(g, player, s, h, action, arg, now)
 			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 40)
 		elseif arg == "OatPorridge" then
 			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 55)
+		elseif arg == "GrilledFish" then
+			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 48)
 		end
 		if arg == "Tonic" then
 			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 25)
@@ -127,6 +159,7 @@ function Journey.action(g, player, s, h, action, arg, now)
 		stamina.LastSpend = now
 		v.BlockUntil = now + 0.65
 		local root = g:body(player)
+		g:drawWeapon(player, false)
 		g.net.Effect:FireAllClients("Prepare", root.CFrame, player.Character, "Guard")
 		say("Guard raised.")
 	elseif action == "Quiet" then

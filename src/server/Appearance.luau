@@ -1,6 +1,6 @@
 local Weapons = require(script.Parent.Weapons)
 local Appearance = {}
-function Appearance.apply(character, race, stats, style, role)
+function Appearance.apply(character, race, stats, style, role, equipped)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")
 	if not humanoid or not stats then
@@ -66,7 +66,7 @@ function Appearance.apply(character, race, stats, style, role)
 			)
 		end
 	end
-	Weapons.mount(character, folder, race, role)
+	Weapons.mount(character, folder, race, role, if equipped and equipped.Role ~= role then nil else equipped)
 	local height = humanoid:FindFirstChild("BodyHeightScale")
 	local width = humanoid:FindFirstChild("BodyWidthScale")
 	if height then

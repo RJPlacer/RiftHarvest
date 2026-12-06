@@ -28,9 +28,12 @@ local CFrame = {
 local now = 0
 local holdAttack = false
 local pendingAttack
+local campExpiry
 local task = {
-	delay = function(_, fn)
-		if holdAttack then
+	delay = function(duration, fn)
+		if duration == 180 then
+			campExpiry = fn
+		elseif holdAttack then
 			pendingAttack = fn
 		else
 			fn()
@@ -51,6 +54,16 @@ local World = {
 	end,
 }
 local Appearance = { apply = function() end }
+local Weapons = { stow = function() end, draw = function() end, nock = function() end }
+local Highlands = {
+	buildCamp = function()
+		return {
+			Destroy = function(self)
+				self.Removed = true
+			end,
+		}
+	end,
+}
 local MonsterService = {
 	new = function()
 		return {}
@@ -223,7 +236,7 @@ human.Health = 100
 request("Attack")
 local first = damages
 g:handle(player, "Attack")
-check(first == 18 and damages == first, "server damage and spam throttle")
+check(first == 21 and damages == first, "server ancestral weapon damage and spam throttle")
 request("Attack", { Damage = 999 })
 check(damages == first, "fabricated damage refused")
 local before = Profile.count(s.data)
@@ -375,9 +388,18 @@ local function at(x)
 end
 world.homes.Barbarian = Vector3.new(210, 0, 0)
 world.returnPads.Barbarian = at(210)
-world.highlands =
-	{ gate = at(10), seed = at(220), field = at(240), hearth = at(260), refinery = at(280), watch = at(310) }
+world.highlands = {
+	gate = at(10),
+	seed = at(220),
+	field = at(240),
+	hearth = at(260),
+	refinery = at(280),
+	watch = at(310),
+	dock = at(320),
+	campSites = { at(340), at(360) },
+}
 local highlands = world.highlands
+highlands.trough = at(380)
 root.Position = Vector3.new(90, 0, 0)
 request("Wildlands", "Travel")
 check(root.Position.x == 90, "distant Grimhorn travel refused")
@@ -415,6 +437,68 @@ local xp = s.data.XP
 request("Wildlands", "Watch")
 request("Wildlands", "Watch")
 check(s.data.Wildlands.Ridge and s.data.XP == xp + 15, "landmark discovery XP granted once")
+root.Position = world.highlands.dock.Position
+request("Wildlands", "Cast")
+check(not s.fishing, "fishing requires equipped rod")
+Profile.add(s.data, "Riverwood", 5)
+root.Position = world.highlands.hearth.Position
+request("Wildlands", "FishingRod")
+request("Wildlands", "CampKit")
+request("Equip", "FishingRod")
+check(
+	s.data.Equipment.Tool == "FishingRod" and s.data.Inventory.CampKit == 1,
+	"gathered materials craft a rod and camp kit"
+)
+root.Position = world.highlands.dock.Position
+request("Wildlands", "Cast")
+request("Wildlands", "Reel")
+check(not s.fishing and s.data.Wildlands.FishingXP == 0, "early reel ends cast without a reward")
+request("Wildlands", "Cast")
+now = s.fishing.BiteAt
+request("Wildlands", "Reel")
+request("Wildlands", "Reel")
+check(
+	(s.data.Inventory.HighlandTrout or 0) + (s.data.Inventory.RiverPerch or 0) == 1
+		and s.data.Wildlands.FishingXP == 10,
+	"one on-time reel rewards exactly one fish and Fishing XP"
+)
+root.Position = world.highlands.campSites[1].Position
+request("Wildlands", "Camp1")
+request("Wildlands", "Pitch")
+check(
+	g.camps[player] and not s.data.Inventory.CampKit,
+	"authorized clearing consumes one kit and pitches camp"
+)
+local otherCamp = world.highlands.campSites[2]
+Profile.add(s.data, "CampKit", 1)
+root.Position = otherCamp.Position
+request("Wildlands", "Camp2")
+request("Wildlands", "Pitch")
+check(g.camps[player].site ~= otherCamp and s.data.Inventory.CampKit == 1, "one live camp per player")
+campExpiry()
+check(not g.camps[player], "camp expires and frees the clearing")
+Profile.add(s.data, "HighlandOats", 4)
+request("Wildlands", "FeedGoat")
+check(s.data.Wildlands.GoatTrust == 0, "goat feeding requires the nearby trough")
+root.Position = highlands.trough.Position
+request("Wildlands", "FeedGoat")
+local oatsAfterFeed = s.data.Inventory.HighlandOats
+request("Wildlands", "FeedGoat")
+check(
+	s.data.Wildlands.GoatTrust == 1 and oatsAfterFeed == s.data.Inventory.HighlandOats,
+	"goat bond consumes oats and throttles repeat feeds"
+)
+s.data.Role = "Archer"
+Profile.add(s.data, "SylvarisRecurve", 1)
+Profile.equip(s.data, "SylvarisRecurve")
+local affinity = Journey.stats(s.data)
+s.data.Race = "Dwarf"
+local other = Journey.stats(s.data)
+check(
+	affinity.WeaponName == "Silverleaf Recurve" and affinity.WeaponSynergy == 3 and other.WeaponSynergy == 0,
+	"weapon affinity boosts only its matching ancestry"
+)
+s.data.Race = "Elf"
 root.Position = world.returnPads.Barbarian.Position
 request("Wildlands", "Leave")
 check(root.Position.z == 23, "visiting Elf can use the Grimhorn return waystone")

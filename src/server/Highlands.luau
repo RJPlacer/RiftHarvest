@@ -124,6 +124,21 @@ function Highlands.build(world, World)
 	local field = marker("Personal terrace plots", -20, 1.65, 555, "OAT TERRACES\nPlant, tend, or harvest")
 	local seed = marker("Clan seed rack", -19, 1.55, 540, "HIGHLAND OAT SEED")
 	local watch = marker("Weathered watch cairn", -8, 1.55, 644, "THE OLD WATCH")
+	local dock = marker("Grimhorn fishing dock", -49, 1.55, 585, "RIVER FISHING")
+	local trough = marker("Crag goat feeding post", 28, 1.55, 590, "CRAG GOATS\nTaming and companion care")
+	block("Goat trough", 29, 0.48, 587, 3.8, 0.96, 1.8, timber, Enum.Material.WoodPlanks)
+	block("Dock boards", -51, 0.31, 585, 8, 0.62, 7, timber, Enum.Material.WoodPlanks)
+	local campSites = {
+		marker("Upper riverside clearing", -36, 1.55, 610, "CAMP CLEARING"),
+		marker("Lower riverside clearing", -33, 1.55, 645, "CAMP CLEARING"),
+	}
+	for index, z in { 570, 595, 624 } do
+		local drift =
+			block("Riverwood branches", -41 + index, 0.55, z, 2.3, 0.9, 1.3, timber, Enum.Material.Wood)
+		drift.CanCollide = false
+		drift.CanQuery = false
+		world.nodes["Riverwood" .. index] = { part = drift, item = "Riverwood", ready = 0, safe = true }
+	end
 	for _, x in { -8, 8 } do
 		local pillar = block("Shattered ridge arch", x, 4, 716, 4, 9, 4, stone, Enum.Material.Slate)
 		pillar.CFrame *= CFrame.Angles(0, 0, x * 0.017)
@@ -199,9 +214,48 @@ function Highlands.build(world, World)
 		hearth = hearth,
 		refinery = refinery,
 		watch = watch,
+		dock = dock,
+		trough = trough,
+		campSites = campSites,
 		goat = goat,
 		goatHome = home + Vector3.new(0, 1.7, 0),
 	}
+end
+
+function Highlands.buildCamp(root, site, World)
+	local model = Instance.new("Model")
+	model.Name = "Riverside trail camp"
+	model.Parent = root
+	local at = Vector3.new(site.Position.X + 4.4, 0, site.Position.Z)
+	local canvas = Color3.fromRGB(140, 118, 77)
+	for _, side in { -1, 1 } do
+		local roof = World.part(
+			model,
+			"Canvas shelter",
+			Vector3.new(2.8, 0.12, 4.2),
+			at + Vector3.new(side * 1.05, 1.55, -1.9),
+			canvas,
+			Enum.Material.Fabric
+		)
+		roof.CFrame *= CFrame.Angles(0, 0, -side * 0.63)
+		roof.CanCollide = false
+		roof.CanQuery = false
+	end
+	local embers = World.part(
+		model,
+		"Covered campfire",
+		Vector3.new(1.1, 0.32, 1.1),
+		at + Vector3.new(-0.6, 0.18, 1.5),
+		wheat,
+		Enum.Material.Neon
+	)
+	embers.CanCollide = false
+	embers.CanQuery = false
+	local light = Instance.new("PointLight")
+	light.Color = wheat
+	light.Range = 11
+	light.Parent = embers
+	return model
 end
 
 function Highlands.moveGoat(region, elapsed, now)

@@ -4,6 +4,7 @@ local Profile = require(Shared.Profile)
 local Rules = require(Shared.Rules)
 local World = require(script.Parent.World)
 local Appearance = require(script.Parent.Appearance)
+local Weapons = require(script.Parent.Weapons)
 local MonsterService = require(script.Parent.MonsterService)
 local DodgeService = require(script.Parent.DodgeService)
 local Journey = require(script.Parent.JourneyService)
@@ -109,6 +110,7 @@ function GameService:drop(player, profile, id, root)
 		self:send(player, "Stand on level ground to drop an item.")
 		return
 	end
+	local equippedWeapon = profile.Equipment.Weapon == id
 	if not Profile.remove(profile, id, 1) then
 		return
 	end
@@ -130,6 +132,12 @@ function GameService:drop(player, profile, id, root)
 	task.delay(90, function()
 		self:removeDrop(player, part)
 	end)
+	if equippedWeapon then
+		local _, humanoid = self:body(player)
+		if humanoid then
+			self:applyAppearance(player, humanoid)
+		end
+	end
 	self:send(player, "Dropped " .. item.Name .. ". You can recover it for 90 seconds.")
 end
 function GameService:send(player, message, choose, panel)
@@ -141,6 +149,7 @@ function GameService:send(player, message, choose, panel)
 	local stamina = self.dodge:state(player, p.Race, os.clock())
 	local unixTime = os.time()
 	local cropStage, cropSeconds = Profile.cropStatus(p, unixTime)
+	local pet = self.companions and self.companions[player]
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
 		Panel = panel,
@@ -162,6 +171,13 @@ function GameService:send(player, message, choose, panel)
 		Count = Profile.count(p),
 		RiftWins = p.RiftWins,
 		FarmerXP = p.Wildlands.FarmerXP,
+		FishingXP = p.Wildlands.FishingXP,
+		GoatTrust = p.Wildlands.GoatTrust,
+		GoatState = if not pet then "At post" elseif pet.following then "Following" else "Staying",
+		FishingState = Wildlands.fishingState(session, os.clock()),
+		CampHere = self.camps ~= nil
+			and self.camps[player] ~= nil
+			and self.camps[player].site == session.campSite,
 		Ridge = p.Wildlands.Ridge,
 		GrowthKnown = p.Wildlands.GrowthKnown,
 		CropStage = cropStage,
@@ -177,14 +193,48 @@ function GameService:send(player, message, choose, panel)
 end
 function GameService:teleport(player, position)
 	self.dodge:cancel(player)
+	local session = self.data.sessions[player]
+	if session then
+		session.fishing = nil
+	end
 	if player.Character then
+		Weapons.stow(player.Character)
 		player.Character:PivotTo(CFrame.new(position))
 	end
+end
+function GameService:rest(player, panel)
+	local s = self.data.sessions[player]
+	local _, h = self:body(player)
+	if not s or s.closing or not s.data.Arrived or not h then
+		return
+	end
+	local times = self.times[player] or {}
+	self.times[player] = times
+	local now = os.clock()
+	if not Rules.allow(times, "Rest", now, 20) then
+		self:send(player, "Rest again in a moment.", false, panel)
+		return
+	end
+	h.Health = math.min(h.MaxHealth, h.Health + 25)
+	Journey.vitals(s, now).Mana = Catalog.Races[s.data.Race].Mana
+	local stamina = self.dodge:state(player, s.data.Race, now)
+	stamina.Value = stamina.Maximum
+	self:send(player, "Restored stamina, mana and some health.", false, panel)
+end
+function GameService:drawWeapon(player, nocked)
+	Weapons.draw(player.Character, nocked)
 end
 function GameService:applyAppearance(player, humanoid)
 	local p = self.data.sessions[player].data
 	local health = humanoid.Health
-	Appearance.apply(player.Character, p.Race, Catalog.Races[p.Race], p.Appearance, p.Role)
+	Appearance.apply(
+		player.Character,
+		p.Race,
+		Catalog.Races[p.Race],
+		p.Appearance,
+		p.Role,
+		Profile.Items[p.Equipment.Weapon or ""]
+	)
 	humanoid.Health = math.min(health, humanoid.MaxHealth)
 end
 function GameService:character(player, character)
@@ -206,7 +256,14 @@ function GameService:character(player, character)
 	player:SetAttribute("Awakened", race ~= "")
 	session.vitals = nil
 	if Catalog.Races[race] then
-		Appearance.apply(character, race, Catalog.Races[race], session.data.Appearance, session.data.Role)
+		Appearance.apply(
+			character,
+			race,
+			Catalog.Races[race],
+			session.data.Appearance,
+			session.data.Role,
+			Profile.Items[session.data.Equipment.Weapon or ""]
+		)
 	end
 	if session.data.Arrived and Catalog.Races[race] then
 		self:teleport(player, self.world.homes[race])
@@ -214,6 +271,7 @@ function GameService:character(player, character)
 		self:teleport(player, Vector3.new(0, 5, 19))
 	end
 	h.Died:Connect(function()
+		Weapons.stow(character)
 		local wasInRift = self.participants[player] ~= nil
 		self.dodge:reset(player)
 		self.participants[player] = nil
@@ -418,8 +476,10 @@ function GameService:handle(player, action, arg)
 		local kind = if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell"
 		local origin, roleId, character = root.Position, p.Role, player.Character
 		local inRift = self.participants[player]
+		self:drawWeapon(player, p.Role == "Archer")
 		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, kind)
 		task.delay(role.Release, function()
+			Weapons.nock(character, false)
 			local current = self:body(player)
 			if
 				not current
@@ -533,7 +593,7 @@ function GameService:handle(player, action, arg)
 	elseif action == "Drop" then
 		self:drop(player, p, arg, root)
 	elseif action == "Wildlands" then
-		Wildlands.action(self, player, s, arg)
+		Wildlands.action(self, player, s, arg, now)
 	else
 		Journey.action(self, player, s, h, action, arg, now)
 	end
@@ -594,26 +654,14 @@ function GameService:bind()
 	end
 	for _, rest in self.world.rests do
 		World.prompt(rest, "Rest by the fire", function(player)
-			local s = self.data.sessions[player]
-			local _, h = self:body(player)
-			if s and not s.closing and s.data.Arrived and h and self:near(player, rest) then
-				local times = self.times[player] or {}
-				self.times[player] = times
-				local now = os.clock()
-				if not Rules.allow(times, "Rest", now, 20) then
-					self:send(player, "Rest again in a moment.")
-					return
-				end
-				h.Health = math.min(h.MaxHealth, h.Health + 25)
-				Journey.vitals(s, now).Mana = Catalog.Races[s.data.Race].Mana
-				self.dodge:state(player, s.data.Race, now).Value =
-					self.dodge:state(player, s.data.Race, now).Maximum
-				self:send(player, "Restored stamina, mana and some health.")
+			if self:near(player, rest) then
+				self:rest(player)
 			end
 		end)
 	end
 	for id, node in self.world.nodes do
-		World.prompt(node.part, "Harvest mana stone", function(p)
+		local verb = if Profile.Items[node.item].Kind == "Mana Stone" then "Harvest " else "Gather "
+		World.prompt(node.part, verb .. Profile.Items[node.item].Name, function(p)
 			self:handle(p, "Gather", id)
 		end)
 	end
@@ -660,6 +708,7 @@ function GameService:bind()
 	end)
 end
 function GameService:remove(player)
+	Wildlands.remove(self, player)
 	local drops = self.drops[player]
 	if drops then
 		for part in drops do

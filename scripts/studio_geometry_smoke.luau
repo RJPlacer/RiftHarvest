@@ -14,19 +14,33 @@ for _, layout in { { "LeftHand", "RightHand" }, { "Left Arm", "Right Arm" } } do
 		limb.CFrame = CFrame.new(500, 8, i * 3)
 	end
 	local weapons = Instance.new("Folder", character)
+	local torso = Instance.new("Part", character)
+	torso.Name = if layout[1] == "LeftHand" then "UpperTorso" else "Torso"
+	torso.Anchored = true
+	torso.CFrame = CFrame.new(500, 8, 4)
 	Weapons.mount(character, weapons, "Elf", "")
-	assert(
-		weapons.RiftBowGrip.RiftGrip.Part0.Name == layout[1] and not weapons:FindFirstChild("Forged blade")
-	)
+	assert(#weapons:GetChildren() == 0, "equipment appears before role choice")
+	Weapons.mount(character, weapons, "Elf", "Archer")
+	assert(weapons.RiftBowGrip.RiftGrip.Part0 == torso and weapons:FindFirstChild("Quiver"))
+	Weapons.draw(character, true)
+	assert(weapons.RiftBowGrip.RiftGrip.Part0.Name == layout[1] and weapons["Nocked arrow"].Transparency == 0)
+	Weapons.nock(character, false)
+	assert(weapons["Nocked arrow"].Transparency == 1)
+	Weapons.stow(character)
+	assert(weapons.RiftBowGrip.RiftGrip.Part0 == torso)
 	weapons:ClearAllChildren()
 	Weapons.mount(character, weapons, "Elf", "Warrior")
 	local sword = weapons.RiftSwordGrip
-	assert(
-		sword.RiftGrip.Part0.Name == layout[2] and weapons["Forged blade"].Position.Y > sword.Position.Y + 0.4
-	)
+	local elfBlade = weapons["Forged blade"].Size
+	assert(sword.RiftGrip.Part0 == torso)
+	Weapons.draw(character, false)
+	assert(sword.RiftGrip.Part0.Name == layout[2] and sword.RiftGrip.C0.UpVector.Y > 0.5)
+	weapons:ClearAllChildren()
+	Weapons.mount(character, weapons, "Dwarf", "Warrior")
+	assert(weapons["Forged blade"].Size ~= elfBlade)
 	weapons:ClearAllChildren()
 	Weapons.mount(character, weapons, "Dwarf", "Mage")
-	assert(weapons.RiftStaffGrip.RiftGrip.Part0.Name == layout[2] and weapons:FindFirstChild("Focus stone"))
+	assert(weapons.RiftStaffGrip.RiftGrip.Part0 == torso and weapons:FindFirstChild("Focus stone"))
 	character:Destroy()
 end
 print("RIFT_WEAPON_MOUNTS_PASS")
@@ -68,7 +82,7 @@ local count = 0
 for _ in world.nodes do
 	count += 1
 end
-assert(count == 12 and highlandParts < 250)
+assert(count == 15 and highlandParts < 250)
 print(
 	"RIFT_ENGINE_GEOMETRY_PASS",
 	Http:JSONEncode({
@@ -301,6 +315,54 @@ local ok, detail = xpcall(function()
 	near(highlands.hearth)
 	action("Wildlands", "Porridge")
 	assert(profile.Inventory.OatPorridge == 1 and profile.Inventory.HighlandOats == 2)
+	for i = 1, 3 do
+		local node = world.nodes["Riverwood" .. i]
+		near(node.part)
+		action("Gather", "Riverwood" .. i)
+	end
+	Profile.add(profile, "Riverwood", 2)
+	near(highlands.hearth)
+	action("Wildlands", "FishingRod")
+	action("Wildlands", "CampKit")
+	action("Equip", "FishingRod")
+	assert(profile.Equipment.Tool == "FishingRod" and profile.Inventory.CampKit == 1)
+	near(highlands.dock)
+	action("Wildlands", "Cast")
+	assert(snapshots[player].FishingState == "Waiting")
+	local session = data.sessions[player]
+	assert(session.fishing, "dock cast was not started")
+	while os.clock() < session.fishing.BiteAt do
+		task.wait(0.04)
+	end
+	action("Wildlands", "Reel")
+	assert(profile.Wildlands.FishingXP == 10)
+	near(highlands.campSites[1])
+	action("Wildlands", "Camp1")
+	action("Wildlands", "Pitch")
+	assert(service.camps[player] and not profile.Inventory.CampKit)
+	action("Wildlands", if profile.Inventory.HighlandTrout then "GrilledTrout" else "GrilledPerch")
+	assert(profile.Inventory.GrilledFish == 1)
+	action("Wildlands", "PackCamp")
+	assert(not service.camps[player])
+	print("RIFT_FISHING_AND_CAMP_PASS")
+	Profile.add(profile, "HighlandOats", 4)
+	near(highlands.trough)
+	for _ = 1, 3 do
+		session.nextGoatFeed = 0
+		action("Wildlands", "FeedGoat")
+	end
+	assert(profile.Wildlands.GoatTrust == 3 and not profile.Inventory.HighlandOats)
+	action("Wildlands", "CallGoat")
+	local pet = service.companions[player]
+	assert(pet and pet.following and pet.model.PrimaryPart)
+	near(pet.model.PrimaryPart)
+	action("Wildlands", "StayGoat")
+	assert(not pet.following)
+	action("Wildlands", "FollowGoat")
+	assert(pet.following)
+	action("Wildlands", "StableGoat")
+	assert(not service.companions[player] and not pet.model.Parent)
+	print("RIFT_GOAT_COMPANION_PASS")
 	assert(Profile.decode(profile).Wildlands.GrowthKnown)
 	near(world.returnPads.Barbarian)
 	action("Wildlands", "Leave")

@@ -1,12 +1,48 @@
+local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local Weapons = {}
-local oak = Color3.fromRGB(100, 67, 41)
-local bronze = Color3.fromRGB(181, 132, 71)
-local silver = Color3.fromRGB(195, 207, 207)
 local wood = Enum.Material.Wood
 local metal = Enum.Material.Metal
+local armed = setmetatable({}, { __mode = "k" })
+local styles = {
+	Elf = {
+		timber = Color3.fromRGB(63, 105, 77),
+		trim = Color3.fromRGB(182, 211, 137),
+		edge = Color3.fromRGB(215, 233, 222),
+		blade = Vector3.new(0.27, 2.65, 0.12),
+		bow = 1.16,
+		stem = 3.15,
+		focus = Color3.fromRGB(119, 237, 180),
+	},
+	Dwarf = {
+		timber = Color3.fromRGB(71, 63, 57),
+		trim = Color3.fromRGB(211, 148, 68),
+		edge = Color3.fromRGB(157, 174, 184),
+		blade = Vector3.new(0.59, 1.91, 0.19),
+		bow = 0.84,
+		stem = 2.49,
+		focus = Color3.fromRGB(240, 166, 82),
+	},
+	Barbarian = {
+		timber = Color3.fromRGB(106, 64, 46),
+		trim = Color3.fromRGB(204, 170, 123),
+		edge = Color3.fromRGB(168, 177, 191),
+		blade = Vector3.new(0.47, 2.79, 0.17),
+		bow = 1.22,
+		stem = 3.57,
+		focus = Color3.fromRGB(168, 162, 237),
+	},
+}
 
-function Weapons.mount(character, folder, race, role)
-	local kind = if role == "Archer" or (role == "" and race == "Elf")
+local function attach(state, drawn)
+	state.grip.Part0 = if drawn then state.hand else state.torso
+	state.grip.C0 = if drawn then state.drawOffset else state.stowOffset
+	state.grip.Transform = CFrame.identity
+	state.grip.Part1.Parent:SetAttribute("WeaponDrawn", drawn)
+end
+
+function Weapons.mount(character, folder, race, role, equipped)
+	armed[character] = nil
+	local kind = if role == "Archer"
 		then "Bow"
 		elseif role == "Mage" then "Staff"
 		elseif role == "Warrior" then "Sword"
@@ -16,9 +52,17 @@ function Weapons.mount(character, folder, race, role)
 	end
 	local side = if kind == "Bow" then "Left" else "Right"
 	local hand = character:FindFirstChild(side .. "Hand") or character:FindFirstChild(side .. " Arm")
-	if not hand or not hand:IsA("BasePart") then
+	local upper = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	local torso = if kind == "Sword" then character:FindFirstChild("LowerTorso") or upper else upper
+	if not hand or not hand:IsA("BasePart") or not torso or not torso:IsA("BasePart") then
 		return
 	end
+	local style = styles[(equipped and equipped.Ancestry) or race]
+	local oak, bronze, silver = style.timber, style.trim, style.edge
+	folder:SetAttribute(
+		"WeaponName",
+		if equipped and equipped.Ancestry then equipped.Name else Catalog.StarterGear[race][role]
+	)
 	local function part(name, size, at, color, material, shape)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -44,13 +88,18 @@ function Weapons.mount(character, folder, race, role)
 	elseif kind == "Staff" then
 		offset *= CFrame.Angles(-0.22, 0, -0.18)
 	end
+	local stowOffset = if kind == "Sword"
+		then CFrame.new(0.5 * torso.Size.X + 0.16, 0.24, 0.10) * CFrame.Angles(math.rad(150), 0, -0.20)
+		else CFrame.new(0.10, 0.08, 0.5 * torso.Size.Z + 0.26) * CFrame.Angles(
+			0,
+			0,
+			if kind == "Bow" then -0.66 else 0.56
+		)
 	local handle =
-		part("Rift" .. kind .. "Grip", Vector3.new(0.23, 0.72, 0.23), hand.CFrame * offset, oak, wood)
+		part("Rift" .. kind .. "Grip", Vector3.new(0.23, 0.72, 0.23), torso.CFrame * stowOffset, oak, wood)
 	local grip = Instance.new("Motor6D")
 	grip.Name = "RiftGrip"
-	grip.Part0 = hand
 	grip.Part1 = handle
-	grip.C0 = offset
 	grip.Parent = handle
 	local function fitted(name, size, at, color, material, shape)
 		local p = part(name, size, handle.CFrame * at, color, material, shape)
@@ -58,6 +107,7 @@ function Weapons.mount(character, folder, race, role)
 		weld.Part0 = handle
 		weld.Part1 = p
 		weld.Parent = p
+		return p
 	end
 	local function strip(name, from, to, width, tint, material)
 		fitted(
@@ -69,14 +119,38 @@ function Weapons.mount(character, folder, race, role)
 		)
 	end
 	if kind == "Sword" then
-		fitted("Forged blade", Vector3.new(0.34, 2.28, 0.14), CFrame.new(0, 1.52, 0), silver, metal)
-		fitted("Bronze guard", Vector3.new(0.88, 0.14, 0.24), CFrame.new(0, 0.36, 0), bronze, metal)
-		fitted("Sword pommel", Vector3.new(0.28, 0.19, 0.27), CFrame.new(0, -0.37, 0), bronze, metal)
+		fitted("Forged blade", style.blade, CFrame.new(0, 0.38 + style.blade.Y / 2, 0), silver, metal)
+		fitted(
+			"Guard",
+			Vector3.new(0.74 + style.blade.X * 0.38, 0.14, 0.25),
+			CFrame.new(0, 0.36, 0),
+			bronze,
+			metal
+		)
+		fitted(
+			"Sword pommel",
+			Vector3.new(0.28, 0.22, 0.27),
+			CFrame.new(0, -0.37, 0),
+			bronze,
+			metal,
+			if race == "Elf" then Enum.PartType.Ball else Enum.PartType.Block
+		)
+		if style == styles.Elf then
+			for _, sign in { -1, 1 } do
+				fitted(
+					"Leaf quillon",
+					Vector3.new(0.37, 0.10, 0.18),
+					CFrame.new(sign * 0.33, 0.49, 0) * CFrame.Angles(0, 0, sign * 0.53),
+					bronze,
+					metal
+				)
+			end
+		end
 	elseif kind == "Bow" then
 		for _, sign in { -1, 1 } do
 			local inner = Vector3.new(0, sign * 0.32, 0)
-			local knee = Vector3.new(0, sign * 0.91, 0.21)
-			local tip = Vector3.new(0, sign * 1.49, 0.46)
+			local knee = Vector3.new(0, sign * 0.91 * style.bow, 0.21)
+			local tip = Vector3.new(0, sign * 1.49 * style.bow, 0.46)
 			strip("Yew stave", inner, knee, 0.2, oak, wood)
 			strip("Bow recurve", knee, tip, 0.13, bronze, wood)
 			strip(
@@ -89,17 +163,114 @@ function Weapons.mount(character, folder, race, role)
 			)
 		end
 	else
-		fitted("Ashwood staff", Vector3.new(0.19, 3.1, 0.19), CFrame.new(0, 0.55, 0), oak, wood)
-		fitted("Staff crown", Vector3.new(0.48, 0.23, 0.45), CFrame.new(0, 2.1, 0), bronze, metal)
+		local crown = 0.55 + style.stem / 2
+		fitted("Staff", Vector3.new(0.21, style.stem, 0.21), CFrame.new(0, 0.55, 0), oak, wood)
+		fitted("Staff crown", Vector3.new(0.48, 0.23, 0.45), CFrame.new(0, crown, 0), bronze, metal)
 		fitted(
 			"Focus stone",
 			Vector3.new(0.38, 0.48, 0.38),
-			CFrame.new(0, 2.37, 0),
-			Color3.fromRGB(183, 146, 220),
+			CFrame.new(0, crown + 0.27, 0),
+			style.focus,
 			Enum.Material.Neon,
-			Enum.PartType.Ball
+			if style == styles.Dwarf then Enum.PartType.Block else Enum.PartType.Ball
 		)
 	end
+	local arrow = {}
+	if kind == "Bow" then
+		local quiverBase = upper.CFrame
+			* CFrame.new(0.55, 0.12, 0.5 * upper.Size.Z + 0.43)
+			* CFrame.Angles(0, 0, 0.44)
+		local quiver = part("Quiver", Vector3.new(0.41, 1.75, 0.39), quiverBase, oak, Enum.Material.Fabric)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = upper, quiver
+		weld.Parent = quiver
+		for _, x in { -0.10, 0.09 } do
+			local spare = part(
+				"Quiver arrow",
+				Vector3.new(0.07, 0.74, 0.07),
+				quiverBase * CFrame.new(x, 1, 0),
+				bronze,
+				wood
+			)
+			local pin = Instance.new("WeldConstraint")
+			pin.Part0, pin.Part1 = quiver, spare
+			pin.Parent = spare
+		end
+		arrow = {
+			fitted(
+				"Nocked arrow",
+				Vector3.new(0.05, 0.05, 1.58),
+				CFrame.new(0.07, 0.14, -0.28),
+				bronze,
+				wood
+			),
+			fitted(
+				"Nocked arrowhead",
+				Vector3.new(0.15, 0.12, 0.23),
+				CFrame.new(0.07, 0.14, -1.1),
+				silver,
+				metal
+			),
+			fitted(
+				"Nocked fletching",
+				Vector3.new(0.07, 0.17, 0.25),
+				CFrame.new(0.07, 0.14, 0.37),
+				silver,
+				Enum.Material.Fabric
+			),
+		}
+		for _, p in arrow do
+			p.Transparency = 1
+		end
+	end
+	local state = {
+		hand = hand,
+		torso = torso,
+		grip = grip,
+		stowOffset = stowOffset,
+		drawOffset = offset,
+		arrow = arrow,
+	}
+	armed[character] = state
+	attach(state, false)
+end
+
+function Weapons.nock(character, visible)
+	local state = armed[character]
+	if not state then
+		return
+	end
+	for _, p in state.arrow do
+		p.Transparency = if visible then 0 else 1
+	end
+end
+
+function Weapons.stow(character)
+	local state = character and armed[character]
+	if not state or not state.grip.Parent then
+		return
+	end
+	state.untilTime = nil
+	Weapons.nock(character, false)
+	attach(state, false)
+end
+
+function Weapons.draw(character, nocked)
+	local state = armed[character]
+	if not state or not state.grip.Parent then
+		return
+	end
+	if not state.untilTime then
+		attach(state, true)
+	end
+	state.untilTime = os.clock() + 2.8
+	local untilTime = state.untilTime
+	Weapons.nock(character, nocked)
+	task.delay(2.8, function()
+		if armed[character] == state and state.untilTime == untilTime then
+			Weapons.stow(character)
+		end
+	end)
 end
 
 return Weapons

@@ -1,6 +1,6 @@
 --!strict
 local Catalog = {
-	Version = 3,
+	Version = 4,
 	Capacity = 60,
 	RaceOrder = { "Elf", "Dwarf", "Barbarian" },
 	Races = {
@@ -64,6 +64,16 @@ local Catalog = {
 		Archer = { Range = 42, Power = 0.82, Mana = 0, Speed = 0.85, Release = 0.34 },
 		Mage = { Range = 32, Power = 1.15, Mana = 12, Speed = 0.95, Release = 0.28 },
 	},
+	StarterGear = {
+		Elf = { Warrior = "Silverleaf Blade", Archer = "Sylvaris Longbow", Mage = "Living Bough" },
+		Dwarf = { Warrior = "Irondeep Cleaver", Archer = "Stoneframe Bow", Mage = "Runeforge Staff" },
+		Barbarian = {
+			Warrior = "Grimhorn Greatblade",
+			Archer = "Hornbound Bow",
+			Mage = "Thunder Cairn Staff",
+		},
+	},
+	AncestralGearBonus = 3,
 	RiftDuration = 120,
 	RiftMinimumEntryTime = 35,
 	HungerMax = 100,

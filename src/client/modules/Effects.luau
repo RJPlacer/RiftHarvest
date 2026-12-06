@@ -104,15 +104,52 @@ function Effects.play(kind, cf, character, destination)
 		if (to - at).Magnitude < 0.1 then
 			return
 		end
-		local tint = if kind == "Spell" then Color3.fromRGB(177, 131, 255) else gold
-		local projectile = piece(
-			kind,
-			Vector3.new(0.22, 0.22, if kind == "Spell" then 1.4 else 3),
-			CFrame.lookAt(at, to),
-			tint,
-			0.25
-		)
-		tween(projectile, 0.19, { Position = to, Transparency = 1 })
+		local launch = CFrame.lookAt(at, to)
+		local flight = to - at
+		if kind == "Arrow" then
+			for _, spec in
+				{
+					{
+						"Arrow shaft",
+						Vector3.new(0.06, 0.06, 1.7),
+						0,
+						Enum.Material.Wood,
+						Color3.fromRGB(148, 102, 53),
+					},
+					{
+						"Arrowhead",
+						Vector3.new(0.16, 0.12, 0.25),
+						-0.93,
+						Enum.Material.Metal,
+						Color3.fromRGB(209, 225, 218),
+					},
+					{
+						"Arrow fletching",
+						Vector3.new(0.1, 0.22, 0.3),
+						0.67,
+						Enum.Material.Fabric,
+						Color3.fromRGB(231, 216, 181),
+					},
+				}
+			do
+				local part = piece(spec[1], spec[2], launch * CFrame.new(0, 0, spec[3]), spec[5], 0.27)
+				if part then
+					part.Material = spec[4]
+					TweenService:Create(
+						part,
+						TweenInfo.new(0.14, Enum.EasingStyle.Linear),
+						{ Position = part.Position + flight }
+					):Play()
+					task.delay(0.14, function()
+						tween(part, 0.10, { Transparency = 1 })
+					end)
+				end
+			end
+		else
+			local projectile =
+				piece(kind, Vector3.new(0.22, 0.22, 1.4), launch, Color3.fromRGB(177, 131, 255), 0.25)
+			tween(projectile, 0.19, { Position = to, Transparency = 1 })
+		end
 	elseif kind == "Heal" then
 		ring(cf * CFrame.new(0, -2.5, 0), green, 2.4, 0.75)
 		motes(cf, green, 18, 4)

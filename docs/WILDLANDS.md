@@ -11,23 +11,32 @@ The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the 
 | Clan hearth | Cook two oats into a porridge that restores 55 hunger when used from the Journal. |
 | The Old Watch | Read the cairn to record the landmark and gain one exploration reward. The trail continues to an Earth mana stone beside a Rift Stalker. |
 | Copper refinery | Exchange one Nature stone and one Earth stone for Growth Essence and record the discovery. Use the essence on a planted crop before watering to reduce its growth time to 40 seconds and produce four oats. |
+| Riverbank and dock | Gather riverwood, craft a rod at the hearth and equip it in the Journal. Cast at the dock and reel when the panel shows a bite. A catch grants Fishing XP and either highland trout or the less common copperfin perch. |
+| Riverside clearings | Craft a kit from three riverwood, pitch it at a marked clearing, then rest or grill caught fish. Each player can have one camp live for up to three minutes. |
+| Crag goat feeding post | Offer two oats per visit three times, with a pause between feeds. Call the bonded goat here, ask it to follow or stay when nearby, or send it back to the post. Its bond is saved in the profile. |
+
+## Starter loadout and affinity
+
+Players arrive unarmed and get a bound starter when they choose a combat role. The nine starters cover Elf, Dwarf, and Barbarian across Warrior, Archer, and Mage. Swords rest at the waist. Bows and staves ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity.
+
+Matching a weapon to its ancestry gives +3 physical power for Warriors and Archers or +3 magic power for Mages. Forge upgrades include the Silverleaf Recurve, Irondeep Runeblade, and Grimhorn Stormstaff. A compatible role can equip a crafted weapon from another ancestry and receive its base power. The Journal shows the currently active affinity bonus. There is no ammunition consumption in this build.
 
 One native crag goat wanders a small sheltered area and flees nearby players. Its server update runs four times per second and moves the goat only when a player is within 90 studs. The runtime uses native parts and authored colors for the longhouse, rock escarpments, river, plots, and workshop. The two Blender props in `assets/grimhorn/` have ground-center pivots and separate FBX exports for a later import check.
 
 ## Architecture and profile compatibility
 
 - `Highlands.luau` builds the region and the bounded goat behavior. `WildlandsService.luau` binds the region's world prompts to the existing command dispatcher.
-- `Profile.luau` adds v3 fields for the personal plot, farming XP, landmark and fusion discovery. Migration accepts both Chapter I versions and preserves ancestry, roles, gear, currency, inventory and rift progress. The save service uses the existing store identifier and lease protocol.
+- `Profile.luau` keeps the v3 plot, farming XP, landmark and fusion discoveries and adds v4 fishing XP and goat trust. Migration accepts v1 through v3 and preserves ancestry, roles, gear, currency, inventory and rift progress. The save service keeps the existing store identifier and lease protocol.
 - The plot stores one server-generated Unix timestamp when watered. On rehydrate it can mature at most once, grants no passive yields, and changes status when queried. In the portable build the save adapter remains disabled, so persistent offline growth is covered by timestamp and migration tests.
 - Station requirements are part of the recipe data. The server checks the live character, distance and line of sight before transactions. Inventory, eligibility, yield and experience come from server state. A bound starter seed cannot be dropped to repeatedly extract free seeds from the rack.
 - Journal panels display crop and recipe states using snapshots. World rows are shared scenery and the personal plot state appears in the Journal.
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 118 passing checks covering both Chapter I versions, crop maturation and repeat harvest prevention, full-pack recovery, ingredient use, station checks, approach distance, one-time discovery rewards, gate reuse and attack windup cancellation. The isolated Studio geometry and gameplay probe passed for the existing Elf/Mage and Dwarf/Warrior routes and the new Barbarian farming, fusion and travel route. It stages avatars, ingredients and elapsed growth time while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 133 automated checks covering profile migrations, habitat travel, race and role equipment, combat, farming, fishing windows and replay protection, camp limits and cleanup, and goat trust. The isolated Studio gameplay probe stages avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
-The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` passed with two real local clients. It verified the Elf Archer and Dwarf Warrior loadouts and client attack poses. Both avatars respawned automatically after death and used the Ancestral Gate again. The probe positions each avatar and sends the game's normal actions through its remote API.
+The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` verifies the unarmed opening, stowed Elf Archer and Dwarf Warrior loadouts, attack draw, nocked arrow, return to stow, and client attack poses. It also checks gate reuse after respawn. The probe positions each avatar and sends the game's normal actions through its remote API.
 
-This slice establishes the region and one connected livelihood. Fishing, camping, hunting and remains, taming and mounts, new professions and roles, Nocthar and the Hollow Marshes, an optional Human homeland, dynamic weather, and deeper instability are subsequent Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).
+This build extends Grimhorn through the river and companion loops. Hunting and remains, rideable mounts, the full stable system, expanded professions and roles, Nocthar and the Hollow Marshes, the optional Human homeland, dynamic weather, and deeper instability remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

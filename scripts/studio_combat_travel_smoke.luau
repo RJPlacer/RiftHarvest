@@ -12,6 +12,7 @@ local race, role, effect = if archer then "Elf" else "Dwarf", if archer then "Ar
 local snapshot
 net.Snapshot.OnClientEvent:Connect(function(s) snapshot = s end)
 local moved, released, observedAngle, jointClass = false, false, 0, "missing"
+local drawn, sawArrow = false, false
 net.Effect.OnClientEvent:Connect(function(kind, _, actor, detail)
 	if not actor or actor ~= player.Character then return end
 	if kind == "Prepare" and detail == effect then
@@ -24,6 +25,13 @@ net.Effect.OnClientEvent:Connect(function(kind, _, actor, detail)
 				local _, angle = (original:Inverse() * joint.Transform):ToAxisAngle()
 				observedAngle = math.max(observedAngle, math.abs(angle))
 				moved = moved or math.abs(angle) > 0.30
+				local grip = actor:FindFirstChild("RiftGrip", true)
+				local arrow = actor:FindFirstChild("Nocked arrow", true)
+				if grip and grip.Part0 then
+					local name = grip.Part0.Name
+					drawn = drawn or name:find("Hand") ~= nil or name:find("Arm") ~= nil
+				end
+				sawArrow = sawArrow or (arrow ~= nil and arrow.Transparency == 0)
 			end)
 		end
 	elseif kind == effect then
@@ -41,7 +49,7 @@ while os.clock() < deadline do
 	if stage == "Altar" and s.Race == "" then
 		net.Request:FireServer("ChooseRace", race)
 	elseif stage == "Gate" and s.Race == race and not s.Arrived then
-		if not archer or c:FindFirstChild("RiftBowGrip", true) then
+		if not c:FindFirstChild("RiftGrip", true) then
 			probe:FireServer("OpeningLoadout")
 			net.Request:FireServer("Homeland")
 		end
@@ -51,12 +59,13 @@ while os.clock() < deadline do
 	elseif stage == "Mentor" and s.Role == role then
 		local bow = c:FindFirstChild("RiftBowGrip", true)
 		local blade = c:FindFirstChild("Forged blade", true)
-		local grip = c:FindFirstChild("RiftSwordGrip", true)
-		local correct = if archer then bow and not blade
-			else blade and grip and blade.Position.Y > grip.Position.Y + 0.4
-		probe:FireServer("Status", string.format("role %s, weapon %s, %s pose %.2f, release %s", s.Role, tostring(not not correct), jointClass, observedAngle, tostring(released)))
-		if correct then
-			if moved and released then probe:FireServer("Attack") else net.Request:FireServer("Attack") end
+		local grip = c:FindFirstChild("RiftGrip", true)
+		local stowed = grip and grip.Part0 and grip.Part0.Name:find("Torso") ~= nil
+		local correct = if archer then bow and not blade and c:FindFirstChild("Quiver", true) else blade and grip
+		probe:FireServer("Status", string.format("role %s, weapon %s, %s pose %.2f, release %s, drawn %s, arrow %s, stowed %s", s.Role, tostring(not not correct), jointClass, observedAngle, tostring(released), tostring(drawn), tostring(sawArrow), tostring(stowed)))
+		if correct and stowed and (s.Stats.WeaponSynergy or 0) == 3 then
+			if moved and released and drawn and (not archer or sawArrow) then probe:FireServer("Attack")
+			else net.Request:FireServer("Attack") end
 		end
 	elseif stage == "GateAgain" and s.Arrived and s.Role == role then
 		local root = c:FindFirstChild("HumanoidRootPart")

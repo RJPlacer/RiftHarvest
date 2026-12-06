@@ -14,6 +14,8 @@ type Item = {
 	Defense: number?,
 	Unique: boolean?,
 	Bound: boolean?,
+	Ancestry: string?,
+	Role: string?,
 }
 type Recipe = { Item: string, Cost: { [string]: number }, Station: string? }
 local items: { [string]: Item } = {
@@ -158,6 +160,77 @@ local items: { [string]: Item } = {
 		Corruption = 0,
 		Description = "Stable Nature and Earth fusion. Enriches one crop before watering.",
 	},
+	SylvarisRecurve = {
+		Name = "Silverleaf Recurve",
+		Kind = "Weapon",
+		Quality = "Uncommon",
+		Slot = "Weapon",
+		Unique = true,
+		Role = "Archer",
+		Ancestry = "Elf",
+		Power = 5,
+		Description = "An Archer bow. Elves gain an additional 3 physical power.",
+	},
+	IrondeepEdge = {
+		Name = "Irondeep Runeblade",
+		Kind = "Weapon",
+		Quality = "Uncommon",
+		Slot = "Weapon",
+		Unique = true,
+		Role = "Warrior",
+		Ancestry = "Dwarf",
+		Power = 5,
+		Description = "A Warrior blade. Dwarves gain an additional 3 physical power.",
+	},
+	GrimhornFocus = {
+		Name = "Grimhorn Stormstaff",
+		Kind = "Weapon",
+		Quality = "Uncommon",
+		Slot = "Weapon",
+		Unique = true,
+		Role = "Mage",
+		Ancestry = "Barbarian",
+		Power = 5,
+		Description = "A Mage staff. Barbarians gain an additional 3 magic power.",
+	},
+	Riverwood = {
+		Name = "Riverwood",
+		Kind = "Resource",
+		Quality = "Common",
+		Description = "Dry branches for rods and camping kits.",
+	},
+	FishingRod = {
+		Name = "Riverwood Rod",
+		Kind = "Tool",
+		Quality = "Common",
+		Slot = "Tool",
+		Unique = true,
+		Description = "Equip to fish from the Grimhorn river dock.",
+	},
+	HighlandTrout = {
+		Name = "Highland Trout",
+		Kind = "Ingredient",
+		Quality = "Common",
+		Description = "Cook at a hearth or campfire.",
+	},
+	RiverPerch = {
+		Name = "Copperfin Perch",
+		Kind = "Ingredient",
+		Quality = "Uncommon",
+		Description = "An uncommon Grimhorn river catch.",
+	},
+	GrilledFish = {
+		Name = "Grilled River Fish",
+		Kind = "Food",
+		Quality = "Common",
+		Description = "Restores 48 hunger and a little health.",
+	},
+	CampKit = {
+		Name = "Trail Camp Kit",
+		Kind = "Tool",
+		Quality = "Common",
+		Description = "Set up a temporary camp at the Grimhorn riverside clearing.",
+	},
 }
 Profile.Items = table.freeze(items)
 local recipes: { [string]: Recipe } = {
@@ -171,6 +244,13 @@ local recipes: { [string]: Recipe } = {
 	Ration = { Item = "Ration", Cost = { Herbs = 1 } },
 	Porridge = { Item = "OatPorridge", Cost = { HighlandOats = 2 }, Station = "Hearth" },
 	Growth = { Item = "GrowthEssence", Cost = { Nature_Common = 1, Earth_Common = 1 }, Station = "Refinery" },
+	SylvarisRecurve = { Item = "SylvarisRecurve", Cost = { Iron = 1, Nature_Common = 1, RiftHide = 1 } },
+	IrondeepEdge = { Item = "IrondeepEdge", Cost = { Iron = 2, Earth_Common = 1 } },
+	GrimhornFocus = { Item = "GrimhornFocus", Cost = { Iron = 1, Earth_Common = 1, RiftHide = 1 } },
+	FishingRod = { Item = "FishingRod", Cost = { Riverwood = 2 }, Station = "Hearth" },
+	CampKit = { Item = "CampKit", Cost = { Riverwood = 3 }, Station = "Hearth" },
+	GrilledTrout = { Item = "GrilledFish", Cost = { HighlandTrout = 1 }, Station = "Hearth" },
+	GrilledPerch = { Item = "GrilledFish", Cost = { RiverPerch = 1 }, Station = "Hearth" },
 }
 Profile.Recipes = table.freeze(recipes)
 local styles: { [string]: boolean } = { Ash = true, Moss = true, Copper = true }
@@ -180,6 +260,8 @@ Profile.Roles = table.freeze(roles)
 local races: { [string]: boolean } = { Elf = true, Dwarf = true, Barbarian = true }
 export type Wildlands = {
 	FarmerXP: number,
+	FishingXP: number,
+	GoatTrust: number,
 	Ridge: boolean,
 	GrowthKnown: boolean,
 	Planted: boolean,
@@ -205,7 +287,7 @@ export type Data = {
 }
 function Profile.new(): Data
 	return {
-		Version = 3,
+		Version = 4,
 		Race = "",
 		Role = "",
 		XP = 0,
@@ -221,6 +303,8 @@ function Profile.new(): Data
 		Quiet = false,
 		Wildlands = {
 			FarmerXP = 0,
+			FishingXP = 0,
+			GoatTrust = 0,
 			Ridge = false,
 			GrowthKnown = false,
 			Planted = false,
@@ -233,7 +317,7 @@ local function validCount(n: any, maximum: number): boolean
 	return type(n) == "number" and n >= 0 and n <= maximum and n % 1 == 0
 end
 function Profile.decode(raw: any): Data?
-	if type(raw) ~= "table" or (raw.Version ~= 1 and raw.Version ~= 2 and raw.Version ~= 3) then
+	if type(raw) ~= "table" or not validCount(raw.Version, 4) or raw.Version < 1 then
 		return nil
 	end
 	if raw.Race ~= "" and (type(raw.Race) ~= "string" or not races[raw.Race]) then
@@ -301,11 +385,13 @@ function Profile.decode(raw: any): Data?
 			out.Equipment[slot] = id
 		end
 	end
-	if raw.Version == 3 then
+	if raw.Version >= 3 then
 		local data = raw.Wildlands
 		if
 			type(data) ~= "table"
 			or not validCount(data.FarmerXP, 100000000)
+			or (raw.Version == 4 and not validCount(data.FishingXP, 100000000))
+			or (raw.Version == 4 and not validCount(data.GoatTrust, 3))
 			or not validCount(data.WateredAt, 253402300799)
 			or type(data.Ridge) ~= "boolean"
 			or type(data.GrowthKnown) ~= "boolean"
@@ -317,6 +403,8 @@ function Profile.decode(raw: any): Data?
 		end
 		out.Wildlands = {
 			FarmerXP = data.FarmerXP,
+			FishingXP = if raw.Version == 4 then data.FishingXP else 0,
+			GoatTrust = if raw.Version == 4 then data.GoatTrust else 0,
 			Ridge = data.Ridge,
 			GrowthKnown = data.GrowthKnown,
 			Planted = data.Planted,
@@ -368,7 +456,12 @@ function Profile.remove(data: Data, id: string, amount: number): boolean
 end
 function Profile.equip(data: Data, id: string): boolean
 	local item = Profile.Items[id]
-	if not item or not item.Slot or (data.Inventory[id] or 0) < 1 then
+	if
+		not item
+		or not item.Slot
+		or (data.Inventory[id] or 0) < 1
+		or (item.Role and item.Role ~= data.Role)
+	then
 		return false
 	end
 	if data.Equipment[item.Slot] == id then

@@ -32,17 +32,8 @@ local function added(player)
 	player.CharacterAppearanceLoaded:Connect(function(c)
 		local session = data.sessions[player]
 		local h = c:FindFirstChildOfClass("Humanoid")
-		if session and h then
-			local health = h.Health
-			local stats = require(ReplicatedStorage.Shared.Catalog).Races[session.data.Race]
-			require(script.Parent.Appearance).apply(
-				c,
-				session.data.Race,
-				stats,
-				session.data.Appearance,
-				session.data.Role
-			)
-			h.Health = math.min(h.MaxHealth, health)
+		if session and h and c == player.Character and session.data.Race ~= "" then
+			gameService:applyAppearance(player, h)
 		end
 	end)
 	if player.Character then
