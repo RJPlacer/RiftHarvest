@@ -154,8 +154,13 @@ function Highlands.build(world, World)
 	world.forges.Barbarian = marker("Clan forge", 23, 1.55, 566, "CLAN FORGE")
 	table.insert(world.rests, marker("Clansworn rest bench", -6, 1.55, 545, "REST BENCH"))
 	-- Offset the travel stone from existing village lanes and interaction prompts.
-	local gate =
-		World.part(world.root, "Grimhorn trail marker", Vector3.new(3, 4, 2), Vector3.new(25, 2, 43), copper)
+	local gate = World.part(
+		world.root,
+		"Grimhorn trail marker",
+		Vector3.new(3, 4, 2),
+		Vector3.new(-10, 2, 124),
+		copper
+	)
 	World.label(gate, "GRIMHORN HIGHLANDS\nTravel to the clan valley")
 
 	local goat = Instance.new("Model")

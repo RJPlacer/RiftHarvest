@@ -1,0 +1,217 @@
+local RunService = game:GetService("RunService")
+local CombatPose = {}
+
+local function angles(x, y, z)
+	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+end
+
+local tracks = {
+	Strike = {
+		{ 0, {} },
+		{
+			0.13,
+			{
+				right = angles(116, 28, 40),
+				rightElbow = angles(32, 0, 0),
+				left = angles(31, 0, -21),
+				core = angles(-6, -27, -7),
+				grip = angles(0, 0, 16),
+			},
+		},
+		{
+			0.21,
+			{
+				right = angles(91, -43, -29),
+				rightElbow = angles(10, 0, 0),
+				left = angles(48, -10, -22),
+				core = angles(12, 32, 5),
+				grip = angles(-25, 0, -18),
+			},
+		},
+		{
+			0.35,
+			{
+				right = angles(73, -46, -39),
+				rightElbow = angles(18, 0, 0),
+				left = angles(31, -8, -16),
+				core = angles(7, 22, 5),
+				grip = angles(-11, 0, -9),
+			},
+		},
+		{ 0.58, {} },
+	},
+	Arrow = {
+		{ 0, {} },
+		{
+			0.17,
+			{
+				left = angles(86, -11, -6),
+				right = angles(86, -26, 15),
+				rightElbow = angles(42, 0, 0),
+				core = angles(0, 18, 0),
+				grip = angles(-83, 0, 12),
+			},
+		},
+		{
+			0.30,
+			{
+				left = angles(91, -14, -5),
+				right = angles(74, 17, 36),
+				rightElbow = angles(93, 0, 0),
+				core = angles(0, 29, 0),
+				grip = angles(-88, 0, 13),
+			},
+		},
+		{
+			0.38,
+			{
+				left = angles(93, -14, -5),
+				right = angles(59, 25, 46),
+				rightElbow = angles(74, 0, 0),
+				core = angles(0, 26, 0),
+				grip = angles(-86, 0, 12),
+			},
+		},
+		{ 0.69, {} },
+	},
+	Spell = {
+		{ 0, {} },
+		{
+			0.22,
+			{
+				right = angles(65, 12, 19),
+				rightElbow = angles(45, 0, 0),
+				left = angles(69, 0, -29),
+				leftElbow = angles(28, 0, 0),
+				core = angles(-8, -16, 0),
+				grip = angles(-64, 0, 1),
+			},
+		},
+		{
+			0.28,
+			{
+				right = angles(105, -13, 9),
+				rightElbow = angles(9, 0, 0),
+				left = angles(78, 9, -21),
+				core = angles(16, 11, 0),
+				grip = angles(-67, 0, -8),
+			},
+		},
+		{
+			0.44,
+			{
+				right = angles(82, -7, 13),
+				left = angles(59, 0, -17),
+				core = angles(10, 6, 0),
+				grip = angles(-56, 0, -6),
+			},
+		},
+		{ 0.73, {} },
+	},
+	Guard = {
+		{ 0, {} },
+		{
+			0.10,
+			{
+				right = angles(76, -22, -11),
+				rightElbow = angles(42, 0, 0),
+				left = angles(72, 18, 9),
+				leftElbow = angles(43, 0, 0),
+				core = angles(12, -8, 0),
+				grip = angles(-42, 0, -26),
+			},
+		},
+		{
+			0.61,
+			{
+				right = angles(76, -22, -11),
+				rightElbow = angles(42, 0, 0),
+				left = angles(72, 18, 9),
+				leftElbow = angles(43, 0, 0),
+				core = angles(12, -8, 0),
+				grip = angles(-42, 0, -26),
+			},
+		},
+		{ 0.76, {} },
+	},
+}
+
+local boneNames = {
+	right = { "RightShoulder", "Right Shoulder" },
+	left = { "LeftShoulder", "Left Shoulder" },
+	rightElbow = { "RightElbow" },
+	leftElbow = { "LeftElbow" },
+	core = { "Waist", "RootJoint" },
+	grip = { "RiftGrip" },
+}
+local active = {}
+
+local function stop(character)
+	local pose = active[character]
+	if not pose then
+		return
+	end
+	for _, state in pose.joints do
+		local motor = state.motor
+		if motor.Parent and motor.Transform == state.last then
+			motor.Transform = state.base
+		end
+	end
+	active[character] = nil
+end
+
+function CombatPose.play(character, kind)
+	local frames = tracks[kind]
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not frames or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	stop(character)
+	local joints = {}
+	for id, names in boneNames do
+		for _, name in names do
+			local motor = character:FindFirstChild(name, true)
+			if motor and motor:IsA("Motor6D") then
+				joints[id] = { motor = motor, base = motor.Transform }
+				break
+			end
+		end
+	end
+	active[character] = { time = os.clock(), frames = frames, joints = joints, humanoid = humanoid }
+end
+
+RunService.PreSimulation:Connect(function()
+	local now = os.clock()
+	for character, pose in active do
+		local elapsed = now - pose.time
+		local frames = pose.frames
+		local duration = frames[#frames][1]
+		if not character.Parent or pose.humanoid.Health <= 0 or elapsed >= duration then
+			stop(character)
+			continue
+		end
+		local index = 2
+		while elapsed >= frames[index][1] do
+			index += 1
+		end
+		local a, b = frames[index - 1], frames[index]
+		local alpha = (elapsed - a[1]) / (b[1] - a[1])
+		alpha = alpha * alpha * (3 - 2 * alpha)
+		local weight = math.min(elapsed / 0.06, (duration - elapsed) / 0.10, 1)
+		for key, state in pose.joints do
+			local motor = state.motor
+			if not motor.Parent then
+				continue
+			end
+			local rotation = (a[2][key] or CFrame.identity):Lerp(b[2][key] or CFrame.identity, alpha)
+			local axes = motor.C0.Rotation
+			if motor.Transform ~= state.last then
+				state.base = motor.Transform
+			end
+			state.last = state.base:Lerp(axes:Inverse() * rotation * axes, weight)
+			motor.Transform = state.last
+		end
+	end
+end)
+
+return CombatPose

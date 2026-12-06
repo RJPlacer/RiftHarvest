@@ -10,7 +10,13 @@ local recipeActions = { Porridge = "Hearth", Growth = "Refinery" }
 function Wildlands.action(g, player, session, action)
 	local w = g.world.highlands
 	local p = session.data
-	if not w or not p.Arrived or g.participants[player] then
+	if not w or g.participants[player] then
+		return
+	end
+	if not p.Arrived then
+		if action == "Travel" and g:near(player, w.gate) then
+			g:send(player, "Visit your ancestral homeland before taking the Grimhorn trail.")
+		end
 		return
 	end
 	if action == "Travel" and g:near(player, w.gate) then

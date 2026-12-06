@@ -62,14 +62,22 @@ function Journey.action(g, player, s, h, action, arg, now)
 		p.Appearance = arg
 		g:applyAppearance(player, h)
 		say("The Keeper records your appearance.", "Appearance")
-	elseif action == "Homeland" and not p.Arrived and g:near(player, w.originGate) then
+	elseif action == "Homeland" and g:near(player, w.originGate) then
+		if g.participants[player] then
+			return
+		end
+		local firstVisit = not p.Arrived
 		p.Arrived = true
 		p.Quest = math.max(p.Quest, 2)
 		g:teleport(player, w.homes[p.Race])
-		if (p.Inventory.Ration or 0) == 0 then
+		if firstVisit and (p.Inventory.Ration or 0) == 0 then
 			Profile.add(p, "Ration", 2)
 		end
-		say("Speak to your homeland's mentor to choose a combat role.")
+		say(
+			if p.Role == ""
+				then "Speak to your homeland's mentor to choose a combat role."
+				else "You return to " .. Catalog.Races[p.Race].Homeland .. "."
+		)
 	elseif
 		action == "Role"
 		and p.Arrived
@@ -118,6 +126,8 @@ function Journey.action(g, player, s, h, action, arg, now)
 		stamina.Value -= 12
 		stamina.LastSpend = now
 		v.BlockUntil = now + 0.65
+		local root = g:body(player)
+		g.net.Effect:FireAllClients("Prepare", root.CFrame, player.Character, "Guard")
 		say("Guard raised.")
 	elseif action == "Quiet" then
 		p.Quiet = not p.Quiet

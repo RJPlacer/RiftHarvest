@@ -36,6 +36,8 @@ assert(flowers == 240 and ponds == 2 and houses == 8 and trees >= 72, "Scenery f
 assert(world.root["Vaeltharyn meadow"].Size == Vector3.new(980, 2, 900))
 assert(#game:GetService("CollectionService"):GetTagged("RiftButterflyAnchor") == 5)
 assert(world.homes.Elf.X == -260 and world.homes.Dwarf.X == 260)
+local spawn = world.root:FindFirstChild("Ashen Hollow arrival")
+assert((world.highlands.gate.Position - spawn.Position).Magnitude > 85, "Grimhorn marker crowds the opening")
 local count = 0
 for _ in world.nodes do
 	count += 1
@@ -141,6 +143,7 @@ local function run(race, role)
 	character:PivotTo(CFrame.new(guard.home + Vector3.new(0, 0, 8)))
 	for _ = 1, 6 do
 		action("Attack")
+		task.wait(0.4)
 	end
 	assert(guard.dead and p.Inventory.RiftHide == 1, "normal attacks failed")
 	for i = 1, 3 do
@@ -184,6 +187,7 @@ local function run(race, role)
 		end
 		character:PivotTo(CFrame.new(boss.part.Position + Vector3.new(0, 0, 7)))
 		action("Attack")
+		task.wait(0.4)
 		if role == "Mage" then
 			Journey.vitals(data.sessions[player], os.clock()).Mana = 120
 		end

@@ -2,7 +2,7 @@
 
 ## Grimhorn playable slice
 
-The entrance is Ashen Hollow's Grimhorn trail marker. An awakened Elf or Dwarf can travel from it after reaching their homeland. A new Barbarian reaches Grimhorn through the Ancestral Gate. The return waystone works for all visiting ancestries. The forest, mountain and First Fracture routes share the same place and profile.
+The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the old well. An awakened Elf or Dwarf can travel from it after reaching their homeland. A new Barbarian reaches Grimhorn through the Ancestral Gate. The return waystone works for all visiting ancestries. The forest, mountain and First Fracture routes share the same place and profile.
 
 | Stop | What to try |
 |---|---|
@@ -24,8 +24,10 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 114 passing checks covering both Chapter I versions, crop maturation and repeat harvest prevention, full-pack recovery, ingredient use, station checks, approach distance and one-time discovery rewards. The isolated Studio geometry and gameplay probe passed for the existing Elf/Mage and Dwarf/Warrior routes and the new Barbarian farming, fusion and travel route. It stages avatars, ingredients and elapsed growth time while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 118 passing checks covering both Chapter I versions, crop maturation and repeat harvest prevention, full-pack recovery, ingredient use, station checks, approach distance, one-time discovery rewards, gate reuse and attack windup cancellation. The isolated Studio geometry and gameplay probe passed for the existing Elf/Mage and Dwarf/Warrior routes and the new Barbarian farming, fusion and travel route. It stages avatars, ingredients and elapsed growth time while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
+
+The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` tests the Elf Archer and Dwarf Warrior loadouts and client attack poses, then respawns each avatar and sends it through the Ancestral Gate again. The probe positions each avatar and sends the game's normal actions through its remote API.
 
 This slice establishes the region and one connected livelihood. Fishing, camping, hunting and remains, taming and mounts, new professions and roles, Nocthar and the Hollow Marshes, an optional Human homeland, dynamic weather, and deeper instability are subsequent Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

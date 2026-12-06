@@ -96,7 +96,12 @@ function Journal.new(gui, request, Profile)
 			for _, info in
 				{
 					{ "Warrior", "Close-range sword combat" },
-					{ "Archer", "Ranged attacks" },
+					{
+						"Archer",
+						if snapshot.Race == "Elf"
+							then "Longbow combat | Suggested for Elves"
+							else "Longbow combat",
+					},
 					{ "Mage", "Ranged spells that use mana" },
 				}
 			do

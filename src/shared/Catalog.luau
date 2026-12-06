@@ -60,9 +60,9 @@ local Catalog = {
 		},
 	},
 	Roles = {
-		Warrior = { Range = 10, Power = 1, Mana = 0, Speed = 0.65 },
-		Archer = { Range = 42, Power = 0.82, Mana = 0, Speed = 0.85 },
-		Mage = { Range = 32, Power = 1.15, Mana = 12, Speed = 0.95 },
+		Warrior = { Range = 10, Power = 1, Mana = 0, Speed = 0.65, Release = 0.21 },
+		Archer = { Range = 42, Power = 0.82, Mana = 0, Speed = 0.85, Release = 0.34 },
+		Mage = { Range = 32, Power = 1.15, Mana = 12, Speed = 0.95, Release = 0.28 },
 	},
 	RiftDuration = 120,
 	RiftMinimumEntryTime = 35,

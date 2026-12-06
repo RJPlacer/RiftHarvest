@@ -37,7 +37,28 @@ function Environment.build(world, World)
 		world.nodes[id] = { part = part, item = item, ready = 0, safe = true, rift = rift }
 	end
 	world.clues, world.rests, world.mentors, world.forges = {}, {}, {}, {}
-	world.originGate = marker("Ancestral Gate", 18, 8, bronze)
+	world.originGate = box("Ancestral Gate", 18, 2, 8, 2, 4, 1, bronze)
+	world.originGate.Transparency = 1
+	world.originGate.CanCollide = false
+	world.originGate.CanQuery = false
+	for _, x in { 13.6, 22.4 } do
+		box("Ancestral Gate pillar", x, 3.65, 8, 1.35, 7.3, 2, slate, Enum.Material.Cobblestone)
+	end
+	box("Ancestral Gate lintel", 18, 7.55, 8, 10.4, 1.05, 2.3, slate, Enum.Material.Cobblestone)
+	local sigil = box(
+		"Ancestral Gate sigil",
+		18,
+		7.43,
+		9.25,
+		1.25,
+		1.25,
+		0.24,
+		Color3.fromRGB(136, 210, 170),
+		Enum.Material.Neon
+	)
+	sigil.CFrame *= CFrame.Angles(0, 0, math.pi / 4)
+	sigil.CanCollide = false
+	sigil.CanQuery = false
 	World.label(world.originGate, "ANCESTRAL GATE")
 	local keeper =
 		box("Keeper of Origins", -5, 5.5, -4, 1.7, 4, 1.5, Color3.fromRGB(128, 201, 176), Enum.Material.Neon)

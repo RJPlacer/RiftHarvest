@@ -8,13 +8,13 @@ RiftHarvest is an original Roblox medieval fantasy survival MMORPG in developmen
 
 Open `build/RiftHarvest-Wildlands.rbxlx` in Roblox Studio and choose **Test → Play** (F5). The world is created when the server starts, so the edit viewport is initially empty. Local profiles survive character death during Play and reset when the session ends. Rojo sync is optional for opening the built place.
 
-To try the Wildlands first, choose **Barbarian** at the Altar of Origins and use the Ancestral Gate. Existing Elf and Dwarf characters can reach the valley from the **Grimhorn trail marker** in Ashen Hollow. Once there, gather a seed at the rack, tend the terrace, water and harvest it, then cook porridge in the clan longhouse. Collect a Nature and an Earth mana stone to try Growth Essence at the copper refinery.
+To try the Wildlands first, choose **Barbarian** at the Altar of Origins and use the Ancestral Gate. After visiting their homeland, Elf and Dwarf characters can reach the valley from the **Grimhorn trail marker** at the south end of Ashen Hollow, near the old well. Once there, gather a seed at the rack, tend the terrace, water and harvest it, then cook porridge in the clan longhouse. Collect a Nature and an Earth mana stone to try Growth Essence at the copper refinery.
 
 ### The Awakening route
 
 1. Explore **Ashen Hollow** and use the **Altar of Origins** prompt (E, tap, or gamepad X). Choose Elf or Dwarf and optionally change your circlet finish.
-2. Use the **Ancestral Gate** beside the altar. An Elf travels to **Sylvaris Forest** and a Dwarf travels to **Irondeep Mountains**. Speak to the homeland mentor to select Warrior, Archer, or Mage.
-3. Follow the homeland trail to the corrupted stones. Press **F** or **Strike** to attack a nearby visible foe. Warrior strikes nearby, Archer fires at range, and Mage spends mana on ranged spells.
+2. Use the **Ancestral Gate**, a stone arch beside the altar. The gate remains usable when you return to Ashen Hollow, including after a death. An Elf travels to **Sylvaris Forest** and a Dwarf travels to **Irondeep Mountains**. Speak to the homeland mentor to select Warrior, Archer, or Mage.
+3. Follow the homeland trail to the corrupted stones. Press **F** or **Strike** to attack a nearby visible foe. Warriors wield swords, Archers draw longbows, and Mages cast with staves. Elf wayfarers start with a bow preview. Choose Archer at the mentor to fire it in combat.
 4. Move away when the monster telegraphs. **Shift/Ctrl** or **Dodge** costs 30 stamina. **G** or **Guard** costs 12 stamina. **Q** or **Ancestry** heals the Elf or briefly wards the Dwarf.
 5. Collect mana stones after defeating the guard. The Journal shows inventory, stats, equipment, recipes and consumables. Harvest iron twice and collect hide for the Iron Blade. Forge stations give Blacksmith experience. Rest at a hearth or use a trail ration before continuing.
 6. Return to Ashen Hollow through the homeland waystone and head north to the **First Fracture**. Offer three common stones. Finish before the shared timer expires and use the retreat portal if needed. Guardian victory awards a rare Void stone, Rift Core, experience and currency and returns enrolled survivors to Ashen Hollow.

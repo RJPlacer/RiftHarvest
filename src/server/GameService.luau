@@ -214,16 +214,24 @@ function GameService:character(player, character)
 		self:teleport(player, Vector3.new(0, 5, 19))
 	end
 	h.Died:Connect(function()
+		local wasInRift = self.participants[player] ~= nil
 		self.dodge:reset(player)
 		self.participants[player] = nil
 		player:SetAttribute("InRift", false)
-		self:send(player, "You fall. Your carried mana stones remain; the rift offering is lost.")
+		self:send(
+			player,
+			if wasInRift
+				then "You fall. Your pack remains, but the rift offering is spent."
+				else "You fall. Your pack and character choices remain."
+		)
 	end)
 	self:send(
 		player,
 		if race == ""
 			then "Awaken at the altar. Discover the source of the fracture."
-			else "Explore your homeland, or travel to Grimhorn from Ashen Hollow."
+			elseif not session.data.Arrived then "Cross the Ancestral Gate to reach your homeland."
+			elseif session.data.Role == "" then "Speak to your homeland's mentor to choose a combat role."
+			else "Explore your homeland. The Ancestral Gate remains open when you return to Ashen Hollow."
 	)
 end
 function GameService:finishRift(victory)
@@ -280,6 +288,56 @@ function GameService:onMonsterDeath(m, killer)
 			Profile.add(s.data, "RiftHide", 1)
 		end
 		self:send(killer, "Wretch defeated. Harvest its exposed mana stones before it reforms.")
+	end
+end
+function GameService:releaseAttack(player, s, root, role)
+	local p = s.data
+	local now = os.clock()
+	local v = Journey.vitals(s, now)
+	if v.Mana < role.Mana then
+		return
+	end
+	local m = self.monsters:nearest(root.Position, role.Range, function(candidate)
+		return (if self.participants[player] then candidate.rift == true else not candidate.rift)
+			and World.visible(player.Character, candidate.model, candidate.part.Position)
+	end)
+	self.net.Effect:FireAllClients(
+		if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell",
+		root.CFrame,
+		player.Character,
+		m and m.part.Position
+	)
+	if
+		m
+		and (not m.boss or self.participants[player])
+		and World.visible(player.Character, m.model, m.part.Position)
+	then
+		self.net.Effect:FireAllClients("Impact", m.part.CFrame, nil, if p.Role == "Warrior" then 0 else 0.14)
+		v.Mana -= role.Mana
+		local stats = Journey.stats(p)
+		local base = if p.Role == "Mage" then stats.Magic else stats.Physical
+		local rage = if p.Role ~= "Mage" and (player:GetAttribute("RageUntil") or 0) > now then 1.25 else 1
+		local damage =
+			math.max(1, math.floor(base * role.Power * rage * (if v.Hunger <= 0 then 0.8 else 1) + 0.5))
+		local critical = self.random:NextInteger(1, 100) <= stats.Critical
+		if critical then
+			damage = math.floor(damage * 1.5)
+		end
+		self.monsters:damage(m, damage, player)
+		if not m.dead then
+			self:send(
+				player,
+				(if critical then "Critical " else "Hit ")
+					.. damage
+					.. " | "
+					.. m.model.Name
+					.. " "
+					.. m.hp
+					.. " HP"
+			)
+		end
+	else
+		self:send(player, "No enemy within striking distance.")
 	end
 end
 function GameService:handle(player, action, arg)
@@ -357,50 +415,26 @@ function GameService:handle(player, action, arg)
 			self:send(player, "Mana is recovering.")
 			return
 		end
-		local m = self.monsters:nearest(root.Position, role.Range, function(candidate)
-			return (if self.participants[player] then candidate.rift == true else not candidate.rift)
-				and World.visible(player.Character, candidate.model, candidate.part.Position)
+		local kind = if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell"
+		local origin, roleId, character = root.Position, p.Role, player.Character
+		local inRift = self.participants[player]
+		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, kind)
+		task.delay(role.Release, function()
+			local current = self:body(player)
+			if
+				not current
+				or player.Character ~= character
+				or self.data.sessions[player] ~= s
+				or s.closing
+				or s.data.Role ~= roleId
+				or self.dodge.active[player]
+				or self.participants[player] ~= inRift
+				or (current.Position - origin).Magnitude > 12
+			then
+				return
+			end
+			self:releaseAttack(player, s, current, role)
 		end)
-		self.net.Effect:FireAllClients(
-			if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell",
-			root.CFrame,
-			player.Character,
-			m and m.part.Position
-		)
-		if
-			m
-			and (not m.boss or self.participants[player])
-			and World.visible(player.Character, m.model, m.part.Position)
-		then
-			self.net.Effect:FireAllClients("Impact", m.part.CFrame)
-			v.Mana -= role.Mana
-			local stats = Journey.stats(p)
-			local base = if p.Role == "Mage" then stats.Magic else stats.Physical
-			local rage = if p.Role ~= "Mage" and (player:GetAttribute("RageUntil") or 0) > now
-				then 1.25
-				else 1
-			local damage =
-				math.max(1, math.floor(base * role.Power * rage * (if v.Hunger <= 0 then 0.8 else 1) + 0.5))
-			local critical = self.random:NextInteger(1, 100) <= stats.Critical
-			if critical then
-				damage = math.floor(damage * 1.5)
-			end
-			self.monsters:damage(m, damage, player)
-			if not m.dead then
-				self:send(
-					player,
-					(if critical then "Critical " else "Hit ")
-						.. damage
-						.. " | "
-						.. m.model.Name
-						.. " "
-						.. m.hp
-						.. " HP"
-				)
-			end
-		else
-			self:send(player, "No enemy within striking distance.")
-		end
 	elseif action == "Ability" then
 		if not Rules.allow(times, "Ability", now, Catalog.AbilityCooldown) then
 			self:send(player, "Ancestral ability is recovering (12 seconds).")

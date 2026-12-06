@@ -1,5 +1,6 @@
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local CombatPose = require(script.Parent.CombatPose)
 local Effects = {}
 local folder = Instance.new("Folder")
 folder.Name = "Local Rift Effects"
@@ -82,10 +83,13 @@ function Effects.play(kind, cf, character, destination)
 	end
 	local green = Color3.fromRGB(128, 228, 158)
 	local gold = Color3.fromRGB(239, 189, 103)
-	if kind == "Strike" then
-		animateJoint(character, "RightShoulder", CFrame.Angles(-1.2, 0, -0.5))
-		animateJoint(character, "Right Shoulder", CFrame.Angles(-1.2, 0, -0.5))
-		animateJoint(character, "RiftGrip", CFrame.Angles(0, 0, -1.3))
+	if kind == "Prepare" then
+		CombatPose.play(character, destination)
+	elseif kind == "Impact" and type(destination) == "number" and destination > 0 then
+		task.delay(destination, function()
+			Effects.play("Impact", cf)
+		end)
+	elseif kind == "Strike" then
 		for i = 1, 12 do
 			local a = -1.25 + i * 0.21
 			local localCF = CFrame.new(math.sin(a) * 4.2, 0.6 + math.cos(a) * 0.4, -math.cos(a) * 4.2)
@@ -102,7 +106,11 @@ function Effects.play(kind, cf, character, destination)
 			tween(p, 0.22, { Transparency = 1, Size = Vector3.new(0.03, 0.03, 0.4) })
 		end
 	elseif kind == "Arrow" or kind == "Spell" then
-		local at = cf.Position + Vector3.new(0, 0.8, 0)
+		local grip = character
+			and character:FindFirstChild(if kind == "Arrow" then "RiftBowGrip" else "Focus stone", true)
+		local at = if grip and grip:IsA("BasePart")
+			then grip.Position
+			else cf.Position + Vector3.new(0, 0.8, 0)
 		local to = destination or (at + cf.LookVector * 14)
 		if (to - at).Magnitude < 0.1 then
 			return

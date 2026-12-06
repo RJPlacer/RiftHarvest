@@ -26,6 +26,17 @@ local CFrame = {
 	end,
 }
 local now = 0
+local holdAttack = false
+local pendingAttack
+local task = {
+	delay = function(_, fn)
+		if holdAttack then
+			pendingAttack = fn
+		else
+			fn()
+		end
+	end,
+}
 local os = {
 	clock = function()
 		return now
@@ -334,6 +345,31 @@ check(
 )
 request("Equip", "IronBlade")
 check(s.data.Equipment.Weapon == "IronBlade", "equipment endpoint validates ownership")
+root.Position = world.originGate.Position
+s.data.Inventory.Ration = nil
+request("Homeland")
+check(
+	root.Position.x == world.homes.Elf.x and s.data.Role == "Mage" and not s.data.Inventory.Ration,
+	"return through ancestral gate preserves role without reissuing rations"
+)
+s.data.Role = "Warrior"
+root.Position = node.part.Position
+holdAttack = true
+local damageBeforeWindup = damages
+request("Attack")
+check(
+	pendingAttack ~= nil and damages == damageBeforeWindup and effects[#effects] == "Prepare",
+	"attack prepares before damage"
+)
+human.Health = 0
+pendingAttack()
+human.Health = 100
+check(damages == damageBeforeWindup, "death cancels windup")
+request("Attack")
+root.Position = Vector3.new(80, 0, 0)
+pendingAttack()
+check(damages == damageBeforeWindup, "leaving the attack origin cancels windup")
+holdAttack = false
 local function at(x)
 	return { Position = Vector3.new(x, 0, 0) }
 end
