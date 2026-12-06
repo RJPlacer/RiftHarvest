@@ -3,6 +3,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Ambient = {}
 function Ambient.start()
+	local hidden = false
 	local folder = Instance.new("Folder")
 	folder.Name = "Local meadow butterflies"
 	folder.Parent = workspace
@@ -80,7 +81,7 @@ function Ambient.start()
 				remove(anchor)
 				continue
 			end
-			local visible = (camera.CFrame.Position - anchor.Position).Magnitude < 145
+			local visible = not hidden and (camera.CFrame.Position - anchor.Position).Magnitude < 145
 			for _, b in swarm do
 				b.body.Transparency = if visible then 0 else 1
 				b.left.Transparency = b.body.Transparency
@@ -105,5 +106,8 @@ function Ambient.start()
 			end
 		end
 	end)
+	return function(value)
+		hidden = value == true
+	end
 end
 return Ambient

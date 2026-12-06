@@ -35,7 +35,13 @@ local function added(player)
 		if session and h then
 			local health = h.Health
 			local stats = require(ReplicatedStorage.Shared.Catalog).Races[session.data.Race]
-			require(script.Parent.Appearance).apply(c, session.data.Race, stats)
+			require(script.Parent.Appearance).apply(
+				c,
+				session.data.Race,
+				stats,
+				session.data.Appearance,
+				session.data.Role
+			)
 			h.Health = math.min(h.MaxHealth, health)
 		end
 	end)
@@ -68,3 +74,10 @@ game:BindToClose(function()
 	end
 end)
 print("[RiftHarvest] Chapter I: The Awakening initialized. Cloud saves: " .. tostring(data.cloud))
+
+local Lighting = game:GetService("Lighting")
+task.spawn(function()
+	while task.wait(5) do
+		Lighting.ClockTime = (Lighting.ClockTime + 0.1) % 24
+	end
+end)

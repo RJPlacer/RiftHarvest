@@ -5,12 +5,17 @@ local net = game:GetService("ReplicatedStorage"):WaitForChild("RiftNet")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local modules = script.Parent:WaitForChild("ClientModules")
 require(modules:WaitForChild("Effects")).start(net:WaitForChild("Effect"))
-require(modules:WaitForChild("Ambient")).start()
+local setQuiet = require(modules:WaitForChild("Ambient")).start()
 local gui = Instance.new("ScreenGui")
 gui.Name = "AwakeningUI"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
+local Profile = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Profile)
+local journal = require(modules:WaitForChild("Journal")).new(gui, function(action, arg)
+	net.Request:FireServer(action, arg)
+end, Profile)
+
 local ink = Color3.fromRGB(25, 30, 29)
 local parchment = Color3.fromRGB(232, 222, 196)
 local function text(parent, content, height)
@@ -59,6 +64,7 @@ staminaFill.BorderSizePixel = 0
 staminaFill.Parent = staminaTrack
 local objective = text(hud, "Approach the altar and awaken your ancestry.", 52)
 local pack = text(hud, "Mana stones 0 / 60", 38)
+local survival = text(hud, "Mana -- | Hunger --", 20)
 local mode = text(hud, "Session only - resets on exit", 20)
 mode.TextColor3 = Color3.fromRGB(186, 183, 166)
 mode.TextSize = 13
@@ -108,11 +114,7 @@ local flow = Instance.new("UIListLayout")
 flow.Padding = UDim.new(0, 12)
 flow.Parent = scroll
 text(scroll, "THE ALTAR REMEMBERS YOU", 32).ZIndex = 7
-text(
-	scroll,
-	"Choose an ancestry. Starter role: Warrior. Your ancestry remains with this character. Other races and roles arrive in later chapters.",
-	54
-).ZIndex =
+text(scroll, "The Keeper of Origins awaits your choice. Your ancestry remains with this character.", 54).ZIndex =
 	7
 for _, race in { "Elf", "Dwarf" } do
 	local stats = Catalog.Races[race]
@@ -155,7 +157,7 @@ close.Activated:Connect(function()
 end)
 local awakened = false
 local function action(name, state)
-	if state ~= Enum.UserInputState.Begin or selection.Visible or not awakened then
+	if state ~= Enum.UserInputState.Begin or selection.Visible or journal.isOpen() or not awakened then
 		return Enum.ContextActionResult.Pass
 	end
 	if name == "Dodge" then
@@ -173,7 +175,9 @@ local function action(name, state)
 		end
 		net.Request:FireServer("Dodge", direction)
 	else
-		net.Request:FireServer(if name == "Strike" then "Attack" else "Ability")
+		net.Request:FireServer(
+			if name == "Strike" then "Attack" elseif name == "Guard" then "Block" else "Ability"
+		)
 	end
 	return Enum.ContextActionResult.Sink
 end
@@ -187,6 +191,9 @@ ContextActionService:BindAction(
 	Enum.KeyCode.LeftControl,
 	Enum.KeyCode.ButtonB
 )
+ContextActionService:BindAction("Guard", action, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
+ContextActionService:SetTitle("Guard", "Guard")
+ContextActionService:SetPosition("Guard", UDim2.new(1, -200, 1, -280))
 ContextActionService:SetTitle("Dodge", "Dodge")
 ContextActionService:SetPosition("Dodge", UDim2.new(1, -105, 1, -280))
 ContextActionService:SetTitle("Strike", "Strike")
@@ -209,9 +216,13 @@ if player.Character then
 	task.spawn(character, player.Character)
 end
 net.Snapshot.OnClientEvent:Connect(function(s)
+	setQuiet(s.Quiet)
 	awakened = s.Race ~= ""
+	journal.update(s)
+	survival.Text =
+		string.format("Mana %d/%d | Hunger %d%%", math.floor(s.Mana), s.Stats.Mana or 0, math.floor(s.Hunger))
 	identity.Text = if awakened
-		then s.Race .. " / " .. s.Role .. " / XP " .. s.XP
+		then s.Race .. " / " .. (if s.Role == "" then "Wayfarer" else s.Role) .. " / XP " .. s.XP
 		else "An unawakened traveler"
 	local inv = s.Inventory
 	pack.Text = string.format(
@@ -229,7 +240,9 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		then Color3.fromRGB(162, 196, 117)
 		else Color3.fromRGB(198, 126, 93)
 	objective.Text = if not awakened
-		then "Approach the altar (E / tap) to choose Elf or Dwarf."
+		then "Read inscriptions or approach the Altar of Origins."
+		elseif not s.Arrived then "Choose a circlet at the altar, then cross the Ancestral Gate."
+		elseif s.Role == "" then "Speak to the homeland mentor and choose a combat role."
 		elseif s.InRift then "Sentinel "
 			.. s.BossHealth
 			.. " HP / "
@@ -239,7 +252,7 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		elseif
 			(inv.Nature_Common or 0) + (inv.Earth_Common or 0) >= 3
 		then "Return via the homeland waystone. Follow the north road to the Fractured Gate."
-		else "Defeat the Wretch north of your homeland. Harvest 3 common mana stones. F: strike / Q: ancestry."
+		else "Follow the trail to the corrupted stones. F: attack / Q: ancestry / G: guard."
 	if s.Message ~= "" then
 		notice.Text = s.Message
 	end

@@ -1,4 +1,5 @@
 local Scenery = require(script.Parent.Scenery)
+local Environment = require(script.Parent.ChapterEnvironment)
 local World = {}
 local stone = Color3.fromRGB(101, 108, 101)
 function World.part(parent, name, size, position, color, material)
@@ -137,7 +138,7 @@ function World.build()
 	spawn.Transparency = 1
 	spawn.Parent = root
 	Scenery.disk(root, "Altar flagstones", Vector3.new(0, 0.3, 0), 16, 16, stone, Enum.Material.Cobblestone)
-	self.altar = World.part(root, "Altar of Awakening", Vector3.new(8, 2.5, 5), Vector3.new(0, 1.6, 0))
+	self.altar = World.part(root, "Altar of Origins", Vector3.new(8, 2.5, 5), Vector3.new(0, 1.6, 0))
 	World.part(
 		root,
 		"Offering slab",
@@ -145,7 +146,7 @@ function World.build()
 		Vector3.new(0, 3.1, 0),
 		Color3.fromRGB(143, 148, 133)
 	)
-	World.label(self.altar, "ASHEN HOLLOW\nAltar of Awakening")
+	World.label(self.altar, "ASHEN HOLLOW\nAltar of Origins")
 	for i = 1, 8 do
 		local a = i * math.pi / 4
 		local p = World.part(
@@ -181,13 +182,15 @@ function World.build()
 		road(root, Vector3.new(pos.X, 0.35, 38), Vector3.new(pos.X, 0.35, -104), 9)
 		local shrine = World.part(
 			root,
-			if elf then "Elderweald waystone" else "Stonewake waystone",
+			if elf then "Sylvaris Forest waystone" else "Irondeep waystone",
 			Vector3.new(3, 6, 3),
 			Vector3.new(pos.X, 3, 41)
 		)
 		World.label(
 			shrine,
-			if elf then "ELDERWEALD\nReturn to Ashen Hollow" else "STONEWAKE\nReturn to Ashen Hollow"
+			if elf
+				then "SYLVARIS FOREST\nReturn to Ashen Hollow"
+				else "IRONDEEP MOUNTAINS\nReturn to Ashen Hollow"
 		)
 		self.returnPads[race] = shrine
 		for _, side in { -1, 1 } do
@@ -196,7 +199,7 @@ function World.build()
 			else
 				World.part(
 					root,
-					"Stonewake gate",
+					"Irondeep gate",
 					Vector3.new(7, 18, 8),
 					Vector3.new(pos.X + side * 20, 9, 36),
 					Color3.fromRGB(91, 96, 89),
@@ -239,7 +242,10 @@ function World.build()
 			self.nodes[race .. i] =
 				{ part = node, item = if elf then "Nature_Common" else "Earth_Common", ready = 0 }
 		end
-		table.insert(self.guards, { position = Vector3.new(pos.X, 3, -100), kind = "Rift-touched Wretch" })
+		table.insert(
+			self.guards,
+			{ position = Vector3.new(pos.X, 3, -100), kind = if elf then "Forest Wraith" else "Stone Golem" }
+		)
 	end
 	self.portal = World.part(
 		root,
@@ -315,6 +321,7 @@ function World.build()
 	)
 	World.label(self.exit, "RETREAT\nOffering is consumed on entry")
 	Scenery.dress(root)
+	Environment.build(self, World)
 	return self
 end
 function World.visible(character, target, position)

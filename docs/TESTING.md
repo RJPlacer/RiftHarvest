@@ -1,45 +1,32 @@
-# Verification and acceptance
+# Chapter I verification
 
-## Local automated checks
+## Automated and isolated Studio checks
 
-Run `python scripts/check.py` from the canonical project folder. The runner fails on formatting, lint, type, compile, assertion, build or embedded-source mismatch errors. Fixtures splice the actual service source into small adapters; they do not recreate its transaction code. They do not run Roblox physics, rendering, replication, persistence services or real prompts.
+Run `python scripts/check.py` from `C:\RiftHarvest`. It checks StyLua formatting, Selene lint, shared Luau types, all script compilation, Roblox-aware type analysis and the Rojo build. It also compares every embedded script with the source.
 
-Test suites cover profile validation/capacity, finite ranges, payload shapes, cooldowns, ancestry immutability, homeland routing, guarded/depleted gathering, shared node competition, server attack damage, line-of-sight rejection, offering consumption, repeated entry/victory, racial healing, save-session freeze, atomic lease acquisition, stale-owner rejection, snapshot cloning, reconnect and save failures. Roblox API type analysis is nonstrict for engine-facing modules and strict for the pure shared modules; dynamic require paths and mock APIs limit what it proves.
+The current automated run passed **94 checks** (32 core, 16 stamina, 35 GameService with an engine adapter and 11 DataService with a mock store). Coverage includes malformed request rejection, race and role assignment, visibility and distance rules, shared resource contention, equipment ownership, crafting, rift admission before payment, duplicate reward prevention, profile migration and persistence failure handling.
 
-## Studio solo acceptance — NOT RUN
+`scripts/studio_geometry_smoke.luau` passed in Roblox Studio RunScript mode against the rebuilt place. It verified scenery counts, monster visuals and health, a real Blockcast, obstacle-aware monster movement, recoverable drops with ownership checks, and two server journeys. Elf Mage and Dwarf Warrior each selected a race and style, transited to the homeland, defeated a guard, harvested materials, crafted and equipped a blade, used a ration, defeated the Sentinel, received a reward and passed profile decoding. The harness stages characters and combat time in edit mode with real Roblox geometry and simulated player/remote wrappers. It does not exercise normal inputs, actual replication, cloud saving, or unassisted balance.
 
-1. Open the generated chapter place, Play as a character, inspect client and server Output for errors. Confirm `[RiftHarvest] Chapter I: The Awakening initialized. Cloud saves: false`.
-2. Arrive at Ashen Hollow. Check eight boarded cottages, altar/standing stones, navigable roads and no falling through floors.
-3. Use the altar. Check selection scrolls on small screens. Choose Elf, inspect ears/scales, health 90, speed 18, Warrior and derived attributes; confirm Elderweald spawn. A second race selection must be refused. In a fresh session repeat as Dwarf: Stonewake, beard clasp, health 130, speed 14.
-4. Enter the infested homeland region. Verify Wretch chase/leash, red windup, damage, evasion, player attack range/line of sight and cooldown. Walk behind obstacles to confirm no through-wall hits. Check Elf heal and Dwarf ward duration/cooldown.
-5. Verify stones cannot be gathered while a Wretch is nearby. Kill it, gather all three, confirm pack increment and shared reformation at 20 seconds. Confirm Wretch respawns after 22 seconds and a transparent corpse does not obstruct gathering rays.
-6. Return through the homeland waystone. Reach the gate. Refuse entry with fewer than three common stones. Accept exactly three, consume them once, send the player into the arena and start a Sentinel with 180 HP.
-7. Win: award exactly one Void_Rare, 100 XP and one RiftWin, then return to village. Defeat the next Sentinel only after a new paid offering. Verify no repeated/double rewards.
-8. Fail: die, retreat, disconnect or wait out 120 seconds. Verify arena cleanup, offering loss, no win reward, 20-second cooldown and safe next encounter. Reset character both in and outside the arena; preserve pack/ancestry, clear ward and rift enrollment.
-9. Stop Play and start again. Confirm default session data resets and no DataStore calls or API-access prompts occur.
+To reproduce the isolated check use Studio CLI with `--task RunScript --localPlaceFile <absolute place path> --runScriptFile <absolute probe path> --outputFile <absolute log path> --quitAfterExecution`. Use `RIFT_ENGINE_SMOKE_COMPLETE` in the log as the success marker. [Roblox Studio CLI](https://create.roblox.com/docs/studio/cli)
 
-## Two-client acceptance — NOT RUN
+## Studio solo and device acceptance
 
-Use Studio's server + two player clients. Choose different ancestries. Gather the same node nearly simultaneously: grant only one stone during the shared depletion period. Check per-player inventory separation. Attack the same monster and enter one shared rift: see one boss and one offering per entrant. Confirm a nonparticipant cannot damage the Sentinel or receive a reward. Exercise mid-combat disconnect, late entry, victory with a dead player and all participants leaving. Confirm no stale participants, orphan bosses, repeated reward or lost inventory. Observe effects and snapshots on both clients, not just the server view.
+1. Press Play in the local place. Check client/server Output, Ashen Hollow spawn, walkable cottage entrances, lore and the altar prompt. Choose Elf and Dwarf in separate sessions. Inspect the appearance and select a different role each time, including Archer.
+2. Test all attack and skill controls with real input. Confirm windup cues, hits, stamina costs, cooldown, recovery, wall obstruction and respawn. Test touch controls on portrait and landscape phone layouts and controller focus/navigation.
+3. Clear a guard, contest node cooldowns, craft a tool and a blade, use a ration and camp, drop an item, recover it once and observe expiration. Check equipment and recipes in the journal.
+4. Enter the First Fracture with three common stones. Check timed challenges and strong boss strikes. Complete both victory and retreat paths. Repeat after the cooldown. Check lighting, effects, readability and avatar appearance in R6 and R15.
 
-## Phone, controller and performance acceptance — NOT RUN
+## Two-client acceptance
 
-Emulate a narrow portrait phone and a landscape phone/tablet. Verify topbar/device safe areas, scrollable ancestry dialog, legible HUD, HUD collapse, reachable Strike/Ancestry buttons, native prompt taps and unobstructed default movement/jump controls. Test actual touch and gamepad navigation as well as emulation. Check no locked keyboard-only step. Profile server step and memory with multiple players, streamed regions and repeated encounters; record real frame time/network budgets before increasing map/content size. Monster limb poses, sword swings, skills and impact effects now have procedural visuals; their appearance and timing still need a complete visual playthrough. Sound remains future work.
+Use Studio's local server and two clients. Choose different ancestries and roles. Gather the same node simultaneously, verify inventory isolation, and enter the same First Fracture. Verify one boss, one offering per entrant, clear late-entry feedback, one reward per eligible survivor, no drops recovered by other players and correct cleanup on disconnect. Review network/CPU cost and visual effects from both clients.
 
-## Cloud-save acceptance — BLOCKED / DISABLED
+## Private cloud persistence acceptance
 
-Do not turn on cloud saving against a production experience. A separate private test experience, suitable Roblox login/permissions and explicit authorization are required before publishing a private cloud-test copy. No such publishing was performed here.
+The adapter remains disabled in the local place. For a separately authorized published private test experience, use an isolated test store and enable Studio API access for that experience. Verify actual join → play → leave → rejoin, concurrent leases, UpdateAsync retries, autosave and shutdown, corrupt or future profiles, network failures and request throttling. Keep the portable build in session mode. [Roblox data stores](https://create.roblox.com/docs/cloud-services/data-stores)
 
-In that isolated test copy, choose a unique test store and enable the adapter only for the test. Validate real join/leave/rejoin, concurrent sessions, lease expiry, UpdateAsync callback retries, corrupted/future profiles, request-budget throttling, network failures, shutdown under load, rapid leave/rejoin and a killed server. Ensure an uncertain load never creates a blank writable profile; an old owner never overwrites the new owner's save. Current behavior deliberately disconnects on save failure; add tested retry/recovery UX and operational restore procedures before production. Return cloud saves to disabled in the portable local prototype.
+## Asset and performance acceptance
 
-## Asset acceptance — EXPORTS CREATED; STUDIO IMPORT NOT RUN
+The world contains 2,365 static parts, 77 trees, 240 flowers, eight cottages, two ponds and five butterfly anchors. Streaming is configured. Scenery part counts and ray/collision behavior were checked in isolation. Frame time, memory and bandwidth budgets are pending measurements on desktop and mobile with multiple clients.
 
-Inspect `assets/Modular-Kit-Preview.png`, the `.blend` source and six FBX files. Counts/dimensions are in `manifest.json`. Import a module with Studio's 3D importer into a local/private test file. Verify intended dimensions, orientation, ground pivot, material slots and collision fidelity; repeat copies on a grid. Replace procedural geometry only after that check. No external asset IDs are embedded in the runtime.
-
-## Scenery and stamina update acceptance
-
-The isolated Studio geometry check passed: 2,272 world parts, 74 trees, 240 flowers, 2 ponds, 8 houses, 6 nodes, 5 butterfly anchors, detailed Wretch/Sentinel creation, monster health updates and a real Blockcast against world obstacles. This is not a full gameplay certification.
-
-In Play, verify butterflies flutter near meadows, flower/grass placement leaves roads clear, cottage doors are passable, windows are boarded, ponds show reeds/lilies, and monsters telegraph attacks with a red core/ring. Press F to see a sword swing/crescent and impact, Q for heal or ward, and Shift/Ctrl (B / touch Dodge) while moving to dodge. Observe a 30-point stamina spend, cooldown, delayed regeneration, exhaustion rejection, wall clipping protection, evade timing, and cleanup on death/teleport. Confirm dodging never restores health or grants item rewards. Repeat at a narrow cottage doorway and near the arena wall. Client visual effects must not block rays or collision.
-
-The isolated geometry probe is reproducible with Studio CLI using `--task RunScript --localPlaceFile <absolute chapter place path> --runScriptFile <absolute scripts/studio_geometry_smoke.luau path> --outputFile <absolute local log path> --quitAfterExecution`. Run it in a separate local instance. The probe constructs temporary geometry, checks it, and exits without saving/publishing the place.
+Inspect the modular Blender kit under `assets`. Check orientation, scale, pivots, collisions and material slots in a local test place before replacing any procedural modules. Creature poses and spell effects are procedural. Ambient audio and finished animation assets are future work.

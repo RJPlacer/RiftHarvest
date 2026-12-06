@@ -1,41 +1,211 @@
 task.wait(3)
-local Http=game:GetService("HttpService")
-local server=game:GetService("ServerScriptService"):WaitForChild("RiftServer",20)
-assert(server,"RiftServer missing from place")
-local World=require(server.World)
-local world=World.build()
-local parts,flowers,trees,ponds,houses=0,0,0,0,0
-local export={}
-for _,object in world.root:GetDescendants() do
-    if object:IsA("BasePart") then
-        parts+=1
-        if object.Name=="Meadow blossom" then flowers+=1 end
-        if object.Name=="Shallow pond water" then ponds+=1 end
-        table.insert(export,{n=object.Name,s={object.Size.X,object.Size.Y,object.Size.Z},cf={object.CFrame:GetComponents()},c={object.Color.R,object.Color.G,object.Color.B},shape=if object:IsA("Part") then object.Shape.Name else "Block",t=object.Transparency})
-    elseif object:IsA("Model") then
-        if object.Name=="Silverleaf tree" or object.Name=="Old meadow oak" then trees+=1 end
-        if object.Name=="Abandoned apothecary" or object.Name=="Ashen timber cottage" then houses+=1 end
-    end
+local Http = game:GetService("HttpService")
+local server = game:GetService("ServerScriptService"):WaitForChild("RiftServer", 20)
+assert(server, "RiftServer missing from place")
+local World = require(server.World)
+local world = World.build()
+local parts, flowers, trees, ponds, houses = 0, 0, 0, 0, 0
+for _, object in world.root:GetDescendants() do
+	if object:IsA("BasePart") then
+		parts += 1
+		if object.Name == "Meadow blossom" then
+			flowers += 1
+		end
+		if object.Name == "Shallow pond water" then
+			ponds += 1
+		end
+	elseif object:IsA("Model") then
+		if object.Name == "Silverleaf tree" or object.Name == "Old meadow oak" then
+			trees += 1
+		end
+		if object.Name == "Abandoned apothecary" or object.Name == "Ashen timber cottage" then
+			houses += 1
+		end
+	end
 end
-assert(parts<2600,"Scenery part budget exceeded: "..parts)
-assert(flowers==240 and ponds==2 and houses==8 and trees>=72,"Scenery features missing")
-assert(world.root["Vaeltharyn meadow"].Size==Vector3.new(980,2,900))
-assert(#game:GetService("CollectionService"):GetTagged("RiftButterflyAnchor")==5)
-assert(world.homes.Elf.X==-260 and world.homes.Dwarf.X==260)
-local count=0;for _ in world.nodes do count+=1 end;assert(count==6)
-print("RIFT_ENGINE_GEOMETRY_PASS",Http:JSONEncode({parts=parts,flowers=flowers,trees=trees,ponds=ponds,houses=houses,nodes=count}))
-local monsters=require(server.MonsterService).new(world,function() end,function() end)
-local wretch=monsters:spawn(Vector3.new(-260,3,-100),false)
-local sentinel=monsters:spawn(Vector3.new(0,6,-414),true)
-assert(#wretch.visual.parts>=18 and #sentinel.visual.parts>=18)
-monsters:step(0.1,os.clock())
-monsters:damage(wretch,18,nil)
-assert(wretch.hp==47 and wretch.model:GetAttribute("Health")==47)
-assert(wretch.part.Transparency==1 and not wretch.part.CanCollide)
-local hit=workspace:Blockcast(CFrame.new(0,5,20),Vector3.new(2.4,3.4,2.4),Vector3.new(0,0,-30),RaycastParams.new())
-assert(hit,"World Blockcast did not detect altar obstacles")
+assert(parts < 2600, "Scenery part budget exceeded: " .. parts)
+assert(flowers == 240 and ponds == 2 and houses == 8 and trees >= 72, "Scenery features missing")
+assert(world.root["Vaeltharyn meadow"].Size == Vector3.new(980, 2, 900))
+assert(#game:GetService("CollectionService"):GetTagged("RiftButterflyAnchor") == 5)
+assert(world.homes.Elf.X == -260 and world.homes.Dwarf.X == 260)
+local count = 0
+for _ in world.nodes do
+	count += 1
+end
+assert(count == 11)
+print(
+	"RIFT_ENGINE_GEOMETRY_PASS",
+	Http:JSONEncode({
+		parts = parts,
+		flowers = flowers,
+		trees = trees,
+		ponds = ponds,
+		houses = houses,
+		nodes = count,
+	})
+)
+local monsters = require(server.MonsterService).new(world, function() end, function() end)
+local wretch = monsters:spawn(Vector3.new(-260, 3, -100), false)
+local sentinel = monsters:spawn(Vector3.new(0, 6, -414), true)
+assert(#wretch.visual.parts >= 18 and #sentinel.visual.parts >= 18)
+monsters:step(0.1, os.clock())
+monsters:damage(wretch, 18, nil)
+assert(wretch.hp == 47 and wretch.model:GetAttribute("Health") == 47)
+assert(wretch.part.Transparency == 1 and not wretch.part.CanCollide)
+local hit = workspace:Blockcast(
+	CFrame.new(0, 5, 20),
+	Vector3.new(2.4, 3.4, 2.4),
+	Vector3.new(0, 0, -30),
+	RaycastParams.new()
+)
+assert(hit, "World Blockcast did not detect altar obstacles")
 print("RIFT_ENGINE_MONSTER_AND_COLLISION_PASS")
--- Export exact generated geometry for a local art-review render, without publishing assets.
-local serialized=Http:JSONEncode(export)
-for i=1,#serialized,6000 do print("RIFT_SCENE_CHUNK:"..serialized:sub(i,i+5999)) end
+local wall = World.part(world.root, "Probe wall", Vector3.new(2, 18, 32), Vector3.new(-257.5, 7, -100))
+assert(not monsters:move(wretch, Vector3.xAxis, 16), "blocked monster moved through wall")
+wall:Destroy()
+assert(monsters:move(wretch, Vector3.xAxis, 3), "open-space monster movement did not run")
+monsters:remove(wretch)
+monsters:remove(sentinel)
+print("RIFT_CHAPTER_OBSTACLE_PASS")
+
+local Profile = require(game:GetService("ReplicatedStorage").Shared.Profile)
+local Journey = require(server.JourneyService)
+local data = { sessions = {}, cloud = false }
+local snapshots = {}
+local net = {
+	Snapshot = {
+		FireClient = function(_, player, value)
+			snapshots[player] = value
+		end,
+	},
+	Effect = { FireAllClients = function() end },
+}
+local service = require(server.GameService).new(world, data, net)
+-- Studio edit-mode probe uses real Roblox models, geometry and server modules.
+-- The lightweight player/remote adapter does not simulate network replication or UI.
+local function run(race, role)
+	local character = Instance.new("Model")
+	character.Parent = workspace
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2, 2, 1)
+	root.Anchored = true
+	root.Parent = character
+	character.PrimaryPart = root
+	local humanoid = Instance.new("Humanoid")
+	humanoid.Parent = character
+	local player = { Parent = true, Character = character, attrs = {} }
+	function player:SetAttribute(k, v)
+		self.attrs[k] = v
+	end
+	function player:GetAttribute(k)
+		return self.attrs[k]
+	end
+	local p = Profile.new()
+	data.sessions[player] = { data = p }
+	local function near(part)
+		character:PivotTo(CFrame.new(part.Position + Vector3.new(0, 2, 6)))
+	end
+	local function action(name, value)
+		service.times[player] = {}
+		service:handle(player, name, value)
+	end
+	near(world.altar)
+	action("ChooseRace", race)
+	assert(p.Race == race and not p.Arrived, "race selection failed")
+	action("Style", "Copper")
+	assert(p.Appearance == "Copper")
+	near(world.originGate)
+	action("Homeland")
+	assert(p.Arrived and math.abs(root.Position.X - world.homes[race].X) < 1)
+	near(world.mentors[race])
+	action("Role", role)
+	assert(
+		p.Role == role and snapshots[player].Stats.Affinity == (if race == "Elf" then "Nature" else "Earth")
+	)
+	local guard
+	for _, m in service.monsters.monsters do
+		if m.home.X == world.homes[race].X then
+			guard = m
+		end
+	end
+	character:PivotTo(CFrame.new(guard.home + Vector3.new(0, 0, 8)))
+	for _ = 1, 6 do
+		action("Attack")
+	end
+	assert(guard.dead and p.Inventory.RiftHide == 1, "normal attacks failed")
+	for i = 1, 3 do
+		local node = world.nodes[race .. i]
+		near(node.part)
+		action("Gather", race .. i)
+	end
+	assert((p.Inventory.Nature_Common or 0) + (p.Inventory.Earth_Common or 0) == 3, "harvest failed")
+	for _ = 1, 2 do
+		local node = world.nodes[race .. "Iron"]
+		node.ready = 0
+		near(node.part)
+		action("Gather", race .. "Iron")
+	end
+	near(world.forges[race])
+	action("Craft", "IronBlade")
+	action("Equip", "IronBlade")
+	assert(p.Equipment.Weapon == "IronBlade" and p.ForgeXP > 0, "craft/equip failed")
+	action("Use", "Ration")
+	assert(p.Inventory.Ration == 1)
+	character:PivotTo(CFrame.new(world.homes[race]))
+	action("Drop", "Ration")
+	local dropped = next(service.drops[player] or {})
+	assert(dropped and not p.Inventory.Ration, "drop did not move item out of the pack")
+	service:claimDrop({}, dropped)
+	assert(dropped.Parent and not p.Inventory.Ration, "a different player could clear the drop")
+	service:claimDrop(player, dropped)
+	service:claimDrop(player, dropped)
+	assert(p.Inventory.Ration == 1 and not dropped.Parent, "drop was not recovered exactly once")
+	service.cooldown = 0
+	near(world.portal)
+	action("EnterRift")
+	assert(service.participants[player] and service.boss and service.riftling, "rift entry failed")
+	local boss = service.boss
+	if role == "Mage" then
+		Journey.vitals(data.sessions[player], os.clock()).Mana = 120
+	end
+	for _ = 1, 18 do
+		if not service.boss then
+			break
+		end
+		character:PivotTo(CFrame.new(boss.part.Position + Vector3.new(0, 0, 7)))
+		action("Attack")
+		if role == "Mage" then
+			Journey.vitals(data.sessions[player], os.clock()).Mana = 120
+		end
+	end
+	assert(
+		p.RiftWins == 1 and p.Inventory.RiftCore == 1 and not service.participants[player],
+		("rift rewards/exit failed (%s, Guardian HP %d, wins %d, cores %d)"):format(
+			role,
+			boss.hp,
+			p.RiftWins,
+			p.Inventory.RiftCore or 0
+		)
+	)
+	local restored = Profile.decode(p)
+	assert(
+		restored
+			and restored.Inventory.RiftCore == 1
+			and restored.Role == role
+			and restored.Appearance == "Copper"
+	)
+	service:remove(player)
+	data.sessions[player] = nil
+	character:Destroy()
+	print("RIFT_CHAPTER_JOURNEY_PASS", race, role)
+end
+local ok, detail = xpcall(function()
+	run("Elf", "Mage")
+	run("Dwarf", "Warrior")
+end, debug.traceback)
+if not ok then
+	print("RIFT_CHAPTER_JOURNEY_FAILED", detail)
+	error(detail)
+end
 print("RIFT_ENGINE_SMOKE_COMPLETE")

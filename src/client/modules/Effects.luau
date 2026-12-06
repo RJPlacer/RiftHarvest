@@ -75,7 +75,7 @@ local function animateJoint(character, name, rotation)
 	joint.C0 = base * rotation
 	tween(joint, 0.3, { C0 = base })
 end
-function Effects.play(kind, cf, character)
+function Effects.play(kind, cf, character, destination)
 	local camera = workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position - cf.Position).Magnitude > 220 then
 		return
@@ -101,6 +101,21 @@ function Effects.play(kind, cf, character)
 			end
 			tween(p, 0.22, { Transparency = 1, Size = Vector3.new(0.03, 0.03, 0.4) })
 		end
+	elseif kind == "Arrow" or kind == "Spell" then
+		local at = cf.Position + Vector3.new(0, 0.8, 0)
+		local to = destination or (at + cf.LookVector * 14)
+		if (to - at).Magnitude < 0.1 then
+			return
+		end
+		local tint = if kind == "Spell" then Color3.fromRGB(177, 131, 255) else gold
+		local projectile = piece(
+			kind,
+			Vector3.new(0.22, 0.22, if kind == "Spell" then 1.4 else 3),
+			CFrame.lookAt(at, to),
+			tint,
+			0.25
+		)
+		tween(projectile, 0.19, { Position = to, Transparency = 1 })
 	elseif kind == "Heal" then
 		ring(cf * CFrame.new(0, -2.5, 0), green, 2.4, 0.75)
 		motes(cf, green, 18, 4)
@@ -146,8 +161,13 @@ function Effects.play(kind, cf, character)
 				tween(ghost, 0.28, { Transparency = 1 })
 			end)
 		end
-	elseif kind == "EnemyWindup" then
-		ring(cf * CFrame.new(0, -2.5, 0), Color3.fromRGB(229, 100, 77), 4.5, 0.85)
+	elseif kind == "EnemyWindup" or kind == "HeavyWindup" then
+		ring(
+			cf * CFrame.new(0, -2.5, 0),
+			Color3.fromRGB(229, 100, 77),
+			if kind == "HeavyWindup" then 8 else 4.5,
+			if kind == "HeavyWindup" then 1.15 else 0.85
+		)
 	elseif kind == "Evade" then
 		ring(cf, Color3.fromRGB(162, 219, 231), 1, 0.3)
 	else

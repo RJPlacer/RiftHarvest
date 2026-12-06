@@ -1,5 +1,5 @@
 local Appearance = {}
-function Appearance.apply(character, race, stats)
+function Appearance.apply(character, race, stats, style, role)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")
 	if not humanoid or not stats then
@@ -15,6 +15,10 @@ function Appearance.apply(character, race, stats)
 	local folder = Instance.new("Folder")
 	folder.Name = "RacialFeatures"
 	folder.Parent = character
+	local circlet = if style == "Moss"
+		then Color3.fromRGB(108, 148, 105)
+		elseif style == "Copper" then Color3.fromRGB(194, 126, 80)
+		else Color3.fromRGB(170, 172, 170)
 	local function feature(name, size, offset, color)
 		if not head then
 			return
@@ -34,6 +38,7 @@ function Appearance.apply(character, race, stats)
 		weld.Part1 = p
 		weld.Parent = p
 	end
+	feature("Ancestral circlet", Vector3.new(1.4, 0.18, 0.18), CFrame.new(0, 0.28, -0.53), circlet)
 	if race == "Elf" then
 		for _, sign in { -1, 1 } do
 			feature(
@@ -111,7 +116,7 @@ function Appearance.apply(character, race, stats)
 		width.Value = if race == "Dwarf" then 1.1 else 0.9
 	end
 	character:SetAttribute("Race", race)
-	character:SetAttribute("Role", "Warrior")
+	character:SetAttribute("Role", role or "")
 	for _, attribute in { "Strength", "Agility", "Intellect", "Vitality", "Mana", "Power" } do
 		character:SetAttribute(attribute, stats[attribute])
 	end

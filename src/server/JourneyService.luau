@@ -1,0 +1,125 @@
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Catalog = require(Shared.Catalog)
+local Profile = require(Shared.Profile)
+local Rules = require(Shared.Rules)
+local Journey = {}
+
+function Journey.stats(p)
+	local race = Catalog.Races[p.Race]
+	if not race then
+		return {}
+	end
+	local weapon = Profile.Items[p.Equipment.Weapon or ""]
+	local armor = Profile.Items[p.Equipment.Armor or ""]
+	local mastery = math.min(4, math.floor(p.RoleXP / 120))
+	return {
+		Strength = race.Strength,
+		Vitality = race.Vitality,
+		Dexterity = race.Dexterity,
+		Agility = race.Agility,
+		Intelligence = race.Intellect,
+		Wisdom = race.Wisdom,
+		Endurance = race.Endurance,
+		Perception = race.Perception,
+		Luck = race.Luck,
+		Affinity = race.Affinity,
+		Health = race.Health,
+		Mana = race.Mana,
+		Physical = race.Power + (if weapon then weapon.Power or 0 else 0) + mastery,
+		Magic = race.Intellect + race.Wisdom + mastery,
+		Defense = math.floor(race.Vitality / 5) + (if armor then armor.Defense or 0 else 0),
+		Resistance = math.floor(race.Wisdom / 3),
+		Speed = race.Speed,
+		Critical = math.min(20, math.floor((race.Dexterity + race.Luck) / 4)),
+		Capacity = Catalog.Capacity,
+	}
+end
+
+function Journey.vitals(s, now)
+	local p = s.data
+	local stats = Catalog.Races[p.Race]
+	local maxMana = if stats then stats.Mana else 0
+	if not s.vitals then
+		s.vitals = { Mana = maxMana, Hunger = Catalog.HungerMax, Updated = now, BlockUntil = 0 }
+	end
+	local v = s.vitals
+	local dt = math.clamp(now - v.Updated, 0, 5)
+	v.Updated = now
+	v.Mana = math.min(maxMana, v.Mana + dt * 4)
+	if p.Arrived then
+		v.Hunger = math.max(0, v.Hunger - dt * 0.075)
+	end
+	return v
+end
+
+function Journey.action(g, player, s, h, action, arg, now)
+	local p, w = s.data, g.world
+	local v = Journey.vitals(s, now)
+	local function say(message, panel)
+		g:send(player, message, false, panel)
+	end
+	if action == "Style" and Profile.Styles[arg] and not p.Arrived and g:near(player, w.altar) then
+		p.Appearance = arg
+		g:applyAppearance(player, h)
+		say("The Keeper records your appearance.", "Appearance")
+	elseif action == "Homeland" and not p.Arrived and g:near(player, w.originGate) then
+		p.Arrived = true
+		p.Quest = math.max(p.Quest, 2)
+		g:teleport(player, w.homes[p.Race])
+		if (p.Inventory.Ration or 0) == 0 then
+			Profile.add(p, "Ration", 2)
+		end
+		say("Speak to your homeland's mentor to choose a combat role.")
+	elseif
+		action == "Role"
+		and p.Arrived
+		and p.Role == ""
+		and Profile.Roles[arg]
+		and g:near(player, w.mentors[p.Race])
+	then
+		p.Role = arg
+		p.Quest = math.max(p.Quest, 3)
+		g:applyAppearance(player, h)
+		say(arg .. " selected. Follow the trail to the corrupted stones.")
+	elseif action == "Equip" and Profile.equip(p, arg) then
+		say("Equipment updated.")
+	elseif action == "Craft" then
+		if
+			g.participants[player]
+			or not (g:near(player, w.villageForge) or g:near(player, w.forges[p.Race]))
+		then
+			say("Use a forge to craft.")
+		elseif Profile.craft(p, arg) then
+			p.ForgeXP += if p.Race == "Dwarf" then 15 else 10
+			say("Forged " .. Profile.Items[Profile.Recipes[arg].Item].Name .. ".", "Craft")
+		else
+			say("Recipe unavailable. Check materials and equipment ownership.", "Craft")
+		end
+	elseif action == "Use" and (arg == "Ration" or arg == "Tonic") then
+		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
+			return
+		end
+		if arg == "Ration" then
+			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 40)
+		end
+		if arg == "Tonic" then
+			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 25)
+		end
+		h.Health = math.min(h.MaxHealth, h.Health + (if arg == "Tonic" then 25 else 8))
+		say("Used " .. Profile.Items[arg].Name .. ".")
+	elseif action == "Block" and p.Role ~= "" and Rules.allow(g.times[player], "Block", now, 1.2) then
+		local stamina = g.dodge:state(player, p.Race, now)
+		if stamina.Value < 12 then
+			say("Blocking requires 12 stamina.")
+			return
+		end
+		stamina.Value -= 12
+		stamina.LastSpend = now
+		v.BlockUntil = now + 0.65
+		say("Guard raised.")
+	elseif action == "Quiet" then
+		p.Quiet = not p.Quiet
+		say(if p.Quiet then "Butterfly effects hidden." else "Butterfly effects visible.")
+	end
+end
+return Journey

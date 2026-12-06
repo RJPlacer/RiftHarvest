@@ -32,7 +32,7 @@ check(Profile.spendEntry(mixed) and Profile.count(mixed) == 0, "mixed elements a
 local decoded = Profile.decode(p)
 check(decoded ~= nil and decoded ~= p and decoded.Inventory ~= p.Inventory, "save snapshot cloned")
 local bad = Profile.new()
-bad.Version = 2
+bad.Version = 99
 check(Profile.decode(bad) == nil, "future save version fails closed")
 bad = Profile.new()
 bad.Inventory.Nature_Common = 0 / 0
@@ -74,4 +74,37 @@ check(
 	not Lease.canAcquire({ Lock = { Token = "one", Expires = 0 / 0 } }, "two", 100),
 	"corrupt lease fails closed"
 )
+local legacy = Profile.decode({
+	Version = 1,
+	Race = "Dwarf",
+	Role = "Warrior",
+	XP = 20,
+	RiftWins = 0,
+	Inventory = {
+		Earth_Common = 4,
+	},
+})
+check(
+	legacy ~= nil and legacy.Version == 2 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	"v1 profile preserves progress and role"
+)
+local artisan = Profile.new()
+Profile.add(artisan, "Iron", 2)
+check(
+	not Profile.craft(artisan, "IronBlade") and artisan.Inventory.Iron == 2,
+	"invalid forge transaction spends nothing"
+)
+Profile.add(artisan, "RiftHide", 1)
+check(Profile.craft(artisan, "IronBlade") and Profile.equip(artisan, "IronBlade"), "forge and equip a weapon")
+check(not Profile.add(artisan, "IronBlade", 1), "unique equipment cannot duplicate")
+Profile.add(artisan, "Essence", 1)
+check(
+	Profile.craft(artisan, "HardenedBlade")
+		and artisan.Equipment.Weapon == nil
+		and artisan.Inventory.IronBlade == nil,
+	"upgrade consumes and unequips existing gear"
+)
+check(Profile.decode(artisan) ~= nil, "expanded profile round-trips")
+artisan.Equipment.Armor = "WardCoat"
+check(Profile.decode(artisan) == nil, "reject equipment without ownership")
 print(string.format("%d core checks passed", count))

@@ -6,6 +6,7 @@ local World = require(script.Parent.World)
 local Appearance = require(script.Parent.Appearance)
 local MonsterService = require(script.Parent.MonsterService)
 local DodgeService = require(script.Parent.DodgeService)
+local Journey = require(script.Parent.JourneyService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -14,8 +15,10 @@ function GameService.new(world, data, net)
 		data = data,
 		net = net,
 		times = {},
+		random = Random.new(),
 		dodge = DodgeService.new(),
 		participants = {},
+		drops = {},
 		riftUntil = 0,
 		cooldown = 0,
 		boss = nil,
@@ -24,9 +27,18 @@ function GameService.new(world, data, net)
 		self:onMonsterDeath(m, killer)
 	end, function(kind, origin)
 		self.net.Effect:FireAllClients(kind, origin)
+	end, function(player, amount, magical, now)
+		local session = self.data.sessions[player]
+		if not session or session.closing then
+			return 0
+		end
+		local stats = Journey.stats(session.data)
+		local v = Journey.vitals(session, now)
+		local defense = if magical then stats.Resistance else stats.Defense
+		return math.max(1, amount - (defense or 0)) * (if v.BlockUntil > now then 0.35 else 1)
 	end)
 	for _, g in world.guards do
-		self.monsters:spawn(g.position, false)
+		self.monsters:spawn(g.position, false, g.kind)
 	end
 	return self
 end
@@ -40,12 +52,86 @@ function GameService:body(player)
 	return nil, nil
 end
 function GameService:near(player, part)
+	if not part then
+		return false
+	end
 	local root = self:body(player)
 	return root ~= nil
 		and Rules.inRange((root.Position - part.Position).Magnitude, Catalog.InteractionRange)
 		and World.visible(player.Character, part, part.Position)
 end
-function GameService:send(player, message, choose)
+function GameService:removeDrop(player, part)
+	local drops = self.drops[player]
+	if not drops or not drops[part] then
+		return
+	end
+	drops[part] = nil
+	part:Destroy()
+	if next(drops) == nil then
+		self.drops[player] = nil
+	end
+end
+function GameService:claimDrop(player, part)
+	local s = self.data.sessions[player]
+	local drops = self.drops[player]
+	local id = drops and drops[part]
+	if not s or s.closing or not id or self.participants[player] or not self:near(player, part) then
+		return
+	end
+	if Profile.add(s.data, id, 1) then
+		self:removeDrop(player, part)
+		self:send(player, "Recovered " .. Profile.Items[id].Name .. ".")
+	else
+		self:send(player, "Make room in your pack before picking this up.")
+	end
+end
+function GameService:drop(player, profile, id, root)
+	local item = Profile.Items[id]
+	if not item or self.participants[player] then
+		return
+	end
+	local drops = self.drops[player] or {}
+	local count = 0
+	for _ in drops do
+		count += 1
+	end
+	if count >= 3 then
+		self:send(player, "Recover an earlier drop before leaving another.")
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character }
+	params.RespectCanCollide = true
+	local ground = workspace:Raycast(root.Position, Vector3.new(0, -9, 0), params)
+	if not ground or ground.Normal.Y < 0.55 then
+		self:send(player, "Stand on level ground to drop an item.")
+		return
+	end
+	if not Profile.remove(profile, id, 1) then
+		return
+	end
+	local part = World.part(
+		self.world.root,
+		"Dropped " .. item.Name,
+		Vector3.new(1.1, 0.7, 1.1),
+		ground.Position + Vector3.new(0, 0.35, 0),
+		Color3.fromRGB(164, 126, 84),
+		Enum.Material.Fabric
+	)
+	part.CanCollide = false
+	part.CanQuery = false
+	self.drops[player] = drops
+	drops[part] = id
+	World.prompt(part, "Pick up " .. item.Name, function(picker)
+		self:claimDrop(picker, part)
+	end)
+	task.delay(90, function()
+		self:removeDrop(player, part)
+	end)
+	self:send(player, "Dropped " .. item.Name .. ". You can recover it for 90 seconds.")
+end
+function GameService:send(player, message, choose, panel)
 	local session = self.data.sessions[player]
 	if not session or not player.Parent then
 		return
@@ -54,6 +140,16 @@ function GameService:send(player, message, choose)
 	local stamina = self.dodge:state(player, p.Race, os.clock())
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
+		Panel = panel,
+		Arrived = p.Arrived,
+		Appearance = p.Appearance,
+		Equipment = p.Equipment,
+		Stats = Journey.stats(p),
+		ForgeXP = p.ForgeXP,
+		RoleXP = p.RoleXP,
+		Quiet = p.Quiet,
+		Hunger = Journey.vitals(session, os.clock()).Hunger,
+		Mana = Journey.vitals(session, os.clock()).Mana,
 		Stamina = stamina.Value,
 		MaxStamina = stamina.Maximum,
 		DodgeReady = math.max(0, stamina.Ready - os.clock()),
@@ -76,6 +172,12 @@ function GameService:teleport(player, position)
 		player.Character:PivotTo(CFrame.new(position))
 	end
 end
+function GameService:applyAppearance(player, humanoid)
+	local p = self.data.sessions[player].data
+	local health = humanoid.Health
+	Appearance.apply(player.Character, p.Race, Catalog.Races[p.Race], p.Appearance, p.Role)
+	humanoid.Health = math.min(health, humanoid.MaxHealth)
+end
 function GameService:character(player, character)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	local h = character:WaitForChild("Humanoid", 10)
@@ -92,8 +194,11 @@ function GameService:character(player, character)
 	end
 	local race = session.data.Race
 	player:SetAttribute("Awakened", race ~= "")
+	session.vitals = nil
 	if Catalog.Races[race] then
-		Appearance.apply(character, race, Catalog.Races[race])
+		Appearance.apply(character, race, Catalog.Races[race], session.data.Appearance, session.data.Role)
+	end
+	if session.data.Arrived and Catalog.Races[race] then
 		self:teleport(player, self.world.homes[race])
 	else
 		self:teleport(player, Vector3.new(0, 5, 19))
@@ -117,6 +222,10 @@ function GameService:finishRift(victory)
 	self.cooldown = os.clock() + 20
 	self.riftUntil = 0
 	self.monsters:remove(boss)
+	if self.riftling then
+		self.monsters:remove(self.riftling)
+		self.riftling = nil
+	end
 	for player in party do
 		local root = self:body(player)
 		local s = self.data.sessions[player]
@@ -125,6 +234,10 @@ function GameService:finishRift(victory)
 			if victory and (root.Position - self.world.arena).Magnitude < 60 then
 				-- Entry consumes three common stones, reserving space for the rare reward.
 				Profile.add(s.data, "Void_Rare", 1)
+				Profile.add(s.data, "RiftCore", 1)
+				s.data.Quest = math.max(s.data.Quest, 4)
+				s.data.RoleXP += 100
+				s.data.Currency += 12
 				s.data.XP += 100
 				s.data.RiftWins += 1
 			end
@@ -146,6 +259,11 @@ function GameService:onMonsterDeath(m, killer)
 	local s = self.data.sessions[killer]
 	if s and not s.closing then
 		s.data.XP += 20
+		s.data.RoleXP += 20
+		s.data.Currency += 2
+		if not m.rift or Profile.count(s.data) < Catalog.Capacity - 2 then
+			Profile.add(s.data, "RiftHide", 1)
+		end
 		self:send(killer, "Wretch defeated. Harvest its exposed mana stones before it reforms.")
 	end
 end
@@ -174,20 +292,30 @@ function GameService:handle(player, action, arg)
 	local p = s.data
 	if action == "ChooseRace" then
 		if not self:near(player, self.world.altar) then
-			self:send(player, "Approach the Altar of Awakening.")
+			self:send(player, "Approach the Altar of Origins.")
 			return
 		end
 		if not Profile.choose(p, arg) then
 			return
 		end
 		player:SetAttribute("Awakened", true)
-		Appearance.apply(player.Character, arg, Catalog.Races[arg])
-		self:teleport(player, self.world.homes[arg])
-		self:send(player, "Your ancestry awakens. Follow the path into the infested region.")
+		Appearance.apply(player.Character, arg, Catalog.Races[arg], p.Appearance, p.Role)
+		s.vitals = nil
+		p.Quest = math.max(p.Quest, 1)
+		self:send(
+			player,
+			"Choose a circlet, then cross the Ancestral Gate beside the altar.",
+			false,
+			"Appearance"
+		)
 		return
 	end
 	if p.Race == "" then
 		self:send(player, "Choose your ancestry at the altar.")
+		return
+	end
+	if p.Role == "" and (action == "Attack" or action == "EnterRift") then
+		self:send(player, "Choose a starter role with your homeland mentor.")
 		return
 	end
 	if action == "Dodge" then
@@ -196,6 +324,7 @@ function GameService:handle(player, action, arg)
 			self.net.Effect:FireAllClients("Dodge", root.CFrame, player.Character)
 		else
 			self:send(player, message)
+			return
 		end
 		self:send(player)
 		return
@@ -204,20 +333,52 @@ function GameService:handle(player, action, arg)
 		return
 	end
 	if action == "Attack" then
-		if not Rules.allow(times, "Attack", now, Catalog.AttackCooldown) then
+		local role = Catalog.Roles[p.Role]
+		if not Rules.allow(times, "Attack", now, role.Speed) then
 			return
 		end
-		self.net.Effect:FireAllClients("Strike", root.CFrame, player.Character)
-		local m = self.monsters:nearest(root.Position, Catalog.AttackRange)
+		local v = Journey.vitals(s, now)
+		if v.Mana < role.Mana then
+			self:send(player, "Mana is recovering.")
+			return
+		end
+		local m = self.monsters:nearest(root.Position, role.Range, function(candidate)
+			return (if self.participants[player] then candidate.rift == true else not candidate.rift)
+				and World.visible(player.Character, candidate.model, candidate.part.Position)
+		end)
+		self.net.Effect:FireAllClients(
+			if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell",
+			root.CFrame,
+			player.Character,
+			m and m.part.Position
+		)
 		if
 			m
 			and (not m.boss or self.participants[player])
 			and World.visible(player.Character, m.model, m.part.Position)
 		then
 			self.net.Effect:FireAllClients("Impact", m.part.CFrame)
-			self.monsters:damage(m, Catalog.Races[p.Race].Power, player)
+			v.Mana -= role.Mana
+			local stats = Journey.stats(p)
+			local base = if p.Role == "Mage" then stats.Magic else stats.Physical
+			local damage =
+				math.max(1, math.floor(base * role.Power * (if v.Hunger <= 0 then 0.8 else 1) + 0.5))
+			local critical = self.random:NextInteger(1, 100) <= stats.Critical
+			if critical then
+				damage = math.floor(damage * 1.5)
+			end
+			self.monsters:damage(m, damage, player)
 			if not m.dead then
-				self:send(player, m.model.Name .. " | " .. m.hp .. " HP")
+				self:send(
+					player,
+					(if critical then "Critical " else "Hit ")
+						.. damage
+						.. " | "
+						.. m.model.Name
+						.. " "
+						.. m.hp
+						.. " HP"
+				)
 			end
 		else
 			self:send(player, "No enemy within striking distance.")
@@ -240,12 +401,17 @@ function GameService:handle(player, action, arg)
 		self:send(
 			player,
 			if p.Race == "Elf"
-				then "Verdant Renewal restores 35 health."
-				else "Stoneguard reduces damage for 5 seconds."
+				then "Nature's Embrace restores 35 health."
+				else "Stoneheart reduces damage for 5 seconds."
 		)
 	elseif action == "Gather" then
 		local node = self.world.nodes[arg]
-		if not node or not self:near(player, node.part) then
+		if
+			not p.Arrived
+			or not node
+			or (node.rift and not self.participants[player])
+			or not self:near(player, node.part)
+		then
 			return
 		end
 		if not Rules.allow(times, "Gather", now, 0.7) then
@@ -255,17 +421,22 @@ function GameService:handle(player, action, arg)
 			self:send(player, "This mana stone is reforming.")
 			return
 		end
-		if self.monsters:nearest(node.part.Position, 24) then
+		if not node.safe and self.monsters:nearest(node.part.Position, 24) then
 			self:send(player, "The stone is infested. Defeat the nearby Wretch first.")
 			return
 		end
-		if not Profile.add(p, node.item, 1) then
-			self:send(player, "Your pack is full (60 stones).")
+		local amount = if node.item == "Iron" and p.Equipment.Tool == "MiningPick" then 2 else 1
+		if self.participants[player] and Profile.count(p) + amount > Catalog.Capacity - 2 then
+			self:send(player, "Leave two pack slots free for guardian rewards.")
+			return
+		end
+		if not Profile.add(p, node.item, amount) then
+			self:send(player, "Your pack is full (60 items).")
 			return
 		end
 		node.ready = now + Catalog.NodeCooldown
 		node.part.Transparency = 0.75
-		self:send(player, "Harvested 1 " .. node.item .. ". Three common stones open the Fractured Gate.")
+		self:send(player, "Harvested " .. amount .. " " .. Profile.Items[node.item].Name .. ".")
 	elseif action == "EnterRift" then
 		if self.participants[player] or not self:near(player, self.world.portal) then
 			return
@@ -274,18 +445,28 @@ function GameService:handle(player, action, arg)
 			self:send(player, "The gate is stabilizing. Wait 20 seconds.")
 			return
 		end
+		if self.boss and self.riftUntil - now < Catalog.RiftMinimumEntryTime then
+			self:send(player, "The fracture is closing. Wait for the next opening. No stones spent.")
+			return
+		end
 		if not Profile.spendEntry(p) then
 			self:send(player, "Offer 3 common Nature/Earth stones to enter.")
 			return
 		end
 		if not self.boss then
-			self.boss = self.monsters:spawn(self.world.arena + Vector3.new(0, 2, -14), true)
-			self.riftUntil = now + 120
+			self.boss =
+				self.monsters:spawn(self.world.arena + Vector3.new(0, 2, -14), true, "Fracture Sentinel")
+			self.riftling =
+				self.monsters:spawn(self.world.arena + Vector3.new(-12, 0, 6), false, "Riftling", true)
+			self.riftUntil = now + Catalog.RiftDuration
 		end
 		self.participants[player] = true
 		player:SetAttribute("InRift", true)
 		self:teleport(player, self.world.arena + Vector3.new(0, 0, 20))
-		self:send(player, "Fracture Sentinel: evade its red warning, then strike. You have 120 seconds.")
+		self:send(
+			player,
+			"Evade the Guardian's warning. " .. math.ceil(self.riftUntil - now) .. " seconds remain."
+		)
 	elseif action == "Return" then
 		local pad = if self.participants[player] then self.world.exit else self.world.returnPads[p.Race]
 		if pad and self:near(player, pad) then
@@ -294,6 +475,10 @@ function GameService:handle(player, action, arg)
 			self:teleport(player, Vector3.new(0, 5, 23))
 			self:send(player, "You return to Ashen Hollow.")
 		end
+	elseif action == "Drop" then
+		self:drop(player, p, arg, root)
+	else
+		Journey.action(self, player, s, h, action, arg, now)
 	end
 end
 function GameService:bind()
@@ -310,11 +495,66 @@ function GameService:bind()
 		if s and not s.closing and self:near(player, self.world.altar) then
 			self:send(
 				player,
-				"Choose Elf or Dwarf. Ancestry is permanent for this profile.",
-				s.data.Race == ""
+				"Keeper of Origins: the Fracture broke the world. Choose what you will carry forward.",
+				s.data.Race == "",
+				if s.data.Race ~= "" and not s.data.Arrived then "Appearance" else nil
 			)
 		end
 	end)
+	World.prompt(self.world.originGate, "Cross to your homeland", function(p)
+		self:handle(p, "Homeland")
+	end)
+	for race, mentor in self.world.mentors do
+		World.prompt(mentor, "Speak to mentor", function(player)
+			local s = self.data.sessions[player]
+			if s and s.data.Race == race and s.data.Arrived and self:near(player, mentor) then
+				self:send(
+					player,
+					"Choose a combat role. Blacksmith mastery grows at any forge.",
+					false,
+					"Role"
+				)
+			end
+		end)
+	end
+	local function forge(part)
+		World.prompt(part, "Open forge", function(player)
+			if self:near(player, part) then
+				self:send(player, "The forge is ready.", false, "Craft")
+			end
+		end)
+	end
+	forge(self.world.villageForge)
+	for _, part in self.world.forges do
+		forge(part)
+	end
+	for _, clue in self.world.clues do
+		World.prompt(clue.part, "Read the inscription", function(player)
+			if self:near(player, clue.part) then
+				self:send(player, clue.text)
+			end
+		end)
+	end
+	for _, rest in self.world.rests do
+		World.prompt(rest, "Rest by the fire", function(player)
+			local s = self.data.sessions[player]
+			local _, h = self:body(player)
+			if s and not s.closing and s.data.Arrived and h and self:near(player, rest) then
+				local times = self.times[player] or {}
+				self.times[player] = times
+				local now = os.clock()
+				if not Rules.allow(times, "Rest", now, 20) then
+					self:send(player, "Rest again in a moment.")
+					return
+				end
+				h.Health = math.min(h.MaxHealth, h.Health + 25)
+				Journey.vitals(s, now).Mana = Catalog.Races[s.data.Race].Mana
+				self.dodge:state(player, s.data.Race, now).Value =
+					self.dodge:state(player, s.data.Race, now).Maximum
+				self:send(player, "Restored stamina, mana and some health.")
+			end
+		end)
+	end
 	for id, node in self.world.nodes do
 		World.prompt(node.part, "Harvest mana stone", function(p)
 			self:handle(p, "Gather", id)
@@ -360,6 +600,12 @@ function GameService:bind()
 	end)
 end
 function GameService:remove(player)
+	local drops = self.drops[player]
+	if drops then
+		for part in drops do
+			self:removeDrop(player, part)
+		end
+	end
 	self.dodge:reset(player)
 	self.participants[player] = nil
 	self.times[player] = nil

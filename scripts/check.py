@@ -13,6 +13,8 @@ run(TOOLS/'luau.exe','tests/stamina.spec.luau')
 source=(ROOT/'src/server/GameService.luau').read_text()
 source=source[source.index('local GameService='):] if 'local GameService=' in source else source[source.index('local GameService ='):]
 fixture=(ROOT/'tests/game.fixture.luau').read_text()
+journey=(ROOT/'src/server/JourneyService.luau').read_text()
+fixture=fixture.replace('--[[JOURNEY]]',journey[journey.index('local Journey ='):])
 generated=ROOT/'tests/.generated-game.luau'
 try:
     generated.write_text(fixture.replace('--[[SOURCE]]',source))

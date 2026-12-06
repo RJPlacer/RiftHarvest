@@ -1,0 +1,268 @@
+local Journal = {}
+function Journal.new(gui, request, Profile)
+	local ink = Color3.fromRGB(26, 30, 28)
+	local paper = Color3.fromRGB(232, 222, 191)
+	local accent = Color3.fromRGB(142, 124, 81)
+	local function button(parent, title, callback)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(1, -8, 0, 38)
+		b.BackgroundColor3 = Color3.fromRGB(53, 58, 48)
+		b.TextColor3 = paper
+		b.TextSize = 16
+		b.TextWrapped = true
+		b.Font = Enum.Font.Garamond
+		b.Text = title
+		b.BorderSizePixel = 0
+		b.Parent = parent
+		b.Activated:Connect(callback)
+		return b
+	end
+	local panel = Instance.new("Frame")
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromScale(0.94, 0.88)
+	panel.BackgroundColor3 = ink
+	panel.Visible = false
+	panel.ZIndex = 8
+	panel.Parent = gui
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(510, 650)
+	limit.Parent = panel
+	local border = Instance.new("UIStroke")
+	border.Color = accent
+	border.Parent = panel
+	local close = button(panel, "Close journal", function()
+		panel.Visible = false
+	end)
+	close.Position = UDim2.fromOffset(4, 4)
+	close.ZIndex = 9
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Position = UDim2.fromOffset(10, 48)
+	scroll.Size = UDim2.new(1, -20, 1, -56)
+	scroll.CanvasSize = UDim2.fromOffset(0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.BackgroundTransparency = 1
+	scroll.ScrollBarThickness = 5
+	scroll.ZIndex = 9
+	scroll.Parent = panel
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = scroll
+	local snapshot, tab
+	local function label(content)
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.new(1, -8, 0, 0)
+		l.AutomaticSize = Enum.AutomaticSize.Y
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.Garamond
+		l.TextColor3 = paper
+		l.TextSize = 18
+		l.TextWrapped = true
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.Text = content
+		l.ZIndex = 10
+		l.Parent = scroll
+	end
+	local function choose(title, callback)
+		local b = button(scroll, title, callback)
+		b.ZIndex = 10
+	end
+	local draw
+	local function open(nextTab)
+		tab = nextTab
+		panel.Visible = true
+		draw()
+		scroll.CanvasPosition = Vector2.zero
+	end
+	draw = function()
+		for _, child in scroll:GetChildren() do
+			if child ~= layout then
+				child:Destroy()
+			end
+		end
+		if not snapshot then
+			return
+		end
+		if tab == "Role" then
+			if snapshot.Role ~= "" then
+				label("Your combat role is " .. snapshot.Role .. ".")
+				return
+			end
+			label("Choose your combat role")
+			for _, info in
+				{
+					{ "Warrior", "Close-range sword combat" },
+					{ "Archer", "Ranged attacks" },
+					{ "Mage", "Ranged spells that use mana" },
+				}
+			do
+				choose(info[1] .. "  |  " .. info[2], function()
+					request("Role", info[1])
+					panel.Visible = false
+				end)
+			end
+			label("Train as a Blacksmith alongside your combat role by crafting at a forge.")
+		elseif tab == "Appearance" then
+			label("The Keeper of Origins")
+			label(
+				"Choose a circlet before crossing the Ancestral Gate. Current finish: " .. snapshot.Appearance
+			)
+			for _, style in { "Ash", "Moss", "Copper" } do
+				choose(style, function()
+					request("Style", style)
+				end)
+			end
+		elseif tab == "Craft" then
+			label("Forge recipes  |  Blacksmith XP " .. snapshot.ForgeXP)
+			local ids = {}
+			for id in Profile.Recipes do
+				table.insert(ids, id)
+			end
+			table.sort(ids)
+			for _, id in ids do
+				local recipe = Profile.Recipes[id]
+				local cost = {}
+				for item, n in recipe.Cost do
+					table.insert(cost, n .. " " .. Profile.Items[item].Name)
+				end
+				table.sort(cost)
+				label(table.concat(cost, " + "))
+				choose("Craft " .. Profile.Items[recipe.Item].Name, function()
+					request("Craft", id)
+				end)
+			end
+		else
+			label("Travel journal")
+			if snapshot.Race ~= "" then
+				choose(
+					if snapshot.Quiet then "Show butterfly effects" else "Hide butterfly effects",
+					function()
+						request("Quiet")
+					end
+				)
+			end
+			label("Role XP " .. snapshot.RoleXP .. "   |   Blacksmith XP " .. snapshot.ForgeXP)
+			local a = snapshot.Stats
+			if a.Strength then
+				label(
+					string.format(
+						"STR %d  VIT %d  DEX %d  AGI %d  INT %d\nWIS %d  END %d  PER %d  LUK %d  %s",
+						a.Strength,
+						a.Vitality,
+						a.Dexterity,
+						a.Agility,
+						a.Intelligence,
+						a.Wisdom,
+						a.Endurance,
+						a.Perception,
+						a.Luck,
+						a.Affinity
+					)
+				)
+				label(
+					string.format(
+						"Physical %d  Magic %d  Defense %d  Resistance %d  Critical %d%%",
+						a.Physical,
+						a.Magic,
+						a.Defense,
+						a.Resistance,
+						a.Critical
+					)
+				)
+			end
+			choose("Forge recipes", function()
+				open("Craft")
+			end)
+			label("Pack  " .. snapshot.Count .. " / 60")
+			local ids = {}
+			for id, amount in snapshot.Inventory do
+				if amount > 0 then
+					table.insert(ids, id)
+				end
+			end
+			table.sort(ids)
+			for _, id in ids do
+				local item = Profile.Items[id]
+				local equipped = item.Slot and snapshot.Equipment[item.Slot] == id
+				label(
+					item.Name
+						.. " x"
+						.. snapshot.Inventory[id]
+						.. "  |  "
+						.. item.Quality
+						.. (if equipped then "  |  Equipped" else "")
+						.. "\n"
+						.. item.Description
+				)
+				if item.Slot then
+					choose(if equipped then "Unequip " .. item.Name else "Equip " .. item.Name, function()
+						request("Equip", id)
+					end)
+				elseif item.Kind == "Food" then
+					choose("Use " .. item.Name, function()
+						request("Use", id)
+					end)
+				end
+				choose("Drop one " .. item.Name, function()
+					-- A second explicit press prevents accidental loss on touch screens.
+					local existing = panel:FindFirstChild("DropConfirmation")
+					if existing then
+						existing:Destroy()
+					end
+					local dialog
+					dialog = button(panel, "Confirm drop " .. item.Name, function()
+						dialog:Destroy()
+						request("Drop", id)
+						open("Pack")
+					end)
+					dialog.Name = "DropConfirmation"
+					dialog.AnchorPoint = Vector2.new(0.5, 0)
+					dialog.Position = UDim2.fromScale(0.5, 0.07)
+					dialog.ZIndex = 12
+					task.delay(4, function()
+						if dialog.Parent then
+							dialog:Destroy()
+						end
+					end)
+				end)
+			end
+		end
+	end
+	local toggle = button(gui, "Journal", function()
+		if panel.Visible then
+			panel.Visible = false
+		else
+			open("Pack")
+		end
+	end)
+	toggle.Size = UDim2.fromOffset(80, 30)
+	toggle.Position = UDim2.new(1, -92, 0, 46)
+	return {
+		isOpen = function()
+			return panel.Visible
+		end,
+		update = function(s)
+			local previous = snapshot
+			snapshot = s
+			if s.Panel then
+				open(s.Panel)
+				return
+			end
+			if
+				panel.Visible
+				and previous
+				and (
+					previous.Count ~= s.Count
+					or previous.Role ~= s.Role
+					or previous.ForgeXP ~= s.ForgeXP
+					or previous.Quiet ~= s.Quiet
+					or (tab == "Pack" and s.Message == "Equipment updated.")
+				)
+			then
+				draw()
+			end
+		end,
+	}
+end
+return Journal

@@ -66,6 +66,9 @@ end
 function dodge:start(p, race, _, time)
 	return Stamina.spend(self:state(p, race, time), time)
 end
+local Journey = (function()
+	--[[JOURNEY]]
+end)()
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -96,6 +99,10 @@ local s = { data = Profile.new(), closing = false }
 local node = { part = { Position = Vector3.new(0, 0, 0) }, item = "Nature_Common", ready = 0 }
 local world = {
 	altar = { Position = Vector3.new(0, 0, 0) },
+	originGate = { Position = Vector3.new(0, 0, 0) },
+	mentors = { Elf = { Position = Vector3.new(50, 0, 0) }, Dwarf = { Position = Vector3.new(60, 0, 0) } },
+	forges = {},
+	villageForge = { Position = Vector3.new(0, 0, 0) },
 	homes = { Elf = Vector3.new(50, 0, 0), Dwarf = Vector3.new(60, 0, 0) },
 	nodes = { Elf1 = node },
 	portal = { Position = Vector3.new(0, 0, 0) },
@@ -132,6 +139,11 @@ local monsters = {
 }
 local g = setmetatable({
 	dodge = dodge,
+	random = {
+		NextInteger = function()
+			return 100
+		end,
+	},
 	world = world,
 	data = { sessions = { [player] = s }, cloud = false },
 	net = net,
@@ -152,7 +164,20 @@ request("ChooseRace", "Elf")
 check(s.data.Race == "", "distant altar refused")
 root.Position = Vector3.new(0, 0, 0)
 request("ChooseRace", "Elf")
-check(s.data.Race == "Elf" and root.Position.x == 50, "altar race + homeland")
+check(
+	s.data.Race == "Elf" and root.Position.x == 0 and not s.data.Arrived,
+	"altar opens customization without teleport"
+)
+request("Style", "Moss")
+check(s.data.Appearance == "Moss", "appearance changes at altar")
+request("Homeland")
+check(
+	s.data.Arrived and root.Position.x == 50 and s.data.Inventory.Ration == 2,
+	"gate sends ancestry to homeland with provisions"
+)
+request("Role", "Warrior")
+check(s.data.Role == "Warrior", "homeland mentor assigns starter role")
+Profile.remove(s.data, "Ration", 2)
 root.Position = Vector3.new(0, 0, 0)
 request("ChooseRace", "Dwarf")
 check(s.data.Race == "Elf", "race cannot be changed")
@@ -220,6 +245,8 @@ local p2 =
 	{ Parent = true, Character = player.Character, SetAttribute = player.SetAttribute, attributes = {} }
 local s2 = { data = Profile.new(), closing = false }
 Profile.choose(s2.data, "Dwarf")
+s2.data.Arrived = true
+s2.data.Role = "Warrior"
 g.data.sessions[p2] = s2
 node.ready = 0
 now += 30
@@ -258,4 +285,44 @@ check(
 	table.find(effects, "Strike") ~= nil and table.find(effects, "Heal") ~= nil,
 	"strike and racial effects are server-announced"
 )
+s.data = Profile.new()
+s.data.Race, s.data.Role, s.data.Arrived = "Elf", "Mage", true
+Profile.add(s.data, "Earth_Common", 3)
+World.visible = function()
+	return true
+end
+root.Position = world.portal.Position
+g.participants = {}
+g.cooldown = 0
+g.boss = m
+g.riftUntil = now + 2
+request("EnterRift")
+check(
+	Profile.count(s.data) == 3 and not g.participants[player],
+	"closing rift rejects entry without spending stones"
+)
+g.riftUntil = now + 47
+request("EnterRift")
+check(
+	g.participants[player]
+		and Profile.count(s.data) == 0
+		and sent[#sent].RiftSeconds == 46
+		and string.find(sent[#sent].Message, "46 seconds", 1, true) ~= nil,
+	"late accepted entry reports true remaining time"
+)
+g.participants = {}
+root.Position = world.villageForge.Position
+Profile.add(s.data, "Iron", 2)
+Profile.add(s.data, "RiftHide", 1)
+root.Position = Vector3.new(100, 0, 0)
+request("Craft", "IronBlade")
+check((s.data.Inventory.Iron or 0) == 2, "remote forge request cannot spend materials from afar")
+root.Position = world.villageForge.Position
+request("Craft", "IronBlade")
+check(
+	s.data.Inventory.IronBlade == 1 and s.data.ForgeXP == 10,
+	"forge endpoint grants item and profession XP"
+)
+request("Equip", "IronBlade")
+check(s.data.Equipment.Weapon == "IronBlade", "equipment endpoint validates ownership")
 print(string.format("%d GameService checks passed (mock engine)", n))

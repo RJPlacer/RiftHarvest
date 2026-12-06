@@ -30,6 +30,16 @@ function Rules.validAction(action: any, arg: any): boolean
 	if action == "Gather" then
 		return type(arg) == "string" and #arg <= 32
 	end
+	if
+		action == "Style"
+		or action == "Role"
+		or action == "Equip"
+		or action == "Drop"
+		or action == "Craft"
+		or action == "Use"
+	then
+		return type(arg) == "string" and #arg > 0 and #arg <= 32
+	end
 	return arg == nil
 		and (
 			action == "Sync"
@@ -37,6 +47,9 @@ function Rules.validAction(action: any, arg: any): boolean
 			or action == "Ability"
 			or action == "EnterRift"
 			or action == "Return"
+			or action == "Homeland"
+			or action == "Block"
+			or action == "Quiet"
 		)
 end
 return table.freeze(Rules)

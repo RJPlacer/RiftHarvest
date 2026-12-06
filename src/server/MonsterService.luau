@@ -3,12 +3,15 @@ local World = require(script.Parent.World)
 local Visual = require(script.Parent.MonsterVisual)
 local MonsterService = {}
 MonsterService.__index = MonsterService
-function MonsterService.new(world, onDeath, emit)
-	return setmetatable({ world = world, monsters = {}, onDeath = onDeath, emit = emit }, MonsterService)
+function MonsterService.new(world, onDeath, emit, mitigate)
+	return setmetatable(
+		{ world = world, monsters = {}, onDeath = onDeath, emit = emit, mitigate = mitigate },
+		MonsterService
+	)
 end
-function MonsterService:spawn(position, boss)
+function MonsterService:spawn(position, boss, kind, rift)
 	local model = Instance.new("Model")
-	model.Name = if boss then "Fracture Sentinel" else "Rift-touched Wretch"
+	model.Name = kind or (if boss then "Fracture Sentinel" else "Rift-touched Wretch")
 	model.Parent = self.world.root
 	local part = World.part(
 		model,
@@ -29,6 +32,7 @@ function MonsterService:spawn(position, boss)
 		hp = if boss then 180 else 65,
 		max = if boss then 180 else 65,
 		boss = boss,
+		rift = boss or rift == true,
 		ready = 0,
 		pending = nil,
 		dead = false,
@@ -38,15 +42,33 @@ function MonsterService:spawn(position, boss)
 	table.insert(self.monsters, m)
 	return m
 end
-function MonsterService:nearest(position, range)
+function MonsterService:nearest(position, range, eligible)
 	local best, dist = nil, range
 	for _, m in self.monsters do
 		local d = (m.part.Position - position).Magnitude
-		if not m.dead and d <= dist then
+		if not m.dead and d <= dist and (not eligible or eligible(m)) then
 			best, dist = m, d
 		end
 	end
 	return best
+end
+function MonsterService:move(m, direction, distance, character)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = if character then { m.model, character } else { m.model }
+	params.RespectCanCollide = true
+	local size = Vector3.new(m.part.Size.X * 0.8, 2.5, m.part.Size.Z * 0.8)
+	local origin = m.part.Position
+	-- Prefer a direct step, then slide along either side of an obstruction.
+	for _, turn in { 0, -0.82, 0.82, -1.35, 1.35 } do
+		local step = CFrame.Angles(0, turn, 0):VectorToWorldSpace(direction) * distance
+		if not workspace:Blockcast(CFrame.new(origin), size, step, params) then
+			local nextPosition = origin + step
+			m.model:PivotTo(CFrame.lookAt(nextPosition, nextPosition + direction))
+			return true
+		end
+	end
+	return false
 end
 function MonsterService:damage(m, amount, player)
 	if m.dead then
@@ -65,7 +87,7 @@ function MonsterService:damage(m, amount, player)
 		end
 		m.part.CanQuery = false
 		self.onDeath(m, player)
-		if not m.boss then
+		if not m.rift then
 			task.delay(22, function()
 				m.hp = m.max
 				m.dead = false
@@ -99,7 +121,7 @@ function MonsterService:step(dt, now)
 			local c = player.Character
 			local r = c and c:FindFirstChild("HumanoidRootPart")
 			local h = c and c:FindFirstChildOfClass("Humanoid")
-			local allowed = if m.boss then player:GetAttribute("InRift") else player:GetAttribute("Awakened")
+			local allowed = if m.rift then player:GetAttribute("InRift") else player:GetAttribute("Awakened")
 			if allowed and r and h and h.Health > 0 and (r.Position - m.home).Magnitude < 42 then
 				local d = (r.Position - m.part.Position).Magnitude
 				if d < dist then
@@ -114,11 +136,14 @@ function MonsterService:step(dt, now)
 			local c = pending.player.Character
 			local r = c and c:FindFirstChild("HumanoidRootPart")
 			local h = c and c:FindFirstChildOfClass("Humanoid")
+			local strong = pending.strong
+			local range = if strong then 12 else 7
 			if
 				r
 				and h
 				and h.Health > 0
-				and (r.Position - m.part.Position).Magnitude <= 7
+				and (r.Position - m.part.Position).Magnitude <= range
+				and (not m.rift or pending.player:GetAttribute("InRift"))
 				and World.visible(c, m.model, m.part.Position)
 			then
 				local ward = (pending.player:GetAttribute("WardUntil") or 0) > now
@@ -127,7 +152,11 @@ function MonsterService:step(dt, now)
 						self.emit("Evade", r.CFrame)
 					end
 				else
-					h:TakeDamage((if m.boss then 22 else 12) * (if ward then 0.3 else 1))
+					local damage = if strong then 33 elseif m.boss then 22 else 12
+					if self.mitigate then
+						damage = self.mitigate(pending.player, damage, strong, now)
+					end
+					h:TakeDamage(damage * (if ward then 0.3 else 1))
 					if self.emit then
 						self.emit("EnemyImpact", r.CFrame)
 					end
@@ -137,9 +166,11 @@ function MonsterService:step(dt, now)
 		if target and not m.pending then
 			local r = target.Character.HumanoidRootPart
 			if dist <= 6 and now >= m.ready then
-				m.pending = { player = target, at = now + 0.85 }
+				m.swings = (m.swings or 0) + 1
+				local strong = m.boss and m.hp <= m.max / 2 and m.swings % 2 == 0
+				m.pending = { player = target, at = now + (if strong then 1.15 else 0.85), strong = strong }
 				if self.emit then
-					self.emit("EnemyWindup", m.part.CFrame)
+					self.emit(if strong then "HeavyWindup" else "EnemyWindup", m.part.CFrame)
 				end
 				m.ready = now + 2.2
 				m.part.Color = Color3.fromRGB(221, 106, 85)
@@ -147,15 +178,24 @@ function MonsterService:step(dt, now)
 				local delta =
 					Vector3.new(r.Position.X - m.part.Position.X, 0, r.Position.Z - m.part.Position.Z)
 				if delta.Magnitude > 0 then
-					local new = m.part.Position
-						+ delta.Unit * math.min(delta.Magnitude, dt * (if m.boss then 8 else 10))
-					m.model:PivotTo(CFrame.lookAt(new, Vector3.new(r.Position.X, new.Y, r.Position.Z)))
+					self:move(
+						m,
+						delta.Unit,
+						math.min(delta.Magnitude, dt * (if m.boss then 8 else 10)),
+						target.Character
+					)
 				end
 			end
 		elseif not target and not m.pending then
 			local delta = m.home - m.part.Position
 			if delta.Magnitude > 0.5 then
-				m.model:PivotTo(CFrame.new(m.part.Position + delta.Unit * math.min(delta.Magnitude, dt * 10)))
+				local flat = Vector3.new(delta.X, 0, delta.Z)
+				if flat.Magnitude > 0.5 then
+					self:move(m, flat.Unit, math.min(flat.Magnitude, dt * 10))
+				end
+			elseif not m.boss and now % 12 < 2 then
+				local angle = now * 0.5 + m.home.X
+				self:move(m, Vector3.new(math.cos(angle), 0, math.sin(angle)), dt * 2)
 			end
 		end
 		Visual.pose(m, now, target ~= nil and dist > 5)

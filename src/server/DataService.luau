@@ -13,24 +13,34 @@ function DataService.new()
 	end
 	return self
 end
+local function updateWithRetry(store, key, transform)
+	for attempt = 1, 3 do
+		local ok, result = pcall(store.UpdateAsync, store, key, transform)
+		if ok then
+			return true, result
+		end
+		if attempt < 3 then
+			task.wait(0.5 * 2 ^ (attempt - 1))
+		end
+	end
+	return false, nil
+end
 function DataService:load(player)
 	local token = HttpService:GenerateGUID(false)
 	local data = Profile.new()
 	if self.cloud then
-		local ok, record = pcall(function()
-			return self.store:UpdateAsync("u_" .. player.UserId, function(old)
-				if not Lease.canAcquire(old, token, os.time()) then
-					return nil
-				end
-				local decoded = if old == nil then Profile.new() else Profile.decode(old.Data)
-				if not decoded then
-					return nil
-				end
-				return {
-					Data = decoded,
-					Lock = { Token = token, Expires = os.time() + Settings.LeaseSeconds },
-				}
-			end)
+		local ok, record = updateWithRetry(self.store, "u_" .. player.UserId, function(old)
+			if not Lease.canAcquire(old, token, os.time()) then
+				return nil
+			end
+			local decoded = if old == nil then Profile.new() else Profile.decode(old.Data)
+			if not decoded then
+				return nil
+			end
+			return {
+				Data = decoded,
+				Lock = { Token = token, Expires = os.time() + Settings.LeaseSeconds },
+			}
 		end)
 		if not ok or not Lease.owns(record, token) then
 			return nil, "Save unavailable or character already in use. Please rejoin."
@@ -68,18 +78,18 @@ function DataService:save(player, release)
 		return false
 	end
 	s.busy = true
-	local ok, record = pcall(function()
-		return self.store:UpdateAsync("u_" .. player.UserId, function(old)
-			if not Lease.owns(old, s.token) then
-				return nil
-			end
-			return {
-				Data = snapshot,
-				Lock = if release
-					then nil
-					else { Token = s.token, Expires = os.time() + Settings.LeaseSeconds },
-			}
-		end)
+	local ok, record = updateWithRetry(self.store, "u_" .. player.UserId, function(old)
+		if release and type(old) == "table" and old.Lock == nil and old.Released == s.token then
+			return old
+		end
+		if not Lease.owns(old, s.token) then
+			return nil
+		end
+		return {
+			Data = snapshot,
+			Released = if release then s.token else nil,
+			Lock = if release then nil else { Token = s.token, Expires = os.time() + Settings.LeaseSeconds },
+		}
 	end)
 	s.busy = false
 	if ok and record and (release or Lease.owns(record, s.token)) then
