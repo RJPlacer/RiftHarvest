@@ -19,6 +19,8 @@ To reproduce the isolated check use Studio CLI with `--task RunScript --localPla
 
 ## Two-client acceptance
 
+The isolated `scripts/studio_onboarding_smoke.luau` probe passed with a Roblox local server and two real clients. Both clients loaded the HUD and respective profile snapshots, then sent real remote requests to choose ancestry, cross to the homeland and select a starter role. The harness positions avatars for those steps. Run it through the same Studio CLI task and look for `RIFT_LIVE_ONBOARDING true two clients onboarded`.
+
 Use Studio's local server and two clients. Choose different ancestries and roles. Gather the same node simultaneously, verify inventory isolation, and enter the same First Fracture. Verify one boss, one offering per entrant, clear late-entry feedback, one reward per eligible survivor, no drops recovered by other players and correct cleanup on disconnect. Review network/CPU cost and visual effects from both clients.
 
 ## Private cloud persistence acceptance
