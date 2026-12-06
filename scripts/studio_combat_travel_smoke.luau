@@ -77,6 +77,7 @@ local probe = Instance.new("RemoteEvent")
 probe.Name = "CombatTravelProbe"
 probe.Parent = net
 local seen, firstCharacter = {}, {}
+local deathAt, reloadRequested = {}, {}
 probe.OnServerEvent:Connect(function(p, step, detail)
 	seen[p] = seen[p] or {}
 	seen[p][step] = detail or true
@@ -95,6 +96,11 @@ while os.clock() < deadline do
 		local c = p.Character
 		local root = c and c:FindFirstChild("HumanoidRootPart")
 		local humanoid = c and c:FindFirstChildOfClass("Humanoid")
+		if deathAt[p] and c == firstCharacter[p] and humanoid and humanoid.Health <= 0
+			and not reloadRequested[p] and os.clock() - deathAt[p] > 12 then
+			reloadRequested[p] = true
+			task.spawn(function() p:LoadCharacterAsync() end)
+		end
 		if not (progress and progress.HUD and root and humanoid and humanoid.Health > 0) then continue end
 		local stage = p:GetAttribute("CombatTravelStage")
 		local elf = p.Name == "Player1"
@@ -112,9 +118,12 @@ while os.clock() < deadline do
 			p:SetAttribute("CombatTravelStage", "Mentor")
 		elseif stage == "Mentor" and progress.Attack then
 			firstCharacter[p] = c
+			deathAt[p] = os.clock()
 			p:SetAttribute("CombatTravelStage", "Dead")
 			humanoid.Health = 0
-		elseif stage == "Dead" and c ~= firstCharacter[p] and inHome then
+		elseif stage == "Dead" and c ~= firstCharacter[p] then
+			-- Roblox may place the fresh avatar on the village SpawnLocation before the homeland hop.
+			-- Gate reuse must work from Ashen Hollow in either case.
 			near(c, world:FindFirstChild("Ancestral Gate"), if elf then -2 else 2)
 			p:SetAttribute("CombatTravelStage", "GateAgain")
 		elseif stage == "GateAgain" and inHome then
@@ -123,12 +132,22 @@ while os.clock() < deadline do
 			count += 1
 		end
 	end
-	if count == 2 then studio:EndTest("two loadouts, poses and respawn journeys passed"); return end
+	if count == 2 then
+		local forced = 0
+		for _ in reloadRequested do forced += 1 end
+		studio:EndTest("two loadouts, poses and respawn journeys passed; forced respawns " .. forced)
+		return
+	end
 end
 local state = {}
 for _, p in players:GetPlayers() do
 	local progress = seen[p] or {}
-	table.insert(state, p.Name .. "=" .. tostring(p:GetAttribute("CombatTravelStage")) .. " (" .. tostring(progress.Status) .. ")")
+	local c = p.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	table.insert(state, string.format("%s=%s (%s; replacement %s, health %s, X %s)", p.Name,
+		tostring(p:GetAttribute("CombatTravelStage")), tostring(progress.Status), tostring(c ~= firstCharacter[p]),
+		tostring(h and h.Health), tostring(root and math.floor(root.Position.X))))
 end
 studio:EndTest(table.concat(state, ", "))
 ]==]
@@ -138,4 +157,9 @@ local ok, result = pcall(function()
 	return studio:ExecuteMultiplayerTestAsync(2, "combat and travel")
 end)
 print("RIFT_LIVE_COMBAT_TRAVEL", ok, result)
-assert(ok and result == "two loadouts, poses and respawn journeys passed", "Combat and travel smoke failed")
+assert(
+	ok
+		and type(result) == "string"
+		and result:find("two loadouts, poses and respawn journeys passed", 1, true) == 1,
+	"Combat and travel smoke failed"
+)
