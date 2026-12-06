@@ -1,0 +1,6 @@
+build/
+*.rbxl.lock
+*.rbxlx.lock
+.DS_Store
+tests/.server-test.generated.luau
+__pycache__/
