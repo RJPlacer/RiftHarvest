@@ -24,6 +24,9 @@ function Rules.validAction(action: any, arg: any): boolean
 	if action == "ChooseRace" then
 		return arg == "Elf" or arg == "Dwarf"
 	end
+	if action == "Dodge" then
+		return arg == "Forward" or arg == "Back" or arg == "Left" or arg == "Right"
+	end
 	if action == "Gather" then
 		return type(arg) == "string" and #arg <= 32
 	end

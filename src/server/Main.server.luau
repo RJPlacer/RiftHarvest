@@ -6,7 +6,7 @@ local GameService = require(script.Parent.GameService)
 local net = Instance.new("Folder")
 net.Name = "RiftNet"
 net.Parent = ReplicatedStorage
-for _, name in { "Request", "Snapshot" } do
+for _, name in { "Request", "Snapshot", "Effect" } do
 	local e = Instance.new("RemoteEvent")
 	e.Name = name
 	e.Parent = net

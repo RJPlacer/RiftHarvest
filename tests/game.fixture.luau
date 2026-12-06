@@ -42,6 +42,30 @@ local MonsterService = {
 		return {}
 	end,
 }
+local Stamina = require("../src/shared/Stamina")
+local dodgeStates = {}
+local dodge = { active = {} }
+function dodge:state(player, race, time)
+	local key = player
+	local entry = dodgeStates[key]
+	if not entry or entry.race ~= race then
+		local stat = Catalog.Races[race]
+		entry = {
+			race = race,
+			state = Stamina.new(if stat then stat.Agility else 0, if stat then stat.Vitality else 0, time),
+		}
+		dodgeStates[key] = entry
+	end
+	Stamina.update(entry.state, time)
+	return entry.state
+end
+function dodge:cancel() end
+function dodge:reset(p)
+	dodgeStates[p] = nil
+end
+function dodge:start(p, race, _, time)
+	return Stamina.spend(self:state(p, race, time), time)
+end
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -51,7 +75,7 @@ local function check(ok, name)
 	n += 1
 	print("PASS " .. name)
 end
-local root = { Position = Vector3.new(0, 0, 0) }
+local root = { Position = Vector3.new(0, 0, 0), CFrame = { Position = Vector3.new(0, 0, 0) } }
 local human = { Health = 100, MaxHealth = 100 }
 local player = { Parent = true, attributes = {} }
 player.Character = {
@@ -79,11 +103,19 @@ local world = {
 	arena = Vector3.new(0, 0, 0),
 }
 local sent = {}
-local net = { Snapshot = {
-	FireClient = function(_, _, message)
-		table.insert(sent, message)
-	end,
-} }
+local effects = {}
+local net = {
+	Effect = {
+		FireAllClients = function(_, kind)
+			table.insert(effects, kind)
+		end,
+	},
+	Snapshot = {
+		FireClient = function(_, _, message)
+			table.insert(sent, message)
+		end,
+	},
+}
 local m = { dead = false, hp = 65, model = { Name = "Wretch" }, part = { Position = Vector3.new(0, 0, 0) } }
 local blocked = false
 local damages = 0
@@ -99,6 +131,7 @@ local monsters = {
 	end,
 }
 local g = setmetatable({
+	dodge = dodge,
 	world = world,
 	data = { sessions = { [player] = s }, cloud = false },
 	net = net,
@@ -200,4 +233,29 @@ World.visible = function()
 end
 request("Attack")
 check(damages == before, "line of sight blocks melee through walls")
+local state = dodge:state(player, "Elf", now)
+local beforeStamina = state.Value
+request("Dodge", "Right")
+check(
+	state.Value == beforeStamina - 30 and effects[#effects] == "Dodge",
+	"game route spends stamina before broadcasting accepted dodge"
+)
+local effectCount = #effects
+now += 0.2
+g:handle(player, "Dodge", "Right")
+check(
+	state.Value == beforeStamina - 30 and #effects == effectCount,
+	"rejected dodge has no VFX or extra spend"
+)
+request("Dodge", { Distance = 999 })
+check(state.Value == beforeStamina - 30, "client-provided dodge distance rejected")
+human.Health = 0
+local beforeDead = state.Value
+request("Dodge", "Left")
+check(state.Value == beforeDead, "dead player cannot dodge")
+human.Health = 100
+check(
+	table.find(effects, "Strike") ~= nil and table.find(effects, "Heal") ~= nil,
+	"strike and racial effects are server-announced"
+)
 print(string.format("%d GameService checks passed (mock engine)", n))

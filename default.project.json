@@ -12,19 +12,19 @@
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
-        "ClockTime": 17.2,
-        "Brightness": 2,
+        "ClockTime": 16,
+        "Brightness": 2.5,
         "Ambient": [
-          0.34,
-          0.37,
-          0.42
+          0.38,
+          0.4,
+          0.35
         ],
         "OutdoorAmbient": [
-          0.45,
-          0.48,
-          0.5
+          0.52,
+          0.55,
+          0.47
         ],
-        "FogEnd": 650
+        "FogEnd": 820
       }
     },
     "ReplicatedStorage": {
@@ -45,6 +45,9 @@
         "$className": "StarterPlayerScripts",
         "RiftClient": {
           "$path": "src/client/Main.client.luau"
+        },
+        "ClientModules": {
+          "$path": "src/client/modules"
         }
       }
     }

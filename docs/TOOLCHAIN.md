@@ -36,3 +36,7 @@ Downloaded official portable binaries into project `.tools`: **StyLua 2.6.0**, *
 - No missing dependency currently blocks source editing, local checks or building the self-contained place.
 
 Official sources: [Rojo](https://github.com/rojo-rbx/rojo/releases/tag/v7.7.1), [Luau](https://github.com/luau-lang/luau/releases/tag/0.749), [Rokit](https://github.com/rojo-rbx/rokit/releases/tag/v1.2.0), [StyLua](https://github.com/JohnnyMorganz/StyLua/releases/tag/v2.6.0), [Selene](https://github.com/Kampfkarren/selene/releases/tag/0.33.0), [Luau language server](https://github.com/JohnnyMorganz/luau-lsp/releases/tag/1.70.1), [Roblox client/server security](https://create.roblox.com/docs/scripting/security/client-server-boundary).
+
+## Current workspace and Graphify
+
+Development moved to `C:\RiftHarvest`, with the portable tools and Git history preserved. All checks passed again from the new location. Graphify 0.9.127 is installed from the user-selected repository in `.tools/graphify-env`, with its source in `.tools/graphify-source`. Use `python scripts/graphify.py build` for a local code-only map; see `docs/GRAPHIFY.md` for pinned provenance and Luau limitations.

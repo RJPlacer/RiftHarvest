@@ -1,30 +1,29 @@
+local Scenery = require(script.Parent.Scenery)
 local World = {}
-local stone, wood = Color3.fromRGB(91, 94, 92), Color3.fromRGB(76, 61, 48)
+local stone = Color3.fromRGB(101, 108, 101)
 function World.part(parent, name, size, position, color, material)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Position = position
-	p.Anchored = true
-	p.Color = color or stone
-	p.Material = material or Enum.Material.Slate
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
-	return p
+	return Scenery.part(
+		parent,
+		name,
+		size,
+		CFrame.new(position),
+		color or stone,
+		material or Enum.Material.Slate,
+		true
+	)
 end
 function World.label(p, text)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(230, 56)
 	gui.StudsOffset = Vector3.new(0, 5, 0)
-	gui.MaxDistance = 80
+	gui.MaxDistance = 85
 	gui.Parent = p
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)
 	l.BackgroundTransparency = 1
 	l.Text = text
-	l.TextColor3 = Color3.fromRGB(236, 226, 199)
-	l.TextStrokeTransparency = 0.25
+	l.TextColor3 = Color3.fromRGB(238, 230, 204)
+	l.TextStrokeTransparency = 0.3
 	l.Font = Enum.Font.Garamond
 	l.TextSize = 21
 	l.TextWrapped = true
@@ -41,33 +40,18 @@ function World.prompt(p, text, callback)
 	prompt.Triggered:Connect(callback)
 	return prompt
 end
-local function ruin(parent, x, z, turn)
-	local model = Instance.new("Model")
-	model.Name = "Abandoned homestead"
-	model.Parent = parent
-	local origin = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(turn), 0)
-	local function block(name, size, pos, mat, col)
-		local p = World.part(model, name, size, Vector3.zero, col, mat)
-		p.CFrame = origin * CFrame.new(pos)
-		return p
-	end
-	block("Foundation", Vector3.new(22, 1, 18), Vector3.new(0, 0.5, 0))
-	block("Rear wall", Vector3.new(22, 10, 1), Vector3.new(0, 6, 8))
-	block("Broken wall", Vector3.new(1, 6, 18), Vector3.new(-10.5, 4, 0))
-	block("Door left", Vector3.new(7, 8, 1), Vector3.new(-7.5, 5, -8))
-	block("Door right", Vector3.new(7, 8, 1), Vector3.new(7.5, 5, -8))
-	for _, xv in { -10, 10 } do
-		block("Timber upright", Vector3.new(0.8, 12, 0.8), Vector3.new(xv, 7, -8), Enum.Material.Wood, wood)
-		block("Timber ridge", Vector3.new(1, 1, 18), Vector3.new(xv, 12, 0), Enum.Material.Wood, wood)
-	end
-	local roof = block(
-		"Collapsed roof",
-		Vector3.new(13, 0.7, 14),
-		Vector3.new(2, 4, 2),
-		Enum.Material.WoodPlanks,
-		wood
+local function road(root, a, b, width)
+	local p = World.part(
+		root,
+		"Worn dirt road",
+		Vector3.new(width, 0.12, (b - a).Magnitude),
+		(a + b) / 2,
+		Color3.fromRGB(128, 109, 81),
+		Enum.Material.Ground
 	)
-	roof.CFrame *= CFrame.Angles(0, 0, math.rad(-22))
+	p.CFrame = CFrame.lookAt((a + b) / 2, b)
+	p.CanCollide = false
+	p.CanQuery = false
 end
 function World.build()
 	assert(not workspace:FindFirstChild("Vaeltharyn"), "World already exists")
@@ -78,40 +62,71 @@ function World.build()
 		root = root,
 		nodes = {},
 		guards = {},
-		homes = {
-			Elf = Vector3.new(-150, 5, 12),
-			Dwarf = Vector3.new(150, 5, 12),
-		},
+		homes = { Elf = Vector3.new(-260, 5, 28), Dwarf = Vector3.new(260, 5, 28) },
+		returnPads = {},
 	}
 	World.part(
 		root,
-		"Ashlands",
-		Vector3.new(430, 2, 360),
-		Vector3.new(0, -1, -85),
-		Color3.fromRGB(62, 70, 59),
+		"Vaeltharyn meadow",
+		Vector3.new(980, 2, 900),
+		Vector3.new(0, -1, -100),
+		Color3.fromRGB(93, 117, 68),
 		Enum.Material.Grass
 	)
-	World.part(
+	Scenery.disk(
 		root,
-		"Old pilgrim road",
-		Vector3.new(320, 0.15, 12),
-		Vector3.new(0, 0.08, 15),
-		Color3.fromRGB(114, 108, 91),
+		"Old village commons",
+		Vector3.new(0, 0.13, 26),
+		83,
+		102,
+		Color3.fromRGB(112, 106, 81),
 		Enum.Material.Ground
 	)
-	World.part(
-		root,
-		"Rift road",
-		Vector3.new(12, 0.15, 155),
-		Vector3.new(0, 0.1, -72),
-		Color3.fromRGB(105, 99, 88),
-		Enum.Material.Ground
-	)
-	for _, site in
-		{ { -38, 5, 0 }, { 38, 5, 180 }, { -37, 48, 25 }, { 37, 48, 160 }, { -39, -40, 0 }, { 39, -40, 180 } }
+	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
+	road(root, Vector3.new(0, 0.28, 130), Vector3.new(0, 0.28, -190), 14)
+	for i, site in
+		{
+			{ -55, -40, 15 },
+			{ 55, -40, -15 },
+			{ -58, 17, 90 },
+			{ 58, 17, -90 },
+			{ -53, 76, 165 },
+			{ 53, 76, 195 },
+			{ -96, 151, 20 },
+			{ 95, 160, -20 },
+		}
 	do
-		ruin(root, site[1], site[2], site[3])
+		Scenery.house(root, Vector3.new(site[1], 0, site[2]), site[3], i)
 	end
+	-- Roadside remnants and a covered well make the settlement legible from arrival.
+	local well = World.part(
+		root,
+		"Village well",
+		Vector3.new(2.5, 6, 6),
+		Vector3.new(-23, 1.25, 110),
+		stone,
+		Enum.Material.Cobblestone
+	)
+	well.Shape = Enum.PartType.Cylinder
+	well.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	for _, x in { -27, -19 } do
+		World.part(
+			root,
+			"Well post",
+			Vector3.new(0.6, 7, 0.6),
+			Vector3.new(x, 3.5, 110),
+			Color3.fromRGB(78, 58, 40),
+			Enum.Material.Wood
+		)
+	end
+	World.part(
+		root,
+		"Well canopy",
+		Vector3.new(12, 0.7, 8),
+		Vector3.new(-23, 7.5, 110),
+		Color3.fromRGB(108, 77, 54),
+		Enum.Material.WoodPlanks
+	)
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "Ashen Hollow arrival"
 	spawn.Size = Vector3.new(8, 1, 8)
@@ -121,131 +136,155 @@ function World.build()
 	spawn.Duration = 3
 	spawn.Transparency = 1
 	spawn.Parent = root
-	self.altar = World.part(root, "Altar of Awakening", Vector3.new(10, 3, 8), Vector3.new(0, 1.5, 0))
+	Scenery.disk(root, "Altar flagstones", Vector3.new(0, 0.3, 0), 16, 16, stone, Enum.Material.Cobblestone)
+	self.altar = World.part(root, "Altar of Awakening", Vector3.new(8, 2.5, 5), Vector3.new(0, 1.6, 0))
+	World.part(
+		root,
+		"Offering slab",
+		Vector3.new(10, 0.6, 7),
+		Vector3.new(0, 3.1, 0),
+		Color3.fromRGB(143, 148, 133)
+	)
 	World.label(self.altar, "ASHEN HOLLOW\nAltar of Awakening")
 	for i = 1, 8 do
 		local a = i * math.pi / 4
-		World.part(
+		local p = World.part(
 			root,
 			"Fractured standing stone",
-			Vector3.new(2, 6 + i % 3, 2),
-			Vector3.new(math.cos(a) * 12, 3, math.sin(a) * 12)
+			Vector3.new(1.8, 5 + i % 3, 1.8),
+			Vector3.new(math.cos(a) * 12, 2.7, math.sin(a) * 12)
 		)
+		p.CFrame *= CFrame.Angles(0, a, 0.12)
 	end
 	local ember = World.part(
 		root,
-		"Altar ember",
-		Vector3.new(2, 3, 2),
-		Vector3.new(0, 4, 0),
-		Color3.fromRGB(159, 211, 183),
+		"Ancestral crystal",
+		Vector3.new(1.3, 3, 1.3),
+		Vector3.new(0, 5, 0),
+		Color3.fromRGB(148, 221, 183),
 		Enum.Material.Neon
 	)
+	ember.CFrame *= CFrame.Angles(0, 0, 0.35)
 	ember.CanCollide = false
-	self.returnPads = {}
+	ember.CanQuery = false
 	for race, pos in self.homes do
 		local elf = race == "Elf"
-		local tint = if elf then Color3.fromRGB(69, 112, 79) else Color3.fromRGB(104, 89, 70)
-		World.part(
+		Scenery.disk(
 			root,
-			race .. " homeland",
-			Vector3.new(86, 0.3, 110),
-			Vector3.new(pos.X, 0.2, -20),
-			tint,
-			if elf then Enum.Material.Grass else Enum.Material.Rock
+			race .. " ancestral clearing",
+			Vector3.new(pos.X, 0.18, -20),
+			86,
+			112,
+			if elf then Color3.fromRGB(102, 125, 79) else Color3.fromRGB(130, 123, 100),
+			if elf then Enum.Material.Grass else Enum.Material.Ground
 		)
+		road(root, Vector3.new(pos.X, 0.35, 38), Vector3.new(pos.X, 0.35, -104), 9)
 		local shrine = World.part(
 			root,
 			if elf then "Elderweald waystone" else "Stonewake waystone",
-			Vector3.new(5, 7, 4),
-			Vector3.new(pos.X, 3.5, 22)
+			Vector3.new(3, 6, 3),
+			Vector3.new(pos.X, 3, 41)
 		)
 		World.label(
 			shrine,
 			if elf then "ELDERWEALD\nReturn to Ashen Hollow" else "STONEWAKE\nReturn to Ashen Hollow"
 		)
 		self.returnPads[race] = shrine
-		for i = 1, 9 do
-			local x = pos.X + (if i % 2 == 0 then -32 else 32)
-			local z = 26 - i * 10
+		for _, side in { -1, 1 } do
 			if elf then
-				World.part(
-					root,
-					"Silverwood trunk",
-					Vector3.new(3, 18, 3),
-					Vector3.new(x, 9, z),
-					wood,
-					Enum.Material.Wood
-				)
-				local crown = World.part(
-					root,
-					"Silverwood crown",
-					Vector3.new(15, 15, 15),
-					Vector3.new(x, 21, z),
-					tint,
-					Enum.Material.Grass
-				)
-				crown.Shape = Enum.PartType.Ball
-				crown.CanCollide = false
-				crown.CanQuery = false
+				Scenery.tree(root, Vector3.new(pos.X + side * 34, 0, 36), 1.6, 1)
 			else
 				World.part(
 					root,
-					"Basalt outcrop",
-					Vector3.new(10, 12 + i % 4 * 3, 10),
-					Vector3.new(x, 5, z),
-					stone
+					"Stonewake gate",
+					Vector3.new(7, 18, 8),
+					Vector3.new(pos.X + side * 20, 9, 36),
+					Color3.fromRGB(91, 96, 89),
+					Enum.Material.Rock
 				)
 			end
 		end
+		if not elf then
+			local forge = World.part(
+				root,
+				"Silent ancestral forge",
+				Vector3.new(10, 3, 7),
+				Vector3.new(pos.X + 31, 1.5, 3),
+				Color3.fromRGB(77, 81, 77),
+				Enum.Material.Cobblestone
+			)
+			World.part(
+				root,
+				"Forge embers",
+				Vector3.new(4, 0.2, 3),
+				forge.Position + Vector3.new(0, 1.7, 0),
+				Color3.fromRGB(232, 141, 59),
+				Enum.Material.Neon
+			).CanCollide =
+				false
+		end
 		for i = 1, 3 do
-			local position = Vector3.new(pos.X + (i - 2) * 16, 2, -47 - (i % 2) * 14)
-			local id = race .. i
+			local position = Vector3.new(pos.X + (i - 2) * 16, 2.8, -82 - i % 2 * 14)
 			local node = World.part(
 				root,
 				if elf then "Nature mana stone" else "Earth mana stone",
-				Vector3.new(3, 5, 3),
+				Vector3.new(2, 4.2, 2),
 				position,
-				if elf then Color3.fromRGB(110, 213, 154) else Color3.fromRGB(232, 175, 86),
+				if elf then Color3.fromRGB(113, 223, 158) else Color3.fromRGB(236, 177, 87),
 				Enum.Material.Neon
 			)
-			node.CFrame *= CFrame.Angles(0, 0, math.rad(20))
+			node.CFrame *= CFrame.Angles(0, i, 0.3)
 			node.CanCollide = false
-			self.nodes[id] =
+			Scenery.rock(root, Vector3.new(position.X, 0, position.Z), 1.1, i)
+			self.nodes[race .. i] =
 				{ part = node, item = if elf then "Nature_Common" else "Earth_Common", ready = 0 }
 		end
-		table.insert(self.guards, { position = Vector3.new(pos.X, 3, -65), kind = "Rift-touched Wretch" })
+		table.insert(self.guards, { position = Vector3.new(pos.X, 3, -100), kind = "Rift-touched Wretch" })
 	end
 	self.portal = World.part(
 		root,
 		"Fractured Gate",
-		Vector3.new(12, 15, 2),
-		Vector3.new(0, 7.5, -137),
-		Color3.fromRGB(116, 84, 160),
+		Vector3.new(10, 15, 1.2),
+		Vector3.new(0, 7.5, -190),
+		Color3.fromRGB(120, 79, 165),
 		Enum.Material.Neon
 	)
+	self.portal.Transparency = 0.3
 	self.portal.CanCollide = false
 	World.label(self.portal, "THE FIRST FRACTURE\nOffer 3 common mana stones")
 	for _, x in { -8, 8 } do
-		World.part(root, "Gate pillar", Vector3.new(4, 20, 5), Vector3.new(x, 10, -137))
+		local p = World.part(root, "Runic gate pillar", Vector3.new(4, 20, 5), Vector3.new(x, 10, -190))
+		p.CFrame *= CFrame.Angles(0, 0, x * 0.007)
+		for i = 1, 3 do
+			Scenery.part(
+				root,
+				"Gate sigil",
+				Vector3.new(0.8, 1.4, 0.15),
+				CFrame.new(x, 3 + i * 4, -192.6) * CFrame.Angles(0, 0, 0.6),
+				Color3.fromRGB(184, 132, 224),
+				Enum.Material.Neon,
+				false
+			)
+		end
 	end
-	World.part(root, "Gate lintel", Vector3.new(20, 3, 5), Vector3.new(0, 20, -137))
-	self.arena = Vector3.new(0, 4, -236)
+	World.part(root, "Gate lintel", Vector3.new(21, 3, 6), Vector3.new(0, 20, -190))
+	self.arena = Vector3.new(0, 4, -400)
 	World.part(
 		root,
 		"Fracture floor",
 		Vector3.new(88, 2, 76),
-		Vector3.new(0, 0, -236),
-		Color3.fromRGB(47, 43, 58)
+		Vector3.new(0, 0, -400),
+		Color3.fromRGB(53, 51, 63)
 	)
 	for _, p in
 		{
-			{ 0, 10, -275, 90, 20, 3 },
-			{ 0, 10, -197, 90, 20, 3 },
-			{ -45, 10, -236, 3, 20, 80 },
+			{ 0, 10, -439, 90, 20, 3 },
+			{ 0, 10, -361, 90, 20, 3 },
+			{ -45, 10, -400, 3, 20, 80 },
 			{
 				45,
 				10,
-				-236,
+				-400,
 				3,
 				20,
 				80,
@@ -254,15 +293,28 @@ function World.build()
 	do
 		World.part(root, "Fracture boundary", Vector3.new(p[4], p[5], p[6]), Vector3.new(p[1], p[2], p[3]))
 	end
+	for i = 1, 10 do
+		local a = i * math.pi / 5
+		Scenery.part(
+			root,
+			"Arena rune",
+			Vector3.new(1.2, 0.15, 3),
+			CFrame.new(math.cos(a) * 29, 1.1, -400 + math.sin(a) * 24) * CFrame.Angles(0, -a, 0),
+			Color3.fromRGB(138, 98, 179),
+			Enum.Material.Neon,
+			false
+		)
+	end
 	self.exit = World.part(
 		root,
 		"Fracture escape",
-		Vector3.new(5, 7, 3),
-		Vector3.new(0, 4, -204),
-		Color3.fromRGB(113, 165, 174),
+		Vector3.new(4, 7, 2),
+		Vector3.new(0, 4, -368),
+		Color3.fromRGB(108, 185, 185),
 		Enum.Material.Neon
 	)
 	World.label(self.exit, "RETREAT\nOffering is consumed on entry")
+	Scenery.dress(root)
 	return self
 end
 function World.visible(character, target, position)

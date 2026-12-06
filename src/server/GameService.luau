@@ -5,6 +5,7 @@ local Rules = require(Shared.Rules)
 local World = require(script.Parent.World)
 local Appearance = require(script.Parent.Appearance)
 local MonsterService = require(script.Parent.MonsterService)
+local DodgeService = require(script.Parent.DodgeService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -13,6 +14,7 @@ function GameService.new(world, data, net)
 		data = data,
 		net = net,
 		times = {},
+		dodge = DodgeService.new(),
 		participants = {},
 		riftUntil = 0,
 		cooldown = 0,
@@ -20,6 +22,8 @@ function GameService.new(world, data, net)
 	}, GameService)
 	self.monsters = MonsterService.new(world, function(m, killer)
 		self:onMonsterDeath(m, killer)
+	end, function(kind, origin)
+		self.net.Effect:FireAllClients(kind, origin)
 	end)
 	for _, g in world.guards do
 		self.monsters:spawn(g.position, false)
@@ -47,8 +51,12 @@ function GameService:send(player, message, choose)
 		return
 	end
 	local p = session.data
+	local stamina = self.dodge:state(player, p.Race, os.clock())
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
+		Stamina = stamina.Value,
+		MaxStamina = stamina.Maximum,
+		DodgeReady = math.max(0, stamina.Ready - os.clock()),
 		Role = p.Role,
 		XP = p.XP,
 		Inventory = p.Inventory,
@@ -63,6 +71,7 @@ function GameService:send(player, message, choose)
 	})
 end
 function GameService:teleport(player, position)
+	self.dodge:cancel(player)
 	if player.Character then
 		player.Character:PivotTo(CFrame.new(position))
 	end
@@ -74,6 +83,7 @@ function GameService:character(player, character)
 		return
 	end
 	self.participants[player] = nil
+	self.dodge:reset(player)
 	player:SetAttribute("InRift", false)
 	player:SetAttribute("WardUntil", 0)
 	local session = self.data.sessions[player]
@@ -89,6 +99,7 @@ function GameService:character(player, character)
 		self:teleport(player, Vector3.new(0, 5, 19))
 	end
 	h.Died:Connect(function()
+		self.dodge:reset(player)
 		self.participants[player] = nil
 		player:SetAttribute("InRift", false)
 		self:send(player, "You fall. Your carried mana stones remain; the rift offering is lost.")
@@ -149,7 +160,7 @@ function GameService:handle(player, action, arg)
 		self.times[player] = times
 	end
 	local now = os.clock()
-	if not Rules.allow(times, "Request", now, 0.12) then
+	if not Rules.allow(times, if action == "Dodge" then "DodgeRequest" else "Request", now, 0.12) then
 		return
 	end
 	if action == "Sync" then
@@ -179,16 +190,31 @@ function GameService:handle(player, action, arg)
 		self:send(player, "Choose your ancestry at the altar.")
 		return
 	end
+	if action == "Dodge" then
+		local accepted, message = self.dodge:start(player, p.Race, arg, now)
+		if accepted then
+			self.net.Effect:FireAllClients("Dodge", root.CFrame, player.Character)
+		else
+			self:send(player, message)
+		end
+		self:send(player)
+		return
+	end
+	if self.dodge.active[player] then
+		return
+	end
 	if action == "Attack" then
 		if not Rules.allow(times, "Attack", now, Catalog.AttackCooldown) then
 			return
 		end
+		self.net.Effect:FireAllClients("Strike", root.CFrame, player.Character)
 		local m = self.monsters:nearest(root.Position, Catalog.AttackRange)
 		if
 			m
 			and (not m.boss or self.participants[player])
 			and World.visible(player.Character, m.model, m.part.Position)
 		then
+			self.net.Effect:FireAllClients("Impact", m.part.CFrame)
 			self.monsters:damage(m, Catalog.Races[p.Race].Power, player)
 			if not m.dead then
 				self:send(player, m.model.Name .. " | " .. m.hp .. " HP")
@@ -206,6 +232,11 @@ function GameService:handle(player, action, arg)
 		else
 			player:SetAttribute("WardUntil", now + 5)
 		end
+		self.net.Effect:FireAllClients(
+			if p.Race == "Elf" then "Heal" else "Ward",
+			root.CFrame,
+			player.Character
+		)
 		self:send(
 			player,
 			if p.Race == "Elf"
@@ -321,7 +352,7 @@ function GameService:bind()
 	end)
 	task.spawn(function()
 		while true do
-			task.wait(1)
+			task.wait(0.2)
 			for player in self.data.sessions do
 				self:send(player)
 			end
@@ -329,6 +360,7 @@ function GameService:bind()
 	end)
 end
 function GameService:remove(player)
+	self.dodge:reset(player)
 	self.participants[player] = nil
 	self.times[player] = nil
 end

@@ -6,3 +6,10 @@ sourcemap.json
 __pycache__/
 tests/.generated*
 assets/*.blend1
+
+work/
+
+outputs/
+
+graphify-out/
+.graphify_cache/

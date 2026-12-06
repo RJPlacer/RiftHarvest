@@ -1,0 +1,168 @@
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local Effects = {}
+local folder = Instance.new("Folder")
+folder.Name = "Local Rift Effects"
+folder.Parent = workspace
+local random = Random.new()
+local poses = setmetatable({}, { __mode = "k" })
+local function piece(name, size, cf, color, lifetime, shape)
+	if #folder:GetChildren() > 160 then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = Enum.Material.Neon
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = folder
+	Debris:AddItem(p, lifetime)
+	return p
+end
+local function tween(p, duration, goal)
+	if p then
+		TweenService:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+			:Play()
+	end
+end
+local function ring(cf, color, radius, duration)
+	for i = 1, 16 do
+		local a = i * math.pi / 8
+		local p = piece(
+			"Expanding sigil",
+			Vector3.new(0.12, 0.12, radius * 0.38),
+			cf * CFrame.Angles(0, a, 0) * CFrame.new(radius, 0, 0),
+			color,
+			duration
+		)
+		tween(
+			p,
+			duration,
+			{ CFrame = cf * CFrame.Angles(0, a, 0) * CFrame.new(radius * 1.7, 0, 0), Transparency = 1 }
+		)
+	end
+end
+local function motes(cf, color, count, rise)
+	for _ = 1, count do
+		local at = cf
+			* CFrame.new(random:NextNumber(-2.7, 2.7), random:NextNumber(-1, 2), random:NextNumber(-2.7, 2.7))
+		local p = piece("Mana mote", Vector3.new(0.17, 0.35, 0.17), at, color, 0.8)
+		tween(p, 0.75, {
+			CFrame = at
+				* CFrame.new(random:NextNumber(-1, 1), rise, random:NextNumber(-1, 1))
+				* CFrame.Angles(1, 2, 1),
+			Transparency = 1,
+			Size = Vector3.new(0.05, 0.05, 0.05),
+		})
+	end
+end
+local function animateJoint(character, name, rotation)
+	local joint = character and character:FindFirstChild(name, true)
+	if not joint or not joint:IsA("Motor6D") then
+		return
+	end
+	local base = poses[joint] or joint.C0
+	poses[joint] = base
+	joint.C0 = base * rotation
+	tween(joint, 0.3, { C0 = base })
+end
+function Effects.play(kind, cf, character)
+	local camera = workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position - cf.Position).Magnitude > 220 then
+		return
+	end
+	local green = Color3.fromRGB(128, 228, 158)
+	local gold = Color3.fromRGB(239, 189, 103)
+	if kind == "Strike" then
+		animateJoint(character, "RightShoulder", CFrame.Angles(-1.2, 0, -0.5))
+		animateJoint(character, "Right Shoulder", CFrame.Angles(-1.2, 0, -0.5))
+		animateJoint(character, "RiftGrip", CFrame.Angles(0, 0, -1.3))
+		for i = 1, 12 do
+			local a = -1.25 + i * 0.21
+			local localCF = CFrame.new(math.sin(a) * 4.2, 0.6 + math.cos(a) * 0.4, -math.cos(a) * 4.2)
+			local p = piece(
+				"Sword crescent",
+				Vector3.new(0.14, 0.12, 0.95),
+				cf * localCF * CFrame.Angles(0, -a + math.pi / 2, 0),
+				Color3.fromRGB(239, 230, 188),
+				0.24
+			)
+			if p then
+				p.Transparency = 0.1 + i * 0.025
+			end
+			tween(p, 0.22, { Transparency = 1, Size = Vector3.new(0.03, 0.03, 0.4) })
+		end
+	elseif kind == "Heal" then
+		ring(cf * CFrame.new(0, -2.5, 0), green, 2.4, 0.75)
+		motes(cf, green, 18, 4)
+	elseif kind == "Ward" then
+		ring(cf * CFrame.new(0, -2.5, 0), gold, 2.8, 0.8)
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local bubble =
+			piece("Stoneguard barrier", Vector3.new(6.5, 7.5, 6.5), cf, gold, 5, Enum.PartType.Ball)
+		if bubble then
+			bubble.Transparency = 0.8
+			if root then
+				bubble.Anchored = false
+				bubble.Massless = true
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = bubble
+				weld.Parent = bubble
+			end
+			task.delay(4.5, function()
+				tween(bubble, 0.45, { Transparency = 1 })
+			end)
+		end
+		motes(cf, gold, 12, 2)
+	elseif kind == "Dodge" then
+		animateJoint(character, "RootJoint", CFrame.Angles(-0.3, 0, 0))
+		animateJoint(character, "Waist", CFrame.Angles(-0.35, 0, 0))
+		for i = 1, 3 do
+			task.delay(i * 0.055, function()
+				local r = character and character:FindFirstChild("HumanoidRootPart")
+				if not r then
+					return
+				end
+				local ghost = piece(
+					"Dodge afterimage",
+					Vector3.new(2, 3.8, 1),
+					r.CFrame,
+					Color3.fromRGB(164, 199, 205),
+					0.3
+				)
+				if ghost then
+					ghost.Transparency = 0.6
+				end
+				tween(ghost, 0.28, { Transparency = 1 })
+			end)
+		end
+	elseif kind == "EnemyWindup" then
+		ring(cf * CFrame.new(0, -2.5, 0), Color3.fromRGB(229, 100, 77), 4.5, 0.85)
+	elseif kind == "Evade" then
+		ring(cf, Color3.fromRGB(162, 219, 231), 1, 0.3)
+	else
+		motes(
+			cf,
+			if kind == "EnemyImpact"
+				then Color3.fromRGB(218, 113, 100)
+				elseif kind == "Shatter" then Color3.fromRGB(178, 124, 230)
+				else gold,
+			10,
+			if kind == "Shatter" then 3 else 1
+		)
+	end
+end
+function Effects.start(remote)
+	remote.OnClientEvent:Connect(Effects.play)
+end
+return Effects

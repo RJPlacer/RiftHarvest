@@ -6,9 +6,10 @@ def run(*args):
     subprocess.run([str(a) for a in args],cwd=ROOT,check=True)
 run(TOOLS/'stylua.exe','--check','src','tests')
 run(TOOLS/'selene.exe','src')
-run(TOOLS/'luau-analyze.exe',*[str(p.relative_to(ROOT)) for p in (ROOT/'src/shared').glob('*.luau')], 'tests/core.spec.luau')
+run(TOOLS/'luau-analyze.exe',*[str(p.relative_to(ROOT)) for p in (ROOT/'src/shared').glob('*.luau')], 'tests/core.spec.luau','tests/stamina.spec.luau')
 for p in (ROOT/'src').rglob('*.luau'): run(TOOLS/'luau-compile.exe','--null',p)
 run(TOOLS/'luau.exe','tests/core.spec.luau')
+run(TOOLS/'luau.exe','tests/stamina.spec.luau')
 source=(ROOT/'src/server/GameService.luau').read_text()
 source=source[source.index('local GameService='):] if 'local GameService=' in source else source[source.index('local GameService ='):]
 fixture=(ROOT/'tests/game.fixture.luau').read_text()

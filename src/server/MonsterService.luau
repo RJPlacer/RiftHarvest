@@ -1,9 +1,10 @@
 local Players = game:GetService("Players")
 local World = require(script.Parent.World)
+local Visual = require(script.Parent.MonsterVisual)
 local MonsterService = {}
 MonsterService.__index = MonsterService
-function MonsterService.new(world, onDeath)
-	return setmetatable({ world = world, monsters = {}, onDeath = onDeath }, MonsterService)
+function MonsterService.new(world, onDeath, emit)
+	return setmetatable({ world = world, monsters = {}, onDeath = onDeath, emit = emit }, MonsterService)
 end
 function MonsterService:spawn(position, boss)
 	local model = Instance.new("Model")
@@ -18,19 +19,11 @@ function MonsterService:spawn(position, boss)
 	)
 	part.CanCollide = false
 	model.PrimaryPart = part
-	local eye = World.part(
-		model,
-		"Rift eye",
-		Vector3.new(1.5, 0.5, 0.5),
-		position + Vector3.new(0, 1.5, -1.6),
-		Color3.fromRGB(206, 126, 234),
-		Enum.Material.Neon
-	)
-	eye.CanCollide = false
-	eye.CanQuery = false
-	World.label(part, model.Name)
+	part.Transparency = 1
+	local visual = Visual.build(model, part, boss)
 	local m = {
 		model = model,
+		visual = visual,
 		part = part,
 		home = position,
 		hp = if boss then 180 else 65,
@@ -61,10 +54,15 @@ function MonsterService:damage(m, amount, player)
 	end
 	m.hp = math.max(0, m.hp - amount)
 	m.model:SetAttribute("Health", m.hp)
+	Visual.health(m)
 	if m.hp == 0 then
 		m.dead = true
 		m.pending = nil
-		m.part.Transparency = 0.8
+		m.part.Transparency = 1
+		Visual.dead(m, true)
+		if self.emit then
+			self.emit("Shatter", m.part.CFrame)
+		end
 		m.part.CanQuery = false
 		self.onDeath(m, player)
 		if not m.boss then
@@ -72,7 +70,9 @@ function MonsterService:damage(m, amount, player)
 				m.hp = m.max
 				m.dead = false
 				m.ready = 0
-				m.part.Transparency = 0
+				m.part.Transparency = 1
+				Visual.dead(m, false)
+				Visual.health(m)
 				m.part.CanQuery = true
 				m.part.Color = Color3.fromRGB(92, 68, 112)
 				m.model:PivotTo(CFrame.new(m.home))
@@ -122,13 +122,25 @@ function MonsterService:step(dt, now)
 				and World.visible(c, m.model, m.part.Position)
 			then
 				local ward = (pending.player:GetAttribute("WardUntil") or 0) > now
-				h:TakeDamage((if m.boss then 22 else 12) * (if ward then 0.3 else 1))
+				if (pending.player:GetAttribute("DodgeUntil") or 0) > now then
+					if self.emit then
+						self.emit("Evade", r.CFrame)
+					end
+				else
+					h:TakeDamage((if m.boss then 22 else 12) * (if ward then 0.3 else 1))
+					if self.emit then
+						self.emit("EnemyImpact", r.CFrame)
+					end
+				end
 			end
 		end
 		if target and not m.pending then
 			local r = target.Character.HumanoidRootPart
 			if dist <= 6 and now >= m.ready then
 				m.pending = { player = target, at = now + 0.85 }
+				if self.emit then
+					self.emit("EnemyWindup", m.part.CFrame)
+				end
 				m.ready = now + 2.2
 				m.part.Color = Color3.fromRGB(221, 106, 85)
 			elseif dist > 5 then
@@ -146,6 +158,7 @@ function MonsterService:step(dt, now)
 				m.model:PivotTo(CFrame.new(m.part.Position + delta.Unit * math.min(delta.Magnitude, dt * 10)))
 			end
 		end
+		Visual.pose(m, now, target ~= nil and dist > 5)
 	end
 end
 return MonsterService

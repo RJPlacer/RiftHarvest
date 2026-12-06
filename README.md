@@ -18,9 +18,17 @@ Open `build/RiftHarvest-Awakening.rbxlx` in Roblox Studio. Use **Test / Play (F5
 7. Defeat the **Fracture Sentinel** within 120 seconds, alone or with other players who enter. Surviving enrolled players in the arena receive one **Void_Rare** stone and 100 XP. The encounter resets after victory, failure, or the last participant leaving. Death and retreat consume the entry offering. No ordinary inventory is lost on death in this chapter.
 8. Your ancestry and pack survive character death; stopping Play or leaving resets everything in default session-only mode.
 
+### Scenery and combat update
+
+The world now spans **980 x 900 studs**, with eight timber-and-plaster cottages, 74 layered trees, 240 wildflowers, two shallow decorative ponds with reeds/lilies, meadow grass, rocks, distant crags and client-animated butterflies. Monsters now have assembled bodies, glowing cores, health bars and procedural limb poses. The player carries an original sword, with local swing arcs, impact sparks, healing motes, a Stoneguard barrier and dodge afterimages.
+
+**Dodge:** hold a movement direction and press **Shift / Ctrl**, touch **Dodge**, or gamepad **B**. It costs **30 stamina**, moves up to **14 studs**, has a **0.8-second cooldown**, and grants a **0.22-second monster evade window**. Agility sets capacity (`80 + 3*Agility`: Elf 122, Dwarf 101); Vitality sets regeneration (`12 + 0.5*Vitality` per second) after a 1.25-second delay. Dodge requires solid ground and uses server-side swept collision checks. Stamina is a transient combat resource and resets on character death.
+
+The scenery/monster geometry and a real Blockcast were verified in an isolated Studio script. Full visual, dodge-physics, two-player and phone/controller playthroughs remain pending. The ponds are shallow visual features; swimming has not been implemented.
+
 ### Local development
 
-The canonical working folder remains the original project folder dated 2026-12-05. Open it with the supplied `RiftHarvest.code-workspace` shortcut. Local tools live in ignored `.tools/`; no system PATH changes are required.
+The canonical working folder is now `C:\RiftHarvest`. Open it with `RiftHarvest.code-workspace`. The source, Git history, tools, assets, and unfinished scenery/dodge update were migrated together. Local tools live in ignored `.tools/`; no system PATH changes are required.
 
 ```powershell
 python scripts/check.py
@@ -51,6 +59,10 @@ VS Code includes a **RiftHarvest: check and build** task and a local-only Rojo s
 | `docs/DESIGN.md`, `docs/TESTING.md` | Full future vision and Studio acceptance checklist |
 
 Clients send bounded intentions, not damage values, prices, item counts, or reward amounts. The server validates ancestry, living character, distance, line of sight, timing, enrolled rift participants and shared depletion. Character movement remains Roblox client-controlled; this is not a complete anti-cheat system or production economy.
+
+### Code navigation
+
+Graphify is installed locally as a separate development tool. See `docs/GRAPHIFY.md`; `python scripts/graphify.py build` refreshes the code map without AI services.
 
 ### Saving and assets
 

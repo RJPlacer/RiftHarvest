@@ -1,37 +1,47 @@
 # RiftHarvest verification — 6 December 2026
 
-## Tool verification
+## Directory migration
 
-Studio 0.749.0.7491426, Blender 5.3.0, VS Code 1.149.0 and Git 2.47.1.windows.1 are installed. Rojo 7.7.1 and Luau 0.749 were reused. Portable Rokit 1.2.0, StyLua 2.6.0, Selene 0.33.0 and Luau LSP 1.70.1 were added. Rojo's local Studio plugin and the Rojo/Luau LSP/StyLua/Selene VS Code extensions were installed. Detailed paths and limits are in `docs/TOOLCHAIN.md`.
+The canonical working project is now **C:\RiftHarvest**. All 185 files in the former working folder were copied and checked by SHA-256, including Git history, tools, assets, source, tests and unfinished changes. The old working folder was removed only after verification and a successful check/build from the new directory. Supporting scripts and Studio-check evidence were recovered into ignored `work/`.
 
-## Foundation and build checks
+## Automated checks
 
 | Check | Actual result |
 |---|---|
-| Pure rules/profile/lease suite | **25 passed**, official Luau CLI |
-| Actual GameService with mocked engine objects | **22 passed** |
-| Actual DataService with mocked cloud store | **11 passed** |
-| Total automated assertions | **58 passed** |
-| StyLua formatting | Passed |
-| Selene on 12 game scripts | 0 errors, 0 warnings, 0 parse errors |
-| Luau strict analysis of pure shared modules/tests | Passed |
-| Luau compilation of all 12 game scripts | Passed |
-| Luau LSP / Roblox definitions / Rojo sourcemap analysis | Passed; nonstrict engine modules, no diagnostics |
-| Rojo chapter place and sourcemap build | Passed |
-| Built XML, all 12 embedded sources, classes and names | Match source / expected mappings |
-| JSON config and helper Python syntax | Passed |
-| Local Rojo server API smoke check | HTTP 200, MessagePack response identifies 7.7.1; temporary server stopped |
-| Original Blender kit | Six FBX modules, 188 total triangles; .blend saved and PNG rendered/inspected |
-| Git whitespace check | Passed |
+| Pure rules/profile/lease suite | 25 passed |
+| Stamina and dodge-request rules | 16 passed |
+| Actual GameService with mocked engine objects | 27 passed |
+| Actual DataService with mocked cloud store | 11 passed |
+| Total assertions | **79 passed** |
+| StyLua and Selene | Passed; 0 lint errors/warnings/parse errors |
+| Official Luau compiler | All 18 game scripts compiled |
+| Strict analysis of shared rules and tests | Passed |
+| Luau LSP / Roblox definitions / Rojo sourcemap analysis | Passed; engine modules use nonstrict mode |
+| Rojo build and XML verification | Passed; all 18 embedded sources match files |
+| Git integrity and whitespace checks | Passed |
+| Python helper/configuration syntax | Passed |
 
-The LSP CLI reports a watcher-registration warning because it is a one-shot check, not an editor client; automatic watching was not part of that check. Compilation/type analysis does not execute Roblox engine APIs.
+The one-shot LSP check emits a watcher-registration warning because it is not an editor client. Mock tests execute real service source, but do not substitute for real physics, networking or UI tests.
 
-## Roblox engine checks
+## Studio engine checks
 
-Studio was launched and its window returned. Computer Use was then stopped by physical Escape. **No chapter engine playthrough was completed**. Roblox login state is unverified. Solo gameplay, two-client replication, prompts, R6/R15 appearance, streamed regions, collision/physics, phone rendering and controller usability remain pending. `docs/TESTING.md` provides reproducible acceptance steps. The previous simulator's playability is not evidence that this new chapter works in Studio.
+An isolated Studio command-line script completed successfully using the documented RunScript task against the local chapter place. It verified:
 
-The mock fixtures execute actual service source and validate transactions/state boundaries. They replace Roblox services and do not prove engine behavior, rendering, network replication, physics or real cloud persistence. Monster pursuit is a simple open-space graybox controller, not production pathfinding. Full movement anti-cheat, item transactions, production save recovery and MMO load testing remain future work.
+- World construction: **2,272 parts, 74 trees, 240 flowers, 2 ponds, 8 houses and 6 energy nodes**.
+- A 980 x 900 stud footprint, separate Elf/Dwarf homelands and five butterfly anchors.
+- Detailed Wretch and Sentinel models, a monster step, damage and health attributes.
+- A real engine Blockcast detecting world obstacles.
 
-## Persistence and publication checks
+The expanded chapter's server initialization was also observed in a Studio play-session log with cloud saves disabled. **A complete gameplay/visual playthrough has not been completed.** Studio detected active manual input during UI inspection; its windows were left alone. Dodge movement/evade timing, sword/skill appearance, butterfly motion, two-client replication and phone/controller usability remain pending. See `docs/TESTING.md`.
 
-Cloud saving is implemented behind `EnableCloudSaves=false`; default runs make no DataStore calls. Cloud lease/load/save/failure decisions passed mock tests only. No real cloud save, private or public experience publication, asset upload, GitHub push, paid installation, trial or purchase occurred. The optional Blender Bridge subscription blocker was avoided by using installed local Blender; no paid dependency is necessary for this chapter.
+The Blender village preview was rendered from the exact geometry exported by the successful Studio check. It is an art-review render, not a gameplay screenshot. The earlier six-module Blender source/FBX kit is preserved in `assets/`.
+
+## Graphify development tool
+
+The user-selected [Graphify repository](https://github.com/Graphify-Labs/graphify) is installed separately under ignored `.tools/`, version **0.9.127**, revision `0d369afe6710eb9dd22366fcca1ee28024083235`. RiftHarvest's own Git repository and history remain separate. No game remote is configured and nothing was pushed.
+
+Local code-only extraction covered all 18 source files and generated **87 nodes, 144 edges and 9 communities**. A query and an explanation successfully traced dodge/stamina connections. AI backends and query logging are disabled by the project launcher. Graphify's Lua grammar only partially supports Luau: 12 files produced partial-extraction warnings and two data-only modules produced no symbols. The graph is advisory; Luau's own checks above pass independently. See `docs/GRAPHIFY.md`.
+
+## Publication and persistence
+
+Cloud saving remains disabled. Real cloud persistence, multiplayer load, movement anti-cheat and full gameplay certification remain future checks. No experience publication, asset upload, GitHub push, paid API use, trial or purchase was performed.

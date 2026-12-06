@@ -3,6 +3,9 @@ local ContextActionService = game:GetService("ContextActionService")
 local player = Players.LocalPlayer
 local net = game:GetService("ReplicatedStorage"):WaitForChild("RiftNet")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
+local modules = script.Parent:WaitForChild("ClientModules")
+require(modules:WaitForChild("Effects")).start(net:WaitForChild("Effect"))
+require(modules:WaitForChild("Ambient")).start()
 local gui = Instance.new("ScreenGui")
 gui.Name = "AwakeningUI"
 gui.ResetOnSpawn = false
@@ -24,14 +27,14 @@ local function text(parent, content, height)
 	return l
 end
 local hud = Instance.new("Frame")
-hud.Size = UDim2.new(0.34, 0, 0, 260)
+hud.Size = UDim2.new(0.34, 0, 0, 285)
 hud.Position = UDim2.fromOffset(12, 10)
 hud.BackgroundColor3 = ink
 hud.BackgroundTransparency = 0.12
 hud.Parent = gui
 local limit = Instance.new("UISizeConstraint")
-limit.MinSize = Vector2.new(190, 260)
-limit.MaxSize = Vector2.new(320, 260)
+limit.MinSize = Vector2.new(190, 285)
+limit.MaxSize = Vector2.new(320, 285)
 limit.Parent = hud
 local padding = Instance.new("UIPadding")
 padding.PaddingLeft = UDim.new(0, 12)
@@ -43,6 +46,17 @@ layout.Parent = hud
 text(hud, "RIFTHARVEST  /  THE AWAKENING", 26)
 local identity = text(hud, "An unawakened traveler", 24)
 local health = text(hud, "Health --", 22)
+local staminaText = text(hud, "Stamina -- / -- | Shift: dodge", 20)
+local staminaTrack = Instance.new("Frame")
+staminaTrack.Size = UDim2.new(1, -24, 0, 5)
+staminaTrack.BackgroundColor3 = Color3.fromRGB(53, 64, 54)
+staminaTrack.BorderSizePixel = 0
+staminaTrack.Parent = hud
+local staminaFill = Instance.new("Frame")
+staminaFill.Size = UDim2.fromScale(1, 1)
+staminaFill.BackgroundColor3 = Color3.fromRGB(162, 196, 117)
+staminaFill.BorderSizePixel = 0
+staminaFill.Parent = staminaTrack
 local objective = text(hud, "Approach the altar and awaken your ancestry.", 52)
 local pack = text(hud, "Mana stones 0 / 60", 38)
 local mode = text(hud, "Session only - resets on exit", 20)
@@ -69,7 +83,7 @@ notice.TextSize = 17
 notice.Font = Enum.Font.Garamond
 notice.TextWrapped = true
 notice.Text =
-	"WASD / thumbstick to move. E / tap to interact. F / Strike to attack. Q / Ancestry to use your ability."
+	"WASD / thumbstick to move. E / tap to interact. F / Strike to attack. Q / Ancestry: skill. Shift / Dodge: evade (30 stamina)."
 notice.Parent = gui
 local selection = Instance.new("Frame")
 selection.Size = UDim2.fromScale(0.9, 0.8)
@@ -144,11 +158,37 @@ local function action(name, state)
 	if state ~= Enum.UserInputState.Begin or selection.Visible or not awakened then
 		return Enum.ContextActionResult.Pass
 	end
-	net.Request:FireServer(if name == "Strike" then "Attack" else "Ability")
+	if name == "Dodge" then
+		local c = player.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		local direction = "Forward"
+		if h and root and h.MoveDirection.Magnitude > 0.1 then
+			local forward = h.MoveDirection:Dot(root.CFrame.LookVector)
+			local right = h.MoveDirection:Dot(root.CFrame.RightVector)
+			direction = if math.abs(right) > math.abs(forward)
+				then (if right > 0 then "Right" else "Left")
+				elseif forward < 0 then "Back"
+				else "Forward"
+		end
+		net.Request:FireServer("Dodge", direction)
+	else
+		net.Request:FireServer(if name == "Strike" then "Attack" else "Ability")
+	end
 	return Enum.ContextActionResult.Sink
 end
 ContextActionService:BindAction("Strike", action, true, Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
 ContextActionService:BindAction("Ancestry", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonL2)
+ContextActionService:BindAction(
+	"Dodge",
+	action,
+	true,
+	Enum.KeyCode.LeftShift,
+	Enum.KeyCode.LeftControl,
+	Enum.KeyCode.ButtonB
+)
+ContextActionService:SetTitle("Dodge", "Dodge")
+ContextActionService:SetPosition("Dodge", UDim2.new(1, -105, 1, -280))
 ContextActionService:SetTitle("Strike", "Strike")
 ContextActionService:SetTitle("Ancestry", "Ancestry")
 ContextActionService:SetPosition("Strike", UDim2.new(1, -105, 1, -190))
@@ -182,6 +222,12 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		inv.Void_Rare or 0
 	)
 	mode.Text = s.SaveMode
+	local value, maximum = s.Stamina or 0, s.MaxStamina or 1
+	staminaText.Text = string.format("Stamina %d/%d | Dodge 30", math.floor(value), maximum)
+	staminaFill.Size = UDim2.fromScale(math.clamp(value / maximum, 0, 1), 1)
+	staminaFill.BackgroundColor3 = if value >= 30
+		then Color3.fromRGB(162, 196, 117)
+		else Color3.fromRGB(198, 126, 93)
 	objective.Text = if not awakened
 		then "Approach the altar (E / tap) to choose Elf or Dwarf."
 		elseif s.InRift then "Sentinel "

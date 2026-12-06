@@ -51,6 +51,57 @@ function Appearance.apply(character, race, stats)
 			Color3.fromRGB(166, 124, 69)
 		)
 	end
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+	if hand then
+		local handle = Instance.new("Part")
+		handle.Name = "Rift sword grip"
+		handle.Size = Vector3.new(0.2, 0.8, 0.2)
+		handle.Color = Color3.fromRGB(91, 64, 45)
+		handle.CanCollide = false
+		handle.CanQuery = false
+		handle.CanTouch = false
+		handle.Massless = true
+		handle.CFrame = hand.CFrame * CFrame.new(0, -0.4, 0)
+		handle.Parent = folder
+		local grip = Instance.new("Motor6D")
+		grip.Name = "RiftGrip"
+		grip.Part0 = hand
+		grip.Part1 = handle
+		grip.C0 = CFrame.new(0, -0.4, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		grip.Parent = handle
+		for _, spec in
+			{
+				{
+					"Forged blade",
+					Vector3.new(0.32, 2.6, 0.12),
+					Vector3.new(0, 1.6, 0),
+					Color3.fromRGB(183, 192, 189),
+				},
+				{
+					"Bronze guard",
+					Vector3.new(1.1, 0.15, 0.22),
+					Vector3.new(0, 0.3, 0),
+					Color3.fromRGB(173, 134, 73),
+				},
+			}
+		do
+			local p = Instance.new("Part")
+			p.Name = spec[1]
+			p.Size = spec[2]
+			p.Color = spec[4]
+			p.Material = Enum.Material.Metal
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Massless = true
+			p.CFrame = handle.CFrame * CFrame.new(spec[3])
+			p.Parent = folder
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = handle
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
 	local height = humanoid:FindFirstChild("BodyHeightScale")
 	local width = humanoid:FindFirstChild("BodyWidthScale")
 	if height then
