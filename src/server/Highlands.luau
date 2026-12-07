@@ -173,6 +173,22 @@ function Highlands.build(world, World)
 	deposit.CanCollide = false
 	deposit.CanQuery = false
 	world.nodes.GrimhornEarth = { part = deposit, item = "Earth_Common", ready = 0 }
+	-- The existing Rift Stalker is within the server's 24-stud guard radius of both nodes.
+	local stormDeposit = block(
+		"Infested Storm stone",
+		-4,
+		2.2,
+		696,
+		1.8,
+		4,
+		1.8,
+		Color3.fromRGB(126, 206, 255),
+		Enum.Material.Neon
+	)
+	stormDeposit.CFrame *= CFrame.Angles(0, 0.4, -0.2)
+	stormDeposit.CanCollide = false
+	stormDeposit.CanQuery = false
+	world.nodes.GrimhornStorm = { part = stormDeposit, item = "Storm_Common", ready = 0 }
 	table.insert(world.guards, { position = Vector3.new(4, 3, 685), kind = "Grimhorn Rift Stalker" })
 	for _, at in { Vector3.new(38, 2.3, 655), Vector3.new(-26, 2.3, 662) } do
 		table.insert(world.guards, { position = at, kind = "Windstep deer", hunt = true })

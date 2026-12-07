@@ -56,6 +56,14 @@ At either regional veil still, brew Wayleaf Remedy (2 Wayleaf + 1 Silver Bogreed
 
 Verify the rank gate, material consumption, station distance, full-health/full-mana caps, cooldown and actual item use in Studio. Five additional core assertions cover recipe validation and profile round-trip; they must be run locally before reporting a pass.
 
+## Storm energy and Magnetism
+
+The Storm Scar north of the Old Watch contains a blue Storm mana stone alongside the Earth deposit. The existing Grimhorn Rift Stalker guards both. The server checks proximity, nearby monsters, pack capacity and the shared 20-second node cooldown before granting a stone. Storm cannot substitute for the First Fracture's original Nature/Earth offering.
+
+At the copper refinery, combine one Earth and one Storm mana stone to make one Magnetism Essence. At a forge, Blacksmith rank 2 (70 XP) unlocks the Magnetized Stormstaff: one Grimhorn Stormstaff, one Magnetism Essence and one Bog Iron. The upgraded Mage focus adds 8 magic power (three more than the original) and retains the Barbarian ancestry bonus. Upgrading an equipped staff replaces it in the same slot. Journal pack entries display elemental metadata where defined. Purity, energy and corruption are catalog properties, not a new dynamic instability simulation.
+
+This update adds seven core and five mock-engine checks. Run the full test suite and verify both guarded deposits, refinement, equipment and Journal presentation in an unassisted Studio playthrough before marking the feature complete. The existing profile schema and local-only saving remain unchanged.
+
 ## Elemental armor and smithing ranks
 
 Craft equipment and refine materials at a forge to gain Blacksmith XP. Rank 1 starts at 30 XP and rank 2 at 70 XP. To unlock Gloam Inlay, earn 20 Herbalist XP by preparing remedies or fusions at a veil still.

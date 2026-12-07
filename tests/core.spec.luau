@@ -530,4 +530,50 @@ check(
 	brewed.Inventory.WayleafRemedy == 1 and brewed.Inventory.NightleafElixir == 1,
 	"new alchemy items survive the existing profile schema round trip"
 )
+local stormSmith = Profile.new()
+assert(Profile.choose(stormSmith, "Barbarian"))
+stormSmith.Role = "Mage"
+assert(Profile.add(stormSmith, "Earth_Common", 1) and Profile.add(stormSmith, "Storm_Common", 1))
+check(
+	not Profile.craft(stormSmith, "Magnetism") and stormSmith.Inventory.Storm_Common == 1,
+	"Magnetism requires a refinery"
+)
+check(
+	Profile.craft(stormSmith, "Magnetism", "Refinery")
+		and stormSmith.Inventory.MagnetismEssence == 1
+		and not stormSmith.Inventory.Earth_Common
+		and not stormSmith.Inventory.Storm_Common,
+	"Magnetism consumes one Earth and one Storm stone"
+)
+check(
+	not Profile.craft(stormSmith, "Magnetism", "Refinery") and stormSmith.Inventory.MagnetismEssence == 1,
+	"fusion cannot duplicate without materials"
+)
+assert(Profile.add(stormSmith, "GrimhornFocus", 1) and Profile.add(stormSmith, "Iron", 1))
+assert(Profile.equip(stormSmith, "GrimhornFocus"))
+stormSmith.ForgeXP = 69
+check(
+	not Profile.craft(stormSmith, "MagnetizedStormstaff")
+		and stormSmith.Inventory.GrimhornFocus == 1
+		and stormSmith.Inventory.MagnetismEssence == 1,
+	"Stormstaff upgrade requires Blacksmith rank two"
+)
+stormSmith.ForgeXP = 70
+check(
+	Profile.craft(stormSmith, "MagnetizedStormstaff")
+		and stormSmith.Equipment.Weapon == "MagnetizedStormstaff"
+		and not stormSmith.Inventory.GrimhornFocus
+		and not stormSmith.Inventory.MagnetismEssence
+		and not stormSmith.Inventory.Iron,
+	"Stormstaff upgrade consumes materials and preserves equipped slot"
+)
+local reloadedStorm = assert(Profile.decode(stormSmith))
+check(
+	reloadedStorm.Version == 7 and reloadedStorm.Equipment.Weapon == "MagnetizedStormstaff",
+	"Storm equipment survives the existing profile schema"
+)
+local nonMage = Profile.new()
+nonMage.Role = "Warrior"
+assert(Profile.add(nonMage, "MagnetizedStormstaff", 1))
+check(not Profile.equip(nonMage, "MagnetizedStormstaff"), "Stormstaff remains Mage-only")
 print(string.format("%d core checks passed", count))

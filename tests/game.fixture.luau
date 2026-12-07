@@ -1178,4 +1178,47 @@ check(
 	s.vitals.Mana == 30 and not sent[#sent].Stats.ArmorName,
 	"removing Gloam settles elapsed recovery before restoring normal regeneration"
 )
+-- Storm resource and crafting use the same authoritative paths as existing nodes.
+s.data.Inventory = { Earth_Common = 1 }
+s.data.Equipment.Weapon = nil
+s.data.Race, s.data.Role, s.data.Arrived = "Barbarian", "Mage", true
+local stormNode = { part = { Position = Vector3.new(4, 3, 696) }, item = "Storm_Common", ready = 0 }
+world.nodes.GrimhornStorm = stormNode
+root.Position = stormNode.part.Position
+monsters.nearest = function()
+	return m
+end
+request("Gather", "GrimhornStorm")
+check(not s.data.Inventory.Storm_Common and stormNode.ready == 0, "living guard blocks Storm harvesting")
+monsters.nearest = function()
+	return nil
+end
+request("Gather", "GrimhornStorm")
+request("Gather", "GrimhornStorm")
+check(
+	s.data.Inventory.Storm_Common == 1 and stormNode.ready > now,
+	"Storm harvest shares the existing node cooldown"
+)
+root.Position = village
+request("Wildlands", "Magnetism")
+check(
+	s.data.Inventory.Storm_Common == 1 and not s.data.Inventory.MagnetismEssence,
+	"remote Magnetism fusion spends nothing"
+)
+root.Position = world.highlands.refinery.Position
+request("Wildlands", "Magnetism")
+check(
+	s.data.Inventory.MagnetismEssence == 1 and not s.data.Inventory.Storm_Common,
+	"nearby refinery produces Magnetism"
+)
+assert(Profile.add(s.data, "GrimhornFocus", 1) and Profile.add(s.data, "Iron", 1))
+s.data.ForgeXP = 70
+assert(Profile.equip(s.data, "GrimhornFocus"))
+local beforeStormMagic = Journey.stats(s.data).Magic
+root.Position = world.villageForge.Position
+request("Craft", "MagnetizedStormstaff")
+check(
+	s.data.Equipment.Weapon == "MagnetizedStormstaff" and Journey.stats(s.data).Magic == beforeStormMagic + 3,
+	"forge equips the upgraded Stormstaff and increases magic power by three"
+)
 print(string.format("%d GameService checks passed (mock engine)", n))

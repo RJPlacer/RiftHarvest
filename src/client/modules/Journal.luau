@@ -339,6 +339,7 @@ function Journal.new(gui, request, Profile)
 					request("Wildlands", "Growth")
 				end)
 				label(blacksmithProgress())
+				inlayRecipe("Magnetism", "Wildlands")
 				inlayRecipe("BriarInlay", "Wildlands")
 			end
 		elseif tab == "Craft" then
@@ -547,6 +548,19 @@ function Journal.new(gui, request, Profile)
 						.. "\n"
 						.. item.Description
 				)
+				if item.Element then
+					label("Element: " .. item.Element)
+				end
+				if item.Purity ~= nil and item.Energy ~= nil and item.Corruption ~= nil then
+					label(
+						string.format(
+							"Purity %d | Energy %d | Corruption %d",
+							item.Purity,
+							item.Energy,
+							item.Corruption
+						)
+					)
+				end
 				if item.Slot then
 					choose(if equipped then "Unequip " .. item.Name else "Equip " .. item.Name, function()
 						request("Equip", id)

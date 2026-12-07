@@ -260,7 +260,12 @@ function Wildlands.action(g, player, session, action, now)
 	elseif action == "Hearth" and g:near(player, w.hearth) then
 		g:send(player, "The clan hearth is lit.", false, "Hearth")
 	elseif action == "Refinery" and g:near(player, w.refinery) then
-		g:send(player, "Nature and Earth form stable Growth Essence.", false, "Refinery")
+		g:send(
+			player,
+			"Combine Nature and Earth for Growth, or Earth and Storm for Magnetism.",
+			false,
+			"Refinery"
+		)
 	elseif (action == "Fish" or action == "Cast" or action == "Reel") and g:near(player, w.dock) then
 		fish(g, player, session, action, now)
 	elseif campActions[action] then
