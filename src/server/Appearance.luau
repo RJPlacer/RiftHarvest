@@ -66,6 +66,33 @@ function Appearance.apply(character, race, stats, style, role, equipped)
 			)
 		end
 	end
+	if race == "Vampire" or race == "Ghoul" then
+		local vampire = race == "Vampire"
+		local eye = if vampire then Color3.fromRGB(208, 68, 102) else Color3.fromRGB(92, 207, 162)
+		for _, side in { -1, 1 } do
+			feature(
+				"Ancestral eyes",
+				Vector3.new(0.21, 0.13, 0.038),
+				CFrame.new(side * 0.23, 0.09, -0.53),
+				eye
+			)
+			if vampire then
+				feature(
+					"Nocthar fang",
+					Vector3.new(0.095, 0.18, 0.055),
+					CFrame.new(side * 0.14, -0.27, -0.52),
+					Color3.fromRGB(238, 232, 220)
+				)
+			else
+				feature(
+					"Marsh crystal streak",
+					Vector3.new(0.13, 0.29, 0.065),
+					CFrame.new(side * 0.37, -0.21, -0.50) * CFrame.Angles(0, 0, side * 0.43),
+					eye
+				)
+			end
+		end
+	end
 	Weapons.mount(character, folder, race, role, if equipped and equipped.Role ~= role then nil else equipped)
 	local height = humanoid:FindFirstChild("BodyHeightScale")
 	local width = humanoid:FindFirstChild("BodyWidthScale")

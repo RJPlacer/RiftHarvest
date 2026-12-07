@@ -1,5 +1,15 @@
 # Chapter II — The Wildlands
 
+## Nocthar Vale and the Hollow Marshes
+
+| Homeland | What to try |
+|---|---|
+| **Nocthar Vale** | A Vampire awakens beside shaded arcades and a crimson orchard. Read the vault keeper's ledger, clear the Crimson Vault Wraith, and claim a Crimson mana stone. In daylight, outdoor Vampire attacks are 10% weaker. Shade removes that penalty, and attacking at night grants an 8% boost. **Crimson Drain** heals on successful monster hits for seven seconds, up to 24 health. |
+| **The Hollow Marshes** | A Ghoul awakens on a raised reedwalk near a sunken shrine. Read the reedwarden's request, clear the Hollow Marsh Wretch, and harvest Void. Miasma pools deal 4 damage per second to most players and 1 to Ghouls. **Undying Hunger** uses one Refined Essence for up to 30 health and 20 hunger. |
+| **Veil stills** | Combine Nightleaf and Silver Bogreed into Veil Tonic for 50 seconds of miasma protection and a backlash cure. Fuse Crimson and Void into Abyssal Blood, which restores 30 mana and pauses natural mana recovery for 12 seconds. Success earns Herbalism XP. |
+
+Use either homeland's waystone to return to Ashen Hollow. Arrived characters of any ancestry can visit the new lands from the south road. Finishing a keeper request consumes one local stone, grants 50 XP and 6 coin, and records the completion in the Journal. The other homeland's request remains independent.
+
 ## Grimhorn playable slice
 
 The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the old well. An awakened Elf or Dwarf can travel from it after reaching their homeland. A new Barbarian reaches Grimhorn through the Ancestral Gate. The return waystone works for all visiting ancestries. The forest, mountain and First Fracture routes share the same place and profile.
@@ -19,7 +29,7 @@ The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the 
 
 ## Starter loadout and affinity
 
-Players arrive unarmed and get a bound starter when they choose a combat role. The nine starters cover Elf, Dwarf, and Barbarian across Warrior, Archer, and Mage. Swords rest at the waist. Bows and staves ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity.
+Players arrive unarmed and get a bound starter when they choose a combat role. The 15 starters cover Elf, Dwarf, Barbarian, Vampire, and Ghoul across Warrior, Archer, and Mage. Swords rest at the waist. Bows and staves ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity.
 
 Matching a weapon to its ancestry gives +3 physical power for Warriors and Archers or +3 magic power for Mages. Forge upgrades include the Silverleaf Recurve, Irondeep Runeblade, and Grimhorn Stormstaff. A compatible role can equip a crafted weapon from another ancestry and receive its base power. The Journal shows the currently active affinity bonus. There is no ammunition consumption in this build.
 
@@ -28,7 +38,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 ## Architecture and profile compatibility
 
 - `Highlands.luau` builds the region and the bounded goat behavior. `WildlandsService.luau` binds the region's world prompts to the existing command dispatcher.
-- `Profile.luau` preserves the plot, fishing, goat bond, and prior progression. Schema v5 adds Hunter XP and trail ram ownership. Migration accepts v1 through v4. The save service keeps the existing store identifier and lease protocol.
+- `Profile.luau` preserves earlier farming, fishing, goat bond, Hunter XP, and mount ownership. Schema v6 adds both regional requests, Herbalism XP, and Abyssal Blood discovery. Migration accepts v1 through v5. The save service keeps the existing store identifier and lease protocol.
 - The plot stores one server-generated Unix timestamp when watered. On rehydrate it can mature at most once, grants no passive yields, and changes status when queried. In the portable build the save adapter remains disabled, so persistent offline growth is covered by timestamp and migration tests.
 - Station requirements are part of the recipe data. Visitors can use public forges in any homeland. The server checks the live character, distance and line of sight before transactions. Inventory, eligibility, yield and experience come from server state. A bound starter seed cannot be dropped to repeatedly extract free seeds from the rack.
 - Journal panels display crop and recipe states using snapshots. World rows are shared scenery and the personal plot state appears in the Journal.
@@ -37,7 +47,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 150 automated checks covering migration, habitat travel, equipment, combat, farming, fishing, camp cleanup, goat trust, hunter contribution and expiry, public forge access, and mount ownership, stamina, and recovery. The isolated Studio gameplay probe stages avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 166 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
@@ -45,4 +55,4 @@ The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` verifie
 
 The `scripts/studio_hunt_ride_smoke.luau` probe passed. It stages a visiting Elf Archer at each stop, then uses the live client and gameplay remotes to hunt, harvest, gather riverwood, craft at the Grimhorn forge, register the ram, ride, and dismount. The probe verified movement, stamina drain and restoration of normal avatar controls.
 
-This build extends Grimhorn through hunting and trail ram riding. More huntable species and mounts, expanded professions and roles, Nocthar and the Hollow Marshes, the optional Human homeland, dynamic weather, and deeper instability remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).
+Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, dynamic weather, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

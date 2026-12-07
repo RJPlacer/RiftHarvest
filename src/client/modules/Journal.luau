@@ -161,6 +161,21 @@ function Journal.new(gui, request, Profile)
 			choose(if idle then "Cast line" else "Reel in", function()
 				request("Wildlands", if idle then "Cast" else "Reel")
 			end)
+		elseif tab == "VeilStill" then
+			label("Veil still | Herbalism XP " .. snapshot.HerbalXP)
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			label("Nightleaf + Silver Bogreed. Veil Tonic protects against miasma and clears backlash.")
+			choose("Brew Veil Tonic", function()
+				request("Region", "BrewVeil")
+			end)
+			label(
+				"Crimson + Void. Abyssal Blood restores 30 mana and stops natural mana recovery for 12 seconds."
+			)
+			choose("Fuse Abyssal Blood", function()
+				request("Region", "FuseAbyss")
+			end)
 		elseif tab == "Stable" then
 			label("Grimhorn trail stable")
 			if snapshot.Message ~= "" then
@@ -292,6 +307,26 @@ function Journal.new(gui, request, Profile)
 			label("Role XP " .. snapshot.RoleXP .. "   |   Blacksmith XP " .. snapshot.ForgeXP)
 			if snapshot.HunterXP > 0 then
 				label("Hunter XP " .. snapshot.HunterXP)
+			end
+			if snapshot.HerbalXP > 0 then
+				label("Herbalism XP " .. snapshot.HerbalXP)
+			end
+			if snapshot.NoctharQuest > 0 then
+				label(
+					if snapshot.NoctharQuest == 2
+						then "Nocthar vault request completed"
+						else "Nocthar request | Bring one Crimson Mana Stone to the keeper"
+				)
+			end
+			if snapshot.MarshQuest > 0 then
+				label(
+					if snapshot.MarshQuest == 2
+						then "Hollow Reedwalk request completed"
+						else "Hollow request | Bring one Void Mana Stone to the keeper"
+				)
+			end
+			if snapshot.AbyssKnown then
+				label("Discovered Abyssal Blood from Crimson and Void")
 			end
 			if snapshot.FarmerXP > 0 or snapshot.Ridge or snapshot.GrowthKnown then
 				label("Grimhorn Highlands  |  Farmer XP " .. snapshot.FarmerXP)

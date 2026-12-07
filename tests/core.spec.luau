@@ -85,7 +85,7 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 5 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 6 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
@@ -115,7 +115,7 @@ old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
 local upgraded = Profile.decode(old)
 check(
 	upgraded ~= nil
-		and upgraded.Version == 5
+		and upgraded.Version == 6
 		and upgraded.Inventory.Void_Rare == 2
 		and upgraded.Equipment.Weapon == "IronBlade"
 		and upgraded.Role == "Archer"
@@ -188,7 +188,7 @@ farmLegacy.Wildlands.FishingXP = nil
 farmLegacy.Wildlands.GrowthKnown = true
 local migrated = assert(Profile.decode(farmLegacy))
 check(
-	migrated.Version == 5
+	migrated.Version == 6
 		and migrated.Wildlands.FarmerXP == 65
 		and migrated.Wildlands.GrowthKnown
 		and migrated.Wildlands.FishingXP == 0,
@@ -243,5 +243,44 @@ check(
 		and huntingProfile.Inventory.TrailSaddle == 1
 		and assert(Profile.decode(huntingProfile)).Wildlands.TrailRam,
 	"ram ownership persists without consuming a second saddle"
+)
+local earlier: any = Profile.new()
+earlier.Version = 5
+earlier.Wildlands.HunterXP, earlier.Wildlands.TrailRam = 80, true
+earlier.Wildlands.NoctharQuest, earlier.Wildlands.MarshQuest = nil, nil
+earlier.Wildlands.HerbalXP, earlier.Wildlands.AbyssKnown = nil, nil
+local modern = assert(Profile.decode(earlier))
+check(
+	modern.Version == 6
+		and modern.Wildlands.TrailRam
+		and modern.Wildlands.HunterXP == 80
+		and modern.Wildlands.NoctharQuest == 0,
+	"v5 preserves trail ram and Hunter XP when opening the new homelands"
+)
+check(
+	Profile.choose(modern, "Vampire") and not Profile.choose(modern, "Ghoul"),
+	"new ancestral choices preserve the ancestry lock"
+)
+check(
+	Profile.regionalQuest(modern, "Nocthar") == "Started"
+		and Profile.regionalQuest(modern, "Nocthar") == "NeedsStone",
+	"regional quest starts and checks its own offering"
+)
+Profile.add(modern, "Crimson_Common", 1)
+check(
+	Profile.regionalQuest(modern, "Nocthar") == "Reward"
+		and Profile.regionalQuest(modern, "Nocthar") == "Complete"
+		and modern.XP == 50
+		and modern.Currency == 6
+		and modern.Wildlands.MarshQuest == 0,
+	"quest consumes one offering and rewards once, independent of another homeland"
+)
+Profile.add(modern, "Crimson_Common", 1)
+Profile.add(modern, "Void_Common", 1)
+check(
+	not Profile.craft(modern, "AbyssalBlood")
+		and Profile.craft(modern, "AbyssalBlood", "VeilStill")
+		and modern.Inventory.AbyssalBlood == 1,
+	"Crimson and Void fuse only at a veil still"
 )
 print(string.format("%d core checks passed", count))

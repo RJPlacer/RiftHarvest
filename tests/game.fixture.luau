@@ -136,6 +136,10 @@ end)()
 local Mount = (function()
 	--[[MOUNT]]
 end)()
+local Lighting = { ClockTime = 21 }
+local Region = (function()
+	--[[REGION]]
+end)()
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -604,4 +608,88 @@ check(
 root.Position = world.returnPads.Barbarian.Position
 request("Wildlands", "Leave")
 check(root.Position.z == 23, "visiting Elf can use the Grimhorn return waystone")
+world.homes.Vampire = Vector3.new(-650, 5, 48)
+world.returnPads.Vampire = { Position = Vector3.new(-658, 2, 55) }
+world.darkHomelands = {
+	Nocthar = {
+		race = "Vampire",
+		name = "Nocthar Vale",
+		route = at(20),
+		still = at(-641),
+		record = at(-659),
+		center = -650,
+	},
+	Marsh = {
+		race = "Ghoul",
+		name = "The Hollow Marshes",
+		route = at(-20),
+		still = at(660),
+		record = at(640),
+		center = 650,
+	},
+}
+root.Position = world.highlands.dock.Position
+request("Region", "Nocthar")
+check(root.Position.x ~= -650, "remote visit cannot bypass trail proximity")
+root.Position = world.darkHomelands.Nocthar.route.Position
+request("Region", "Nocthar")
+check(root.Position.x == -650, "visiting Elf can travel to Nocthar")
+Profile.add(s.data, "Crimson_Common", 1)
+Profile.add(s.data, "Void_Common", 1)
+request("Region", "FuseAbyss")
+check(not s.data.Inventory.AbyssalBlood, "remote fusion cannot bypass veil-still proximity")
+root.Position = world.darkHomelands.Nocthar.still.Position
+request("Region", "FuseAbyss")
+check(
+	s.data.Inventory.AbyssalBlood == 1 and s.data.Wildlands.AbyssKnown and s.data.Wildlands.HerbalXP == 10,
+	"regional fusion grants a discovered recipe and herbalism XP"
+)
+Journey.vitals(s, now).Mana = 5
+request("Use", "AbyssalBlood")
+local afterDrink = s.vitals.Mana
+check(
+	Journey.vitals(s, now + 3).Mana == afterDrink and afterDrink >= 35,
+	"fusion restores mana with no regeneration during backlash"
+)
+Profile.add(s.data, "VeilTonic", 1)
+now += 4
+request("Use", "VeilTonic")
+check(
+	(s.miasmaWardUntil or 0) > now and not s.vitals.BacklashUntil,
+	"veil tonic clears backlash and sets a marsh ward"
+)
+check(
+	Region.miasmaDamage("Ghoul", false) == 1
+		and Region.miasmaDamage("Elf", false) == 4
+		and Region.miasmaDamage("Elf", true) == 0,
+	"marsh miasma accounts for ancestry and temporary ward"
+)
+check(
+	Region.vampirePower(12, false) == 0.90
+		and Region.vampirePower(12, true) == 1
+		and Region.vampirePower(21, false) == 1.08,
+	"Vampire attack modifiers distinguish daylight, shade and night"
+)
+s.data.Race, s.data.Role = "Vampire", "Warrior"
+s.vitals = nil
+root.Position = node.part.Position
+human.Health = 35
+request("Ability")
+request("Attack")
+check(
+	human.Health > 35 and human.Health <= 59 and s.vitals.DrainLeft < 24,
+	"Vampire attack heals through active Crimson Drain"
+)
+s.data.Race = "Ghoul"
+s.vitals = nil
+now += 13
+human.Health = 35
+request("Ability")
+check(human.Health == 35, "Ghoul ability requires Refined Essence")
+Profile.add(s.data, "Essence", 1)
+request("Ability")
+check(
+	human.Health == 65 and not s.data.Inventory.Essence,
+	"Ghoul consumes essence and heals without a failed-use cooldown"
+)
 print(string.format("%d GameService checks passed (mock engine)", n))

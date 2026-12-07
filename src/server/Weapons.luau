@@ -31,6 +31,24 @@ local styles = {
 		stem = 3.57,
 		focus = Color3.fromRGB(168, 162, 237),
 	},
+	Vampire = {
+		timber = Color3.fromRGB(72, 34, 55),
+		trim = Color3.fromRGB(171, 69, 100),
+		edge = Color3.fromRGB(173, 164, 189),
+		blade = Vector3.new(0.32, 2.41, 0.14),
+		bow = 1.11,
+		stem = 3.32,
+		focus = Color3.fromRGB(225, 82, 127),
+	},
+	Ghoul = {
+		timber = Color3.fromRGB(77, 94, 67),
+		trim = Color3.fromRGB(143, 174, 125),
+		edge = Color3.fromRGB(154, 181, 166),
+		blade = Vector3.new(0.51, 2.03, 0.17),
+		bow = 0.93,
+		stem = 2.86,
+		focus = Color3.fromRGB(97, 222, 171),
+	},
 }
 
 local function attach(state, drawn)

@@ -7,7 +7,10 @@ local function monsterParts(model, root, boss)
 	local limbs = {}
 	local parts = {}
 	local bark = if boss then Color3.fromRGB(78, 83, 92) else Color3.fromRGB(89, 80, 75)
-	local violet = Color3.fromRGB(172, 105, 224)
+	local violet = if model.Name == "Crimson Vault Wraith"
+		then Color3.fromRGB(219, 67, 114)
+		elseif model.Name == "Hollow Marsh Wretch" then Color3.fromRGB(91, 199, 160)
+		else Color3.fromRGB(172, 105, 224)
 	local function piece(name, size, offset, color, shape)
 		local cf = CFrame.new(offset * scale)
 		local p = Scenery.part(
@@ -74,7 +77,7 @@ local function monsterParts(model, root, boss)
 			shard.CFrame *= CFrame.Angles(0, 0, -side * (0.3 + j * 0.2))
 		end
 	end
-	return { limbs = limbs, parts = parts, core = core }
+	return { limbs = limbs, parts = parts, core = core, restColor = violet }
 end
 function Visual.build(model, root, boss, hunt)
 	local visual = if hunt then WildlifeVisuals.deer(model, root) else monsterParts(model, root, boss)
@@ -110,9 +113,7 @@ function Visual.build(model, root, boss, hunt)
 end
 function Visual.pose(m, now, moving)
 	if m.visual.core then
-		m.visual.core.Color = if m.pending
-			then Color3.fromRGB(245, 111, 82)
-			else Color3.fromRGB(172, 105, 224)
+		m.visual.core.Color = if m.pending then Color3.fromRGB(245, 111, 82) else m.visual.restColor
 	end
 	for _, limb in m.visual.limbs do
 		local angle = if m.pending and limb.arm

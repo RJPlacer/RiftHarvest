@@ -1,11 +1,16 @@
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
 local net = game:GetService("ReplicatedStorage"):WaitForChild("RiftNet")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local modules = script.Parent:WaitForChild("ClientModules")
 require(modules:WaitForChild("Effects")).start(net:WaitForChild("Effect"))
 local setQuiet = require(modules:WaitForChild("Ambient")).start()
+local homelandTint = Instance.new("ColorCorrectionEffect")
+homelandTint.Name = "Local homeland colors"
+homelandTint.Enabled = false
+homelandTint.Parent = Lighting
 local gui = Instance.new("ScreenGui")
 gui.Name = "AwakeningUI"
 gui.ResetOnSpawn = false
@@ -119,11 +124,13 @@ text(scroll, "The Keeper of Origins awaits your choice. Your ancestry remains wi
 for _, race in Catalog.RaceOrder do
 	local stats = Catalog.Races[race]
 	local button = Instance.new("TextButton")
-	button.Size = UDim2.new(1, -32, 0, 100)
+	button.Size = UDim2.new(1, -32, 0, if race == "Vampire" or race == "Ghoul" then 115 else 100)
 	button.ZIndex = 7
 	button.BackgroundColor3 = if race == "Elf"
 		then Color3.fromRGB(47, 80, 60)
 		elseif race == "Dwarf" then Color3.fromRGB(87, 70, 47)
+		elseif race == "Vampire" then Color3.fromRGB(86, 44, 68)
+		elseif race == "Ghoul" then Color3.fromRGB(53, 75, 74)
 		else Color3.fromRGB(93, 58, 49)
 	button.TextColor3 = parchment
 	button.TextSize = 18
@@ -141,12 +148,7 @@ for _, race in Catalog.RaceOrder do
 		.. "\n"
 		.. stats.Ability
 		.. " - "
-		.. (
-			if race == "Elf"
-				then "restore 35 health"
-				elseif race == "Dwarf" then "70% damage resistance for 5s"
-				else "25% more physical damage for 6s. Hunger drains more slowly."
-		)
+		.. Catalog.AbilityDescription[race]
 	button.Parent = scroll
 	button.Activated:Connect(function()
 		net.Request:FireServer("ChooseRace", race)
@@ -232,6 +234,11 @@ if player.Character then
 end
 net.Snapshot.OnClientEvent:Connect(function(s)
 	setQuiet(s.Quiet)
+	homelandTint.Enabled = s.Region == "Nocthar" or s.Region == "Marsh"
+	homelandTint.TintColor = if s.Region == "Nocthar"
+		then Color3.fromRGB(220, 199, 231)
+		else Color3.fromRGB(197, 226, 209)
+	homelandTint.Contrast = if s.Region == "Nocthar" then 0.1 else 0.02
 	awakened = s.Race ~= ""
 	if s.Mounted ~= mounted then
 		mounted = s.Mounted

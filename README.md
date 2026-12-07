@@ -2,7 +2,7 @@
 
 ## Chapter II — The Wildlands
 
-RiftHarvest is an original Roblox medieval fantasy survival MMORPG in development. The Wildlands local build includes Grimhorn Highlands, Barbarian ancestry, farming, fishing, hunting, cooking, temporary camps, crag goat companions, trail rams, and Nature–Earth fusion. It also includes the Chapter I opening and the First Fracture. See [the Wildlands slice](docs/WILDLANDS.md) and [Chapter I acceptance](docs/TESTING.md).
+RiftHarvest is an original Roblox medieval fantasy survival MMORPG in development. The local build includes Grimhorn Highlands, Nocthar Vale, and the Hollow Marshes. The Wildlands adds farming, fishing, hunting, cooking, temporary camps, companions, riding, herbalism, and elemental fusion. It also includes the Chapter I opening and First Fracture. See [the Wildlands guide](docs/WILDLANDS.md) and [Chapter I acceptance](docs/TESTING.md).
 
 ### Open the local build
 
@@ -11,6 +11,8 @@ Open `build/RiftHarvest-Wildlands.rbxlx` in Roblox Studio and choose **Test → 
 To try the Wildlands first, choose **Barbarian** at the Altar of Origins and use the Ancestral Gate. After visiting their homeland, Elf and Dwarf characters can reach the valley from the **Grimhorn trail marker** near the old well. Gather oat seed at the terrace or riverwood along the riverbank. The clan hearth prepares food, fishing rods, and trail camp kits. Collect a Nature and an Earth mana stone to try Growth Essence at the copper refinery.
 
 To ride, choose a role and hunt a Windstep deer past the game trail sign. Dress the remains, gather two riverwood, and forge a Trail Saddle. Fit it at the **Grimhorn trail stable** beside the longhouse, then choose **Ride**. Use movement controls to steer and **X**, gamepad **Y**, or the **Dismount** touch button to return the ram. Stop moving to recover mount stamina.
+
+Choose **Vampire** or **Ghoul** at the Altar of Origins and use the Ancestral Gate to awaken in Nocthar Vale or the Hollow Marshes. Existing ancestries can visit either region from the trail markers south of Ashen Hollow after their first homeland arrival. Speak to the keeper for a local request and the mentor to choose a combat role. The veil still shows regional remedies, Crimson–Void fusion, and the mana-recovery tradeoff before you craft.
 
 ### The Awakening route
 

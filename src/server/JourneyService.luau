@@ -72,7 +72,8 @@ function Journey.vitals(s, now)
 	local v = s.vitals
 	local dt = math.clamp(now - v.Updated, 0, 5)
 	v.Updated = now
-	v.Mana = math.min(maxMana, v.Mana + dt * 4)
+	local recoveryTime = math.min(dt, math.max(0, now - (v.BacklashUntil or 0)))
+	v.Mana = math.min(maxMana, v.Mana + recoveryTime * 4)
 	if p.Arrived then
 		v.Hunger = math.max(0, v.Hunger - dt * (if p.Race == "Barbarian" then 0.06 else 0.075))
 	end
@@ -147,6 +148,8 @@ function Journey.action(g, player, s, h, action, arg, now)
 			or arg == "OatPorridge"
 			or arg == "GrilledFish"
 			or arg == "GrilledVenison"
+			or arg == "VeilTonic"
+			or arg == "AbyssalBlood"
 		)
 	then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
@@ -163,6 +166,17 @@ function Journey.action(g, player, s, h, action, arg, now)
 		end
 		if arg == "Tonic" then
 			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 25)
+		end
+		if arg == "AbyssalBlood" then
+			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 30)
+			v.BacklashUntil = now + 12
+			say("Abyssal Blood restores mana. Backlash pauses mana recovery for 12 seconds.")
+			return
+		elseif arg == "VeilTonic" then
+			s.miasmaWardUntil = now + 50
+			v.BacklashUntil = nil
+			say("Veil Tonic clears backlash and wards off marsh miasma for 50 seconds.")
+			return
 		end
 		h.Health = math.min(h.MaxHealth, h.Health + (if arg == "Tonic" then 25 else 8))
 		say("Used " .. Profile.Items[arg].Name .. ".")

@@ -256,6 +256,54 @@ local items: { [string]: Item } = {
 		Quality = "Common",
 		Description = "Restores 60 hunger and a little health.",
 	},
+	Crimson_Common = {
+		Name = "Crimson Mana Stone",
+		Kind = "Mana Stone",
+		Element = "Crimson",
+		Quality = "Common",
+		Purity = 68,
+		Energy = 12,
+		Corruption = 8,
+		Description = "Harvested in Nocthar Vault. Combine with Void at a veil still.",
+	},
+	Void_Common = {
+		Name = "Void Mana Stone",
+		Kind = "Mana Stone",
+		Element = "Void",
+		Quality = "Common",
+		Purity = 62,
+		Energy = 12,
+		Corruption = 16,
+		Description = "Harvested beneath the marsh ruins. Combine with Crimson at a veil still.",
+	},
+	Nightleaf = {
+		Name = "Nightleaf",
+		Kind = "Herb",
+		Quality = "Common",
+		Description = "A dark red herb from the Nocthar orchard.",
+	},
+	Bogreed = {
+		Name = "Silver Bogreed",
+		Kind = "Herb",
+		Quality = "Common",
+		Description = "A marsh reed used to make Veil Tonic.",
+	},
+	VeilTonic = {
+		Name = "Veil Tonic",
+		Kind = "Food",
+		Quality = "Uncommon",
+		Description = "Clears magical backlash and protects against marsh miasma for 50 seconds.",
+	},
+	AbyssalBlood = {
+		Name = "Abyssal Blood",
+		Kind = "Food",
+		Element = "Crimson / Void",
+		Quality = "Uncommon",
+		Purity = 65,
+		Energy = 30,
+		Corruption = 24,
+		Description = "Restores 30 mana. Backlash stops natural mana recovery for 12 seconds.",
+	},
 }
 Profile.Items = table.freeze(items)
 local recipes: { [string]: Recipe } = {
@@ -278,19 +326,30 @@ local recipes: { [string]: Recipe } = {
 	GrilledPerch = { Item = "GrilledFish", Cost = { RiverPerch = 1 }, Station = "Hearth" },
 	GrillVenison = { Item = "GrilledVenison", Cost = { Venison = 1 }, Station = "Hearth" },
 	TrailSaddle = { Item = "TrailSaddle", Cost = { DeerHide = 1, Riverwood = 2 } },
+	VeilTonic = { Item = "VeilTonic", Cost = { Nightleaf = 1, Bogreed = 1 }, Station = "VeilStill" },
+	AbyssalBlood = {
+		Item = "AbyssalBlood",
+		Cost = { Crimson_Common = 1, Void_Common = 1 },
+		Station = "VeilStill",
+	},
 }
 Profile.Recipes = table.freeze(recipes)
 local styles: { [string]: boolean } = { Ash = true, Moss = true, Copper = true }
 local roles: { [string]: boolean } = { Warrior = true, Archer = true, Mage = true }
 Profile.Styles = table.freeze(styles)
 Profile.Roles = table.freeze(roles)
-local races: { [string]: boolean } = { Elf = true, Dwarf = true, Barbarian = true }
+local races: { [string]: boolean } =
+	{ Elf = true, Dwarf = true, Barbarian = true, Vampire = true, Ghoul = true }
 export type Wildlands = {
 	FarmerXP: number,
 	FishingXP: number,
 	GoatTrust: number,
 	HunterXP: number,
 	TrailRam: boolean,
+	NoctharQuest: number,
+	MarshQuest: number,
+	HerbalXP: number,
+	AbyssKnown: boolean,
 	Ridge: boolean,
 	GrowthKnown: boolean,
 	Planted: boolean,
@@ -316,7 +375,7 @@ export type Data = {
 }
 function Profile.new(): Data
 	return {
-		Version = 5,
+		Version = 6,
 		Race = "",
 		Role = "",
 		XP = 0,
@@ -336,6 +395,10 @@ function Profile.new(): Data
 			GoatTrust = 0,
 			HunterXP = 0,
 			TrailRam = false,
+			NoctharQuest = 0,
+			MarshQuest = 0,
+			HerbalXP = 0,
+			AbyssKnown = false,
 			Ridge = false,
 			GrowthKnown = false,
 			Planted = false,
@@ -348,7 +411,7 @@ local function validCount(n: any, maximum: number): boolean
 	return type(n) == "number" and n >= 0 and n <= maximum and n % 1 == 0
 end
 function Profile.decode(raw: any): Data?
-	if type(raw) ~= "table" or not validCount(raw.Version, 5) or raw.Version < 1 then
+	if type(raw) ~= "table" or not validCount(raw.Version, 6) or raw.Version < 1 then
 		return nil
 	end
 	if raw.Race ~= "" and (type(raw.Race) ~= "string" or not races[raw.Race]) then
@@ -423,7 +486,11 @@ function Profile.decode(raw: any): Data?
 			or not validCount(data.FarmerXP, 100000000)
 			or (raw.Version >= 4 and not validCount(data.FishingXP, 100000000))
 			or (raw.Version >= 4 and not validCount(data.GoatTrust, 3))
-			or (raw.Version == 5 and (not validCount(data.HunterXP, 100000000) or type(data.TrailRam) ~= "boolean"))
+			or (raw.Version >= 5 and (not validCount(data.HunterXP, 100000000) or type(data.TrailRam) ~= "boolean"))
+			or (raw.Version == 6 and (not validCount(data.NoctharQuest, 2) or not validCount(
+				data.MarshQuest,
+				2
+			) or not validCount(data.HerbalXP, 100000000) or type(data.AbyssKnown) ~= "boolean"))
 			or not validCount(data.WateredAt, 253402300799)
 			or type(data.Ridge) ~= "boolean"
 			or type(data.GrowthKnown) ~= "boolean"
@@ -437,8 +504,12 @@ function Profile.decode(raw: any): Data?
 			FarmerXP = data.FarmerXP,
 			FishingXP = if raw.Version >= 4 then data.FishingXP else 0,
 			GoatTrust = if raw.Version >= 4 then data.GoatTrust else 0,
-			HunterXP = if raw.Version == 5 then data.HunterXP else 0,
-			TrailRam = raw.Version == 5 and data.TrailRam,
+			HunterXP = if raw.Version >= 5 then data.HunterXP else 0,
+			TrailRam = raw.Version >= 5 and data.TrailRam,
+			NoctharQuest = if raw.Version == 6 then data.NoctharQuest else 0,
+			MarshQuest = if raw.Version == 6 then data.MarshQuest else 0,
+			HerbalXP = if raw.Version == 6 then data.HerbalXP else 0,
+			AbyssKnown = raw.Version == 6 and data.AbyssKnown,
 			Ridge = data.Ridge,
 			GrowthKnown = data.GrowthKnown,
 			Planted = data.Planted,
@@ -456,6 +527,35 @@ function Profile.harvestDeer(data: Data): boolean
 	Profile.add(data, "DeerHide", 1)
 	data.Wildlands.HunterXP = math.min(100000000, data.Wildlands.HunterXP + 10)
 	return true
+end
+function Profile.regionalQuest(data: Data, region: string): string
+	if region ~= "Nocthar" and region ~= "Marsh" then
+		return "Unknown"
+	end
+	local nocthar = region == "Nocthar"
+	local w = data.Wildlands
+	local progress = if nocthar then w.NoctharQuest else w.MarshQuest
+	if progress == 0 then
+		if nocthar then
+			w.NoctharQuest = 1
+		else
+			w.MarshQuest = 1
+		end
+		return "Started"
+	elseif progress == 2 then
+		return "Complete"
+	end
+	if not Profile.remove(data, if nocthar then "Crimson_Common" else "Void_Common", 1) then
+		return "NeedsStone"
+	end
+	if nocthar then
+		w.NoctharQuest = 2
+	else
+		w.MarshQuest = 2
+	end
+	data.XP = math.min(100000000, data.XP + 50)
+	data.Currency = math.min(100000000, data.Currency + 6)
+	return "Reward"
 end
 function Profile.fitSaddle(data: Data): boolean
 	if data.Wildlands.TrailRam or not Profile.remove(data, "TrailSaddle", 1) then

@@ -44,10 +44,18 @@ for _, layout in { { "LeftHand", "RightHand" }, { "Left Arm", "Right Arm" } } do
 	character:Destroy()
 end
 print("RIFT_WEAPON_MOUNTS_PASS")
-local parts, flowers, trees, ponds, houses, highlandParts = 0, 0, 0, 0, 0, 0
+local parts, flowers, trees, ponds, houses, highlandParts, homelandParts = 0, 0, 0, 0, 0, 0, 0
 local region = world.root:FindFirstChild("Grimhorn Highlands")
 assert(region, "Grimhorn Highlands missing")
+local vale = assert(world.root:FindFirstChild("Nocthar Vale"))
+local marsh = assert(world.root:FindFirstChild("The Hollow Marshes"))
 for _, object in world.root:GetDescendants() do
+	if object:IsDescendantOf(vale) or object:IsDescendantOf(marsh) then
+		if object:IsA("BasePart") then
+			homelandParts += 1
+		end
+		continue
+	end
 	if object:IsDescendantOf(region) then
 		if object:IsA("BasePart") then
 			highlandParts += 1
@@ -82,7 +90,12 @@ local count = 0
 for _ in world.nodes do
 	count += 1
 end
-assert(count == 15 and highlandParts < 250)
+print("RIFT_GEOMETRY_COUNTS", count, highlandParts, homelandParts)
+assert(
+	count == 23 and highlandParts < 250 and homelandParts < 220,
+	"Regional geometry budget or node count changed"
+)
+assert(world.homes.Vampire.X == -650 and world.homes.Ghoul.X == 650)
 print(
 	"RIFT_ENGINE_GEOMETRY_PASS",
 	Http:JSONEncode({
@@ -93,6 +106,7 @@ print(
 		houses = houses,
 		nodes = count,
 		highlandParts = highlandParts,
+		homelandParts = homelandParts,
 	})
 )
 local monsters = require(server.MonsterService).new(world, function() end, function() end)

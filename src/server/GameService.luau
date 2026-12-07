@@ -11,6 +11,7 @@ local Journey = require(script.Parent.JourneyService)
 local Wildlands = require(script.Parent.WildlandsService)
 local Hunting = require(script.Parent.HuntingService)
 local Mount = require(script.Parent.MountService)
+local Region = require(script.Parent.RegionService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -153,6 +154,7 @@ function GameService:send(player, message, choose, panel)
 	local cropStage, cropSeconds = Profile.cropStatus(p, unixTime)
 	local pet = self.companions and self.companions[player]
 	local mount = Mount.get(self, player)
+	local root = self:body(player)
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
 		Panel = panel,
@@ -175,6 +177,11 @@ function GameService:send(player, message, choose, panel)
 		RiftWins = p.RiftWins,
 		FarmerXP = p.Wildlands.FarmerXP,
 		FishingXP = p.Wildlands.FishingXP,
+		Region = if root then Region.keyAt(self, root.Position) else "",
+		NoctharQuest = p.Wildlands.NoctharQuest,
+		MarshQuest = p.Wildlands.MarshQuest,
+		HerbalXP = p.Wildlands.HerbalXP,
+		AbyssKnown = p.Wildlands.AbyssKnown,
 		HunterXP = p.Wildlands.HunterXP,
 		TrailRam = p.Wildlands.TrailRam,
 		Mounted = mount ~= nil,
@@ -263,6 +270,7 @@ function GameService:character(player, character)
 	local race = session.data.Race
 	player:SetAttribute("Awakened", race ~= "")
 	session.vitals = nil
+	session.miasmaWardUntil = nil
 	if Catalog.Races[race] then
 		Appearance.apply(
 			character,
@@ -388,11 +396,26 @@ function GameService:releaseAttack(player, s, root, role)
 		local stats = Journey.stats(p)
 		local base = if p.Role == "Mage" then stats.Magic else stats.Physical
 		local rage = if p.Role ~= "Mage" and (player:GetAttribute("RageUntil") or 0) > now then 1.25 else 1
-		local damage =
-			math.max(1, math.floor(base * role.Power * rage * (if v.Hunger <= 0 then 0.8 else 1) + 0.5))
+		local daylight = Region.attackPower(player, root, p.Race)
+		local damage = math.max(
+			1,
+			math.floor(base * role.Power * rage * daylight * (if v.Hunger <= 0 then 0.8 else 1) + 0.5)
+		)
 		local critical = self.random:NextInteger(1, 100) <= stats.Critical
 		if critical then
 			damage = math.floor(damage * 1.5)
+		end
+		if not m.hunt and (v.DrainUntil or 0) > now and (v.DrainLeft or 0) > 0 then
+			local _, h = self:body(player)
+			if h then
+				local healed =
+					math.min(v.DrainLeft, math.floor(math.min(m.hp, damage) * 0.3), h.MaxHealth - h.Health)
+				if healed > 0 then
+					v.DrainLeft -= healed
+					h.Health += healed
+					self.net.Effect:FireAllClients("Heal", root.CFrame, player.Character)
+				end
+			end
 		end
 		self.monsters:damage(m, damage, player)
 		if not m.dead then
@@ -473,6 +496,10 @@ function GameService:handle(player, action, arg)
 		Hunting.claim(self, player, s, arg)
 		return
 	end
+	if action == "Region" then
+		Region.action(self, player, s, arg)
+		return
+	end
 	if p.Role == "" and (action == "Attack" or action == "EnterRift") then
 		self:send(player, "Choose a starter role with your homeland mentor.")
 		return
@@ -525,29 +552,39 @@ function GameService:handle(player, action, arg)
 			self:releaseAttack(player, s, current, role)
 		end)
 	elseif action == "Ability" then
+		if p.Race == "Ghoul" and (p.Inventory.Essence or 0) < 1 then
+			self:send(player, "Undying Hunger needs one Refined Essence.")
+			return
+		end
 		if not Rules.allow(times, "Ability", now, Catalog.AbilityCooldown) then
 			self:send(player, "Ancestral ability is recovering (12 seconds).")
 			return
 		end
+		local effect, description
 		if p.Race == "Elf" then
 			h.Health = math.min(h.MaxHealth, h.Health + 35)
+			effect, description = "Heal", "Nature's Embrace restores 35 health."
 		elseif p.Race == "Dwarf" then
 			player:SetAttribute("WardUntil", now + 5)
+			effect, description = "Ward", "Stoneheart reduces damage for 5 seconds."
+		elseif p.Race == "Vampire" then
+			local v = Journey.vitals(s, now)
+			v.DrainUntil, v.DrainLeft = now + 7, 24
+			effect, description =
+				"Rage", "Crimson Drain restores health when you hit monsters for 7 seconds, up to 24 health."
+		elseif p.Race == "Ghoul" then
+			Profile.remove(p, "Essence", 1)
+			local v = Journey.vitals(s, now)
+			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 20)
+			h.Health = math.min(h.MaxHealth, h.Health + 30)
+			effect, description =
+				"Heal", "Undying Hunger consumes one Refined Essence to restore health and hunger."
 		else
 			player:SetAttribute("RageUntil", now + 6)
+			effect, description = "Rage", "Primal Rage raises physical damage by 25% for 6 seconds."
 		end
-		self.net.Effect:FireAllClients(
-			if p.Race == "Elf" then "Heal" elseif p.Race == "Dwarf" then "Ward" else "Rage",
-			root.CFrame,
-			player.Character
-		)
-		self:send(
-			player,
-			if p.Race == "Elf"
-				then "Nature's Embrace restores 35 health."
-				elseif p.Race == "Dwarf" then "Stoneheart reduces damage for 5 seconds."
-				else "Primal Rage raises physical damage by 25% for 6 seconds."
-		)
+		self.net.Effect:FireAllClients(effect, root.CFrame, player.Character)
+		self:send(player, description)
 	elseif action == "Gather" then
 		local node = self.world.nodes[arg]
 		if
@@ -562,7 +599,7 @@ function GameService:handle(player, action, arg)
 			return
 		end
 		if now < node.ready then
-			self:send(player, "This mana stone is reforming.")
+			self:send(player, "This resource is replenishing.")
 			return
 		end
 		if
@@ -571,7 +608,7 @@ function GameService:handle(player, action, arg)
 				return not candidate.hunt
 			end)
 		then
-			self:send(player, "The stone is infested. Defeat the nearby Wretch first.")
+			self:send(player, "The stone is guarded. Defeat the nearby monster first.")
 			return
 		end
 		local amount = if node.item == "Iron" and p.Equipment.Tool == "MiningPick" then 2 else 1
@@ -700,7 +737,7 @@ function GameService:bind()
 		end)
 	end
 	for race, pad in self.world.returnPads do
-		if race ~= "Barbarian" then
+		if race == "Elf" or race == "Dwarf" then
 			World.prompt(pad, "Return to village", function(p)
 				self:handle(p, "Return")
 			end)
@@ -708,6 +745,7 @@ function GameService:bind()
 	end
 	Wildlands.bind(self)
 	Mount.bind(self)
+	Region.bind(self)
 	World.prompt(self.world.portal, "Enter rift (3 stones)", function(p)
 		self:handle(p, "EnterRift")
 	end)
@@ -718,9 +756,14 @@ function GameService:bind()
 		self:handle(p, action, arg)
 	end)
 	task.spawn(function()
+		local nextRegionTick = 0
 		while true do
 			local dt = task.wait(0.1)
 			local now = os.clock()
+			if now >= nextRegionTick then
+				nextRegionTick = now + 1
+				Region.step(self, now)
+			end
 			self.monsters:step(math.min(dt, 0.25), now)
 			Mount.step(self, math.min(dt, 0.25))
 			for _, node in self.world.nodes do
