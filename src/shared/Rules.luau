@@ -17,6 +17,30 @@ function Rules.allow(times: { [string]: number }, key: string, now: number, inte
 	times[key] = now
 	return true
 end
+-- Accepted attacks choose their move on the server, not from client payloads.
+function Rules.nextSwordStep(previous: number?, last: number?, now: number): number
+	if previous == nil or last == nil or now - last > 1.5 or now < last then
+		return 1
+	end
+	return previous % 3 + 1
+end
+
+-- A successful physical parry consumes its short window, leaving normal guard.
+function Rules.guardMultiplier(
+	blockUntil: number,
+	parryUntil: number?,
+	now: number,
+	magical: boolean
+): (number, boolean)
+	if blockUntil <= now then
+		return 1, false
+	end
+	if not magical and parryUntil ~= nil and parryUntil > now then
+		return 0.15, true
+	end
+	return 0.35, false
+end
+
 function Rules.validAction(action: any, arg: any): boolean
 	if type(action) ~= "string" or #action > 16 then
 		return false
@@ -57,6 +81,7 @@ function Rules.validAction(action: any, arg: any): boolean
 			or action == "Return"
 			or action == "Homeland"
 			or action == "Block"
+			or action == "Sheathe"
 			or action == "Quiet"
 		)
 end

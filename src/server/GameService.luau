@@ -44,7 +44,15 @@ function GameService.new(world, data, net)
 		local stats = Journey.stats(session.data)
 		local v = Journey.vitals(session, now)
 		local defense = if magical then stats.Resistance else stats.Defense
-		return math.max(1, amount - (defense or 0)) * (if v.BlockUntil > now then 0.35 else 1)
+		local multiplier, parried = Rules.guardMultiplier(v.BlockUntil, v.ParryUntil, now, magical)
+		if parried then
+			v.ParryUntil = nil
+			local root = self:body(player)
+			if root then
+				self.net.Effect:FireAllClients("Parry", root.CFrame, player.Character)
+			end
+		end
+		return math.max(1, amount - (defense or 0)) * multiplier
 	end)
 	for _, g in world.guards do
 		self.monsters:spawn(g.position, false, g.kind, false, g.hunt)
@@ -233,6 +241,12 @@ function GameService:teleport(player, position)
 	local session = self.data.sessions[player]
 	if session then
 		session.fishing = nil
+		session.attackEpoch = (session.attackEpoch or 0) + 1
+		session.swordStep, session.swordLast = nil, nil
+		if session.vitals then
+			session.vitals.ParryUntil = nil
+			session.vitals.BlockUntil = 0
+		end
 		session.weatherCovered = nil
 		session.veilStrikeUntil = nil
 	end
@@ -299,6 +313,8 @@ function GameService:character(player, character)
 	local race = session.data.Race
 	player:SetAttribute("Awakened", race ~= "")
 	session.vitals = nil
+	session.attackEpoch = (session.attackEpoch or 0) + 1
+	session.swordStep, session.swordLast = nil, nil
 	session.miasmaWardUntil = nil
 	session.wetness = nil
 	session.mealWarmUntil = nil
@@ -403,7 +419,7 @@ function GameService:onMonsterDeath(m, killer)
 		self:send(killer, "Wretch defeated. Harvest its exposed mana stones before it reforms.")
 	end
 end
-function GameService:releaseAttack(player, s, root, role)
+function GameService:releaseAttack(player, s, root, role, strikePose)
 	local p = s.data
 	local now = os.clock()
 	local v = Journey.vitals(s, now)
@@ -414,7 +430,12 @@ function GameService:releaseAttack(player, s, root, role)
 		return (if self.participants[player] then candidate.rift == true else not candidate.rift)
 			and World.visible(player.Character, candidate.model, candidate.part.Position)
 	end)
-	self.net.Effect:FireAllClients(role.Effect, root.CFrame, player.Character, m and m.part.Position)
+	self.net.Effect:FireAllClients(
+		strikePose or role.Effect,
+		root.CFrame,
+		player.Character,
+		m and m.part.Position
+	)
 	if
 		m
 		and (not m.boss or self.participants[player])
@@ -545,7 +566,7 @@ function GameService:handle(player, action, arg)
 	if action == "Dodge" then
 		local accepted, message = self.dodge:start(player, p.Race, arg, now)
 		if accepted then
-			self.net.Effect:FireAllClients("Dodge", root.CFrame, player.Character)
+			self.net.Effect:FireAllClients("Dodge", root.CFrame, player.Character, arg)
 		else
 			self:send(player, message)
 			return
@@ -556,7 +577,15 @@ function GameService:handle(player, action, arg)
 	if self.dodge.active[player] then
 		return
 	end
-	if action == "Attack" then
+	if action == "Sheathe" then
+		if p.Role == "" or not Rules.allow(times, "Sheathe", now, 0.3) then
+			return
+		end
+		s.attackEpoch = (s.attackEpoch or 0) + 1
+		s.swordStep, s.swordLast = nil, nil
+		Weapons.stow(player.Character)
+		self:send(player, "Weapon sheathed. Strike to draw it again.")
+	elseif action == "Attack" then
 		local role = Catalog.Roles[p.Role]
 		if not Rules.allow(times, "Attack", now, role.Speed) then
 			return
@@ -569,8 +598,15 @@ function GameService:handle(player, action, arg)
 		local origin, roleId, character = root.Position, p.Role, player.Character
 		local inRift = self.participants[player]
 		local veilReady = s.veilReady
+		local attackEpoch, equipped = s.attackEpoch, p.Equipment.Weapon
+		local strikePose = role.Effect
+		if roleId == "Warrior" then
+			s.swordStep = Rules.nextSwordStep(s.swordStep, s.swordLast, now)
+			s.swordLast = now
+			strikePose = ({ "Strike", "Overhead", "Thrust" })[s.swordStep]
+		end
 		self:drawWeapon(player, p.Role == "Archer")
-		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, role.Effect)
+		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, strikePose)
 		task.delay(role.Release, function()
 			Weapons.nock(character, false)
 			local current = self:body(player)
@@ -581,6 +617,8 @@ function GameService:handle(player, action, arg)
 				or s.closing
 				or s.data.Role ~= roleId
 				or s.veilReady ~= veilReady
+				or s.attackEpoch ~= attackEpoch
+				or s.data.Equipment.Weapon ~= equipped
 				or self.dodge.active[player]
 				or Mount.get(self, player)
 				or self.participants[player] ~= inRift
@@ -588,7 +626,7 @@ function GameService:handle(player, action, arg)
 			then
 				return
 			end
-			self:releaseAttack(player, s, current, role)
+			self:releaseAttack(player, s, current, role, strikePose)
 		end)
 	elseif action == "VeilStep" then
 		Assassin.step(self, player, s, root, now)

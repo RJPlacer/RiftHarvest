@@ -97,6 +97,27 @@ function Effects.play(kind, cf, character, destination)
 			end
 			tween(p, 0.22, { Transparency = 1, Size = Vector3.new(0.03, 0.03, 0.4) })
 		end
+	elseif kind == "Overhead" then
+		local tint = Color3.fromRGB(239, 230, 188)
+		for i = 1, 10 do
+			local a = -0.95 + i * 0.19
+			local at = cf
+				* CFrame.new(0.18, 0.5 + math.sin(a) * 3, -math.cos(a) * 3.8)
+				* CFrame.Angles(-a, 0, 0)
+			local p = piece("Overhead arc", Vector3.new(0.16, 0.14, 0.85), at, tint, 0.24)
+			tween(p, 0.22, { Transparency = 1 })
+		end
+	elseif kind == "Thrust" then
+		local p = piece(
+			"Thrust trail",
+			Vector3.new(0.12, 0.12, 4.1),
+			cf * CFrame.new(0.2, 0.7, -2.8),
+			Color3.fromRGB(239, 230, 188),
+			0.19
+		)
+		tween(p, 0.17, { Transparency = 1, Size = Vector3.new(0.04, 0.04, 0.8) })
+	elseif kind == "Parry" then
+		motes(cf * CFrame.new(0, 0.6, -1.8), Color3.fromRGB(250, 217, 135), 8, 1.5)
 	elseif kind == "Arrow" or kind == "Spell" or kind == "Radiance" then
 		local grip = character
 			and character:FindFirstChild(
@@ -196,7 +217,12 @@ function Effects.play(kind, cf, character, destination)
 	elseif kind == "VeilStrike" then
 		motes(cf, Color3.fromRGB(197, 153, 243), 10, 2.7)
 	elseif kind == "Dodge" or kind == "VeilStep" then
-		CombatPose.play(character, "Dodge")
+		local pose = if destination == "Back"
+			then "DodgeBack"
+			elseif destination == "Left" then "DodgeLeft"
+			elseif destination == "Right" then "DodgeRight"
+			else "Dodge"
+		CombatPose.play(character, pose)
 		local veil = kind == "VeilStep"
 		local color = if veil then Color3.fromRGB(136, 95, 188) else Color3.fromRGB(164, 199, 205)
 		for i = 1, 3 do

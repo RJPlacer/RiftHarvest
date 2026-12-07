@@ -638,4 +638,25 @@ check(
 	assignedFirst and assignedAgain and quickSlots[4] == nil,
 	"assigning the same hotbar slot again clears it"
 )
+check(Rules.nextSwordStep(nil, nil, 10) == 1, "Warrior begins with a horizontal slash")
+check(
+	Rules.nextSwordStep(1, 10, 10.7) == 2 and Rules.nextSwordStep(2, 10.7, 11.4) == 3,
+	"Warrior sequence advances through overhead and thrust"
+)
+check(
+	Rules.nextSwordStep(3, 10, 10.7) == 1 and Rules.nextSwordStep(2, 10, 12) == 1,
+	"Warrior sequence wraps and resets after idle"
+)
+local parryFactor, consumedParry = Rules.guardMultiplier(10.65, 10.20, 10.1, false)
+check(parryFactor == 0.15 and consumedParry, "timed physical parry reduces damage and consumes the window")
+local lateGuard, lateConsumed = Rules.guardMultiplier(10.65, 10.20, 10.3, false)
+check(lateGuard == 0.35 and not lateConsumed, "late guard retains ordinary damage reduction")
+local magicGuard, magicConsumed = Rules.guardMultiplier(10.65, 10.20, 10.1, true)
+check(magicGuard == 0.35 and not magicConsumed, "magical damage cannot consume the physical parry")
+local expiredGuard, expiredConsumed = Rules.guardMultiplier(10.65, 10.20, 10.7, false)
+check(expiredGuard == 1 and not expiredConsumed, "expired guard provides no damage reduction")
+check(
+	Rules.validAction("Sheathe", nil) and not Rules.validAction("Sheathe", "Weapon"),
+	"sheathe accepts no client weapon or damage payload"
+)
 print(string.format("%d core checks passed", count))

@@ -34,7 +34,7 @@ local styles = {
 		timber = Color3.fromRGB(106, 64, 46),
 		trim = Color3.fromRGB(204, 170, 123),
 		edge = Color3.fromRGB(168, 177, 191),
-		blade = Vector3.new(0.47, 2.79, 0.17),
+		blade = Vector3.new(0.66, 4.05, 0.23),
 		daggerLength = 1.62,
 		daggerTip = -0.13,
 		bow = 1.22,
@@ -93,7 +93,8 @@ function Weapons.mount(character, folder, race, role, equipped)
 	local side = if kind == "Bow" then "Left" else "Right"
 	local hand = character:FindFirstChild(side .. "Hand") or character:FindFirstChild(side .. " Arm")
 	local upper = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-	local waistWeapon = kind == "Sword" or kind == "Dagger"
+	local greatblade = kind == "Sword" and ((equipped and equipped.Ancestry) or race) == "Barbarian"
+	local waistWeapon = (kind == "Sword" and not greatblade) or kind == "Dagger"
 	local torso = if waistWeapon then character:FindFirstChild("LowerTorso") or upper else upper
 	if not hand or not hand:IsA("BasePart") or not torso or not torso:IsA("BasePart") then
 		return
@@ -136,15 +137,25 @@ function Weapons.mount(character, folder, race, role, equipped)
 	elseif kind == "Staff" or kind == "Crozier" then
 		offset *= CFrame.Angles(-0.22, 0, -0.18)
 	end
-	local stowOffset = if waistWeapon
-		then CFrame.new(0.5 * torso.Size.X + 0.16, 0.24, 0.10) * CFrame.Angles(math.rad(150), 0, -0.20)
+	local stowOffset = if greatblade
+		then CFrame.new(0.15, -0.65, 0.5 * torso.Size.Z + 0.28) * CFrame.Angles(0, 0, -0.72)
+		elseif waistWeapon then CFrame.new(0.5 * torso.Size.X + 0.16, 0.24, 0.10) * CFrame.Angles(
+			math.rad(150),
+			0,
+			-0.20
+		)
 		else CFrame.new(0.10, 0.08, 0.5 * torso.Size.Z + 0.26) * CFrame.Angles(
 			0,
 			0,
 			if kind == "Bow" then -0.66 else 0.56
 		)
-	local handle =
-		part("Rift" .. kind .. "Grip", Vector3.new(0.23, 0.72, 0.23), torso.CFrame * stowOffset, oak, wood)
+	local handle = part(
+		"Rift" .. kind .. "Grip",
+		if greatblade then Vector3.new(0.27, 1.16, 0.27) else Vector3.new(0.23, 0.72, 0.23),
+		torso.CFrame * stowOffset,
+		oak,
+		wood
+	)
 	local grip = Instance.new("Motor6D")
 	grip.Name = "RiftGrip"
 	grip.Part1 = handle
@@ -167,18 +178,28 @@ function Weapons.mount(character, folder, race, role, equipped)
 		)
 	end
 	if kind == "Sword" then
-		fitted("Forged blade", style.blade, CFrame.new(0, 0.38 + style.blade.Y / 2, 0), silver, metal)
+		local shoulder = if greatblade then 0.61 else 0.38
+		fitted("Forged blade", style.blade, CFrame.new(0, shoulder + style.blade.Y / 2, 0), silver, metal)
+		if greatblade then
+			fitted(
+				"Greatblade fuller",
+				Vector3.new(0.12, style.blade.Y * 0.83, 0.03),
+				CFrame.new(0, shoulder + style.blade.Y * 0.45, -0.13),
+				bronze,
+				metal
+			)
+		end
 		fitted(
 			"Guard",
 			Vector3.new(0.74 + style.blade.X * 0.38, 0.14, 0.25),
-			CFrame.new(0, 0.36, 0),
+			CFrame.new(0, if greatblade then 0.59 else 0.36, 0),
 			bronze,
 			metal
 		)
 		fitted(
 			"Sword pommel",
 			Vector3.new(0.28, 0.22, 0.27),
-			CFrame.new(0, -0.37, 0),
+			CFrame.new(0, if greatblade then -0.59 else -0.37, 0),
 			bronze,
 			metal,
 			if race == "Elf" then Enum.PartType.Ball else Enum.PartType.Block

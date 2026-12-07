@@ -1221,4 +1221,27 @@ check(
 	s.data.Equipment.Weapon == "MagnetizedStormstaff" and Journey.stats(s.data).Magic == beforeStormMagic + 3,
 	"forge equips the upgraded Stormstaff and increases magic power by three"
 )
+-- Actual server attack routing and manual sheathe cancellation.
+s.data.Role = "Warrior"
+s.data.Equipment.Weapon = nil
+s.swordStep, s.swordLast = nil, nil
+holdAttack = true
+request("Attack")
+local sheathedWindup = pendingAttack
+local beforeSheatheEffects = #effects
+request("Sheathe")
+sheathedWindup()
+check(
+	s.swordStep == nil and #effects == beforeSheatheEffects,
+	"sheathe cancels a pending attack and resets the sequence"
+)
+holdAttack = false
+request("Attack")
+check(s.swordStep == 1 and effects[#effects] == "Strike", "server selects the first sword strike")
+request("Attack")
+request("Attack")
+check(s.swordStep == 3 and effects[#effects] == "Thrust", "server routes the third attack to thrust effects")
+now += 2
+request("Attack")
+check(s.swordStep == 1 and effects[#effects] == "Strike", "idle sword sequence resets to the first strike")
 print(string.format("%d GameService checks passed (mock engine)", n))

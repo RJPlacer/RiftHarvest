@@ -41,6 +41,87 @@ local tracks = {
 		},
 		{ 0.58, {} },
 	},
+	Overhead = {
+		{ 0, {} },
+		{
+			0.10,
+			{
+				right = angles(149, 8, 22),
+				rightElbow = angles(52, 0, 0),
+				left = angles(126, -12, -28),
+				leftElbow = angles(35, 0, 0),
+				core = angles(-13, -8, 0),
+				grip = angles(-12, 0, 12),
+				rightHip = angles(-16, 0, 8),
+				leftHip = angles(14, 0, -6),
+			},
+		},
+		{
+			0.21,
+			{
+				right = angles(52, -8, -7),
+				rightElbow = angles(10, 0, 0),
+				left = angles(48, 8, -10),
+				leftElbow = angles(15, 0, 0),
+				core = angles(29, 3, 0),
+				grip = angles(-56, 0, -4),
+				rightHip = angles(28, 0, 8),
+				leftHip = angles(-18, 0, -5),
+				rightKnee = angles(-29, 0, 0),
+			},
+		},
+		{
+			0.37,
+			{
+				right = angles(37, -8, -5),
+				left = angles(30, 8, -13),
+				core = angles(15, 0, 0),
+				grip = angles(-34, 0, -5),
+			},
+		},
+		{ 0.60, {} },
+	},
+	Thrust = {
+		{ 0, {} },
+		{
+			0.10,
+			{
+				right = angles(43, 25, 21),
+				rightElbow = angles(76, 0, 0),
+				left = angles(50, -16, -31),
+				leftElbow = angles(46, 0, 0),
+				core = angles(-7, 24, 0),
+				grip = angles(-71, 0, 4),
+				leftHip = angles(14, 0, -6),
+				rightHip = angles(-16, 0, 6),
+			},
+		},
+		{
+			0.21,
+			{
+				right = angles(95, -12, -5),
+				rightElbow = angles(2, 0, 0),
+				left = angles(76, 9, -15),
+				leftElbow = angles(12, 0, 0),
+				core = angles(24, -19, 0),
+				grip = angles(-88, 0, -4),
+				rightHip = angles(44, 0, 4),
+				rightKnee = angles(-34, 0, 0),
+				leftHip = angles(-27, 0, -4),
+			},
+		},
+		{
+			0.36,
+			{
+				right = angles(67, -4, 8),
+				rightElbow = angles(27, 0, 0),
+				left = angles(46, 4, -21),
+				core = angles(10, -8, 0),
+				grip = angles(-67, 0, 0),
+			},
+		},
+		{ 0.59, {} },
+	},
 	Arrow = {
 		{ 0, {} },
 		{
@@ -220,8 +301,150 @@ local tracks = {
 	},
 	Dodge = {
 		{ 0, {} },
-		{ 0.09, { core = angles(23, 0, 0), right = angles(25, -4, 7), left = angles(23, 4, -7) } },
-		{ 0.32, {} },
+		{
+			0.055,
+			{
+				core = angles(24, 0, -5),
+				right = angles(-32, 0, 15),
+				left = angles(64, 0, -12),
+				rightElbow = angles(55, 0, 0),
+				leftElbow = angles(65, 0, 0),
+				rightHip = angles(53, 0, 5),
+				leftHip = angles(-32, 0, -4),
+				rightKnee = angles(-72, 0, 0),
+				leftKnee = angles(-18, 0, 0),
+				rightAnkle = angles(20, 0, 0),
+				leftAnkle = angles(-12, 0, 0),
+			},
+		},
+		{
+			0.145,
+			{
+				core = angles(34, 0, 6),
+				right = angles(59, 0, 10),
+				left = angles(-28, 0, -12),
+				rightElbow = angles(62, 0, 0),
+				leftElbow = angles(42, 0, 0),
+				rightHip = angles(-38, 0, 5),
+				leftHip = angles(51, 0, -5),
+				rightKnee = angles(-18, 0, 0),
+				leftKnee = angles(-67, 0, 0),
+				leftAnkle = angles(20, 0, 0),
+			},
+		},
+		{
+			0.24,
+			{
+				core = angles(15, 0, 0),
+				right = angles(25, 0, 9),
+				left = angles(31, 0, -9),
+				rightHip = angles(19, 0, 5),
+				leftHip = angles(21, 0, -5),
+				rightKnee = angles(-34, 0, 0),
+				leftKnee = angles(-34, 0, 0),
+			},
+		},
+		{ 0.36, {} },
+	},
+	DodgeBack = {
+		{ 0, {} },
+		{
+			0.075,
+			{
+				core = angles(-16, 0, 0),
+				right = angles(60, 0, 12),
+				left = angles(48, 0, -13),
+				rightElbow = angles(44, 0, 0),
+				leftElbow = angles(45, 0, 0),
+				rightHip = angles(-43, 0, 4),
+				leftHip = angles(30, 0, -5),
+				rightKnee = angles(-35, 0, 0),
+				leftKnee = angles(-49, 0, 0),
+			},
+		},
+		{
+			0.17,
+			{
+				core = angles(-23, 0, 0),
+				right = angles(24, 0, 18),
+				left = angles(65, 0, -15),
+				rightHip = angles(24, 0, 4),
+				leftHip = angles(-46, 0, -4),
+				rightKnee = angles(-54, 0, 0),
+				leftKnee = angles(-24, 0, 0),
+			},
+		},
+		{
+			0.26,
+			{
+				core = angles(5, 0, 0),
+				rightHip = angles(18, 0, 0),
+				leftHip = angles(18, 0, 0),
+				rightKnee = angles(-33, 0, 0),
+				leftKnee = angles(-33, 0, 0),
+			},
+		},
+		{ 0.36, {} },
+	},
+	DodgeLeft = {
+		{ 0, {} },
+		{
+			0.08,
+			{
+				core = angles(12, 0, -24),
+				right = angles(32, 0, 26),
+				left = angles(45, 0, -40),
+				rightElbow = angles(52, 0, 0),
+				leftElbow = angles(34, 0, 0),
+				rightHip = angles(20, 0, 22),
+				leftHip = angles(-16, 0, -45),
+				rightKnee = angles(-47, 0, 0),
+				leftKnee = angles(-20, 0, 0),
+			},
+		},
+		{
+			0.19,
+			{
+				core = angles(16, 0, -18),
+				right = angles(49, 0, 15),
+				left = angles(27, 0, -28),
+				rightHip = angles(-12, 0, 35),
+				leftHip = angles(25, 0, -12),
+				rightKnee = angles(-18, 0, 0),
+				leftKnee = angles(-51, 0, 0),
+			},
+		},
+		{ 0.36, {} },
+	},
+	DodgeRight = {
+		{ 0, {} },
+		{
+			0.08,
+			{
+				core = angles(12, 0, 24),
+				left = angles(32, 0, -26),
+				right = angles(45, 0, 40),
+				leftElbow = angles(52, 0, 0),
+				rightElbow = angles(34, 0, 0),
+				leftHip = angles(20, 0, -22),
+				rightHip = angles(-16, 0, 45),
+				leftKnee = angles(-47, 0, 0),
+				rightKnee = angles(-20, 0, 0),
+			},
+		},
+		{
+			0.19,
+			{
+				core = angles(16, 0, 18),
+				left = angles(49, 0, -15),
+				right = angles(27, 0, 28),
+				leftHip = angles(-12, 0, -35),
+				rightHip = angles(25, 0, 12),
+				leftKnee = angles(-18, 0, 0),
+				rightKnee = angles(-51, 0, 0),
+			},
+		},
+		{ 0.36, {} },
 	},
 }
 
@@ -232,6 +455,12 @@ local boneNames: { [string]: { string } } = {
 	leftElbow = { "LeftElbow" },
 	core = { "Waist", "RootJoint" },
 	grip = { "RiftGrip" },
+	rightHip = { "RightHip", "Right Hip" },
+	leftHip = { "LeftHip", "Left Hip" },
+	rightKnee = { "RightKnee" },
+	leftKnee = { "LeftKnee" },
+	rightAnkle = { "RightAnkle" },
+	leftAnkle = { "LeftAnkle" },
 }
 local mountedBones: { [string]: { string } } = {
 	right = boneNames.right,
@@ -280,6 +509,16 @@ function CombatPose.play(character, kind)
 	stop(character)
 	local joints = {}
 	for id, names in pairs(if mounted then mountedBones else boneNames) do
+		local used = false
+		for _, frame in frames do
+			if frame[2][id] then
+				used = true
+				break
+			end
+		end
+		if not used then
+			continue
+		end
 		for _, name in names do
 			local joint = character:FindFirstChild(name, true)
 			if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then

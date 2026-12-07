@@ -220,10 +220,11 @@ function Journey.action(g, player, s, h, action, arg, now)
 		stamina.Value -= 12
 		stamina.LastSpend = now
 		v.BlockUntil = now + 0.65
+		v.ParryUntil = if p.Role == "Warrior" then now + 0.20 else nil
 		local root = g:body(player)
 		g:drawWeapon(player, false)
 		g.net.Effect:FireAllClients("Prepare", root.CFrame, player.Character, "Guard")
-		say("Guard raised.")
+		say(if p.Role == "Warrior" then "Parry window open. Guard follows." else "Guard raised.")
 	elseif action == "Quiet" then
 		p.Quiet = not p.Quiet
 		say(if p.Quiet then "Butterfly effects hidden." else "Butterfly effects visible.")

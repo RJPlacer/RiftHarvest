@@ -109,7 +109,7 @@ notice.TextSize = 17
 notice.Font = Enum.Font.Garamond
 notice.TextWrapped = true
 notice.Text =
-	"WASD / thumbstick to move. E / tap to interact. F / Strike to attack. Q / Ancestry: skill. Shift / Dodge: evade (30 stamina)."
+	"WASD / thumbstick to move. E / tap to interact. F / Strike: attack. H / Sheathe: stow. Q / Ancestry: skill. Shift / Dodge: evade (30 stamina)."
 notice.Parent = gui
 local selection = Instance.new("Frame")
 selection.Size = UDim2.fromScale(0.9, 0.8)
@@ -276,6 +276,9 @@ ContextActionService:BindAction(
 	Enum.KeyCode.ButtonB
 )
 ContextActionService:BindAction("Guard", action, true, Enum.KeyCode.G, Enum.KeyCode.ButtonL1)
+ContextActionService:BindAction("Sheathe", action, true, Enum.KeyCode.H)
+ContextActionService:SetTitle("Sheathe", "Sheathe")
+ContextActionService:SetPosition("Sheathe", UDim2.new(1, -105, 1, -410))
 ContextActionService:SetTitle("Guard", "Guard")
 ContextActionService:SetPosition("Guard", UDim2.new(1, -200, 1, -280))
 ContextActionService:SetTitle("Dodge", "Dodge")
