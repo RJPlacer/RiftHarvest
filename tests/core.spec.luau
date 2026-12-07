@@ -377,9 +377,9 @@ check(
 	not Profile.craft(chef, "CopperfinChowder") and chef.Wildlands.CookXP == 30,
 	"forge cannot prepare a ranked hearth meal"
 )
-assert(
-	Profile.craft(chef, "CopperfinChowder", "Hearth") and Profile.craft(chef, "CopperfinChowder", "Hearth")
-)
+for _ = 1, 2 do
+	assert(Profile.craft(chef, "CopperfinChowder", "Hearth"))
+end
 check(
 	chef.Wildlands.CookXP == 60 and chef.Inventory.CopperfinChowder == 2 and not chef.Inventory.RiverPerch,
 	"two chowders consume the fish and award their exact XP"
@@ -393,7 +393,9 @@ check(
 	not Profile.craft(chef, "WayleafStew", "Hearth") and chef.Inventory.Venison == 1,
 	"rank one cannot prepare the rank two stew"
 )
-assert(Profile.craft(chef, "Porridge", "Hearth") and Profile.craft(chef, "Porridge", "Hearth"))
+for _ = 1, 2 do
+	assert(Profile.craft(chef, "Porridge", "Hearth"))
+end
 assert(Profile.craft(chef, "WayleafStew", "Hearth"))
 local cookedProfile = assert(Profile.decode(chef))
 check(
