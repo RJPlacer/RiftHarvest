@@ -13,6 +13,7 @@ local Hunting = require(script.Parent.HuntingService)
 local Mount = require(script.Parent.MountService)
 local Region = require(script.Parent.RegionService)
 local Weather = require(script.Parent.WeatherService)
+local Cleric = require(script.Parent.ClericService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -393,12 +394,7 @@ function GameService:releaseAttack(player, s, root, role)
 		return (if self.participants[player] then candidate.rift == true else not candidate.rift)
 			and World.visible(player.Character, candidate.model, candidate.part.Position)
 	end)
-	self.net.Effect:FireAllClients(
-		if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell",
-		root.CFrame,
-		player.Character,
-		m and m.part.Position
-	)
+	self.net.Effect:FireAllClients(role.Effect, root.CFrame, player.Character, m and m.part.Position)
 	if
 		m
 		and (not m.boss or self.participants[player])
@@ -407,8 +403,8 @@ function GameService:releaseAttack(player, s, root, role)
 		self.net.Effect:FireAllClients("Impact", m.part.CFrame, nil, if p.Role == "Warrior" then 0 else 0.14)
 		v.Mana -= role.Mana
 		local stats = Journey.stats(p)
-		local base = if p.Role == "Mage" then stats.Magic else stats.Physical
-		local rage = if p.Role ~= "Mage" and (player:GetAttribute("RageUntil") or 0) > now then 1.25 else 1
+		local base = if role.Magic then stats.Magic else stats.Physical
+		local rage = if not role.Magic and (player:GetAttribute("RageUntil") or 0) > now then 1.25 else 1
 		local daylight = Region.attackPower(player, root, p.Race)
 		local damage = math.max(
 			1,
@@ -541,11 +537,10 @@ function GameService:handle(player, action, arg)
 			self:send(player, "Mana is recovering.")
 			return
 		end
-		local kind = if p.Role == "Warrior" then "Strike" elseif p.Role == "Archer" then "Arrow" else "Spell"
 		local origin, roleId, character = root.Position, p.Role, player.Character
 		local inRift = self.participants[player]
 		self:drawWeapon(player, p.Role == "Archer")
-		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, kind)
+		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, role.Effect)
 		task.delay(role.Release, function()
 			Weapons.nock(character, false)
 			local current = self:body(player)
@@ -564,6 +559,8 @@ function GameService:handle(player, action, arg)
 			end
 			self:releaseAttack(player, s, current, role)
 		end)
+	elseif action == "Grace" then
+		Cleric.cast(self, player, s, root, h, now)
 	elseif action == "Ability" then
 		if p.Race == "Ghoul" and (p.Inventory.Essence or 0) < 1 then
 			self:send(player, "Undying Hunger needs one Refined Essence.")

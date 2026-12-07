@@ -109,6 +109,56 @@ local tracks = {
 		},
 		{ 0.73, {} },
 	},
+	Radiance = {
+		{ 0, {} },
+		{
+			0.22,
+			{
+				right = angles(77, 8, 27),
+				rightElbow = angles(38, 0, 0),
+				left = angles(30, 7, -35),
+				grip = angles(-53, 0, -16),
+			},
+		},
+		{
+			0.32,
+			{
+				right = angles(111, -14, 16),
+				rightElbow = angles(11, 0, 0),
+				left = angles(47, -14, -48),
+				core = angles(8, 9, 0),
+				grip = angles(-79, 0, -14),
+			},
+		},
+		{ 0.50, { right = angles(84, -1, 17), left = angles(31, 0, -39), grip = angles(-57, 0, -14) } },
+		{ 0.76, {} },
+	},
+	Grace = {
+		{ 0, {} },
+		{
+			0.18,
+			{
+				right = angles(73, 14, 31),
+				rightElbow = angles(47, 0, 0),
+				left = angles(77, 13, -23),
+				leftElbow = angles(36, 0, 0),
+				core = angles(5, 0, 0),
+				grip = angles(-38, 0, -7),
+			},
+		},
+		{
+			0.38,
+			{
+				right = angles(136, 5, 33),
+				left = angles(122, 0, -45),
+				leftElbow = angles(8, 0, 0),
+				core = angles(-9, 0, 0),
+				grip = angles(-62, 0, -16),
+			},
+		},
+		{ 0.57, { right = angles(97, 5, 24), left = angles(68, 0, -29), grip = angles(-39, 0, -16) } },
+		{ 0.87, {} },
+	},
 	Guard = {
 		{ 0, {} },
 		{

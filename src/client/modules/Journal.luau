@@ -104,6 +104,7 @@ function Journal.new(gui, request, Profile)
 							else "Longbow combat",
 					},
 					{ "Mage", "Ranged spells that use mana" },
+					{ "Cleric", "Ranged radiance and group healing" },
 				}
 			do
 				local starters = Catalog.StarterGear[snapshot.Race]
@@ -113,6 +114,7 @@ function Journal.new(gui, request, Profile)
 					panel.Visible = false
 				end)
 			end
+			label("Cleric casts radiance and heals nearby allies with Beacon of Grace.")
 			label("A starter suited to your ancestry grants +3 power in its role.")
 			label("Train as a Blacksmith alongside your combat role by crafting at a forge.")
 		elseif tab == "Appearance" then
@@ -288,8 +290,9 @@ function Journal.new(gui, request, Profile)
 					table.insert(cost, n .. " " .. Profile.Items[item].Name)
 				end
 				table.sort(cost)
-				label(table.concat(cost, " + "))
-				choose("Craft " .. Profile.Items[recipe.Item].Name, function()
+				local item = Profile.Items[recipe.Item]
+				label(table.concat(cost, " + ") .. (if item.Role then " | " .. item.Role else ""))
+				choose("Craft " .. item.Name, function()
 					request("Craft", id)
 				end)
 			end
@@ -342,15 +345,27 @@ function Journal.new(gui, request, Profile)
 				end
 			end
 			local a = snapshot.Stats
+			if a.GracePower then
+				local spell = Catalog.Grace
+				label(
+					string.format(
+						"Beacon of Grace | Rank %d/4\nR / Grace heals you and up to %d nearby allies for %d health. %d mana, %ds cooldown.",
+						a.RoleRank,
+						spell.Allies,
+						a.GracePower,
+						spell.Mana,
+						spell.Cooldown
+					)
+				)
+			end
 			if a.WeaponName then
 				label(
 					a.WeaponName
 						.. (
 							if a.WeaponSynergy > 0
-								then " | Ancestral synergy +" .. a.WeaponSynergy .. (if snapshot.Role
-										== "Mage"
-									then " magic"
-									else " physical")
+								then " | Ancestral synergy +"
+									.. a.WeaponSynergy
+									.. (if Catalog.Roles[snapshot.Role].Magic then " magic" else " physical")
 								else ""
 						)
 				)

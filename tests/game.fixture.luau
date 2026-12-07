@@ -155,6 +155,9 @@ end)()
 local Mount = (function()
 	--[[MOUNT]]
 end)()
+local Cleric = (function()
+	--[[CLERIC]]
+end)()
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -785,4 +788,115 @@ check(
 	(s.data.Inventory.RiverPerch or 0) == beforePerch + 1,
 	"normal odds do not award a perch at the storm-only roll"
 )
+s.data.Role, s.data.Race = "Mage", "Elf"
+s.vitals = nil
+human.Health = 54
+request("Grace")
+check(human.Health == 54 and not s.graceReady, "another role cannot cast Grace")
+s.data.Role = ""
+root.Position = world.mentors.Dwarf.Position + Vector3.new(19, 0, 0)
+request("Role", "Cleric")
+check(s.data.Role == "", "Cleric cannot be selected away from the mentor")
+root.Position = world.mentors.Elf.Position
+request("Role", "Cleric")
+check(
+	s.data.Role == "Cleric" and Journey.stats(s.data).WeaponName == "Dewlight Crozier",
+	"mentor unlocks a racial Cleric starter"
+)
+request("Role", "Warrior")
+check(s.data.Role == "Cleric", "a selected Cleric role cannot be overwritten")
+g.data.sessions[p2] = nil
+s.data.RoleXP = 120
+local stats = Journey.stats(s.data)
+check(
+	stats.GracePower == 35 and stats.RoleRank == 1 and stats.WeaponSynergy == 3,
+	"Wisdom and role rank increase Cleric healing"
+)
+assert(Profile.add(s.data, "DawnboundCrozier", 1))
+request("Equip", "DawnboundCrozier")
+local upgraded = Journey.stats(s.data)
+check(
+	upgraded.WeaponName == "Dawnbound Crozier"
+		and upgraded.Magic == stats.Magic + 5
+		and upgraded.WeaponSynergy == 3
+		and upgraded.Physical == stats.Physical,
+	"forged crozier adds magic and keeps ancestral affinity"
+)
+m.rift, m.boss = false, false
+monsters.nearest = function(_, _, _, valid)
+	return if valid(m) then m else nil
+end
+local previousDamage = damages
+Journey.vitals(s, now).Mana = 120
+request("Attack")
+check(
+	damages - previousDamage == math.floor(upgraded.Magic * 0.95 + 0.5) and s.vitals.Mana == 112,
+	"radiance uses magic and spends its own mana cost"
+)
+local function target(id, health, offset)
+	local theirRoot = { Position = root.Position + Vector3.new(offset, 0, 0) }
+	local theirHumanoid = { Health = health, MaxHealth = 100 }
+	local ally = {
+		UserId = id,
+		Parent = true,
+		Character = {
+			FindFirstChild = function()
+				return theirRoot
+			end,
+			FindFirstChildOfClass = function()
+				return theirHumanoid
+			end,
+		},
+	}
+	local profile = Profile.new()
+	assert(Profile.choose(profile, "Dwarf"))
+	profile.Arrived, profile.Role = true, "Warrior"
+	g.data.sessions[ally] = { data = profile }
+	return ally, theirHumanoid
+end
+local _, injured = target(101, 14, 4)
+local _, wounded = target(102, 44, 6)
+local _, mild = target(103, 75, 8)
+local blockedAlly, hidden = target(104, 10, 8)
+local riftAlly, riftHealth = target(105, 10, 7)
+local _, distant = target(106, 10, 25)
+local _, fallen = target(107, 0, 9)
+local newcomer, newHealth = target(108, 10, 7)
+g.data.sessions[newcomer].data.Arrived = false
+g.participants[riftAlly] = true
+World.visible = function(_, receiver)
+	return receiver ~= blockedAlly.Character
+end
+
+s.vitals.Mana, s.vitals.BacklashUntil = 20, now + 40
+request("Grace")
+check(
+	not s.graceReady and human.Health == 54 and injured.Health == 14,
+	"low mana refuses Grace without spending a cast"
+)
+s.vitals.Mana = 60
+g:handle(player, "Grace", blockedAlly.UserId)
+check(not s.graceReady and s.vitals.Mana == 60, "fabricated target is rejected before casting")
+human.Health = 80
+request("Grace")
+check(
+	human.Health == 100 and injured.Health == 49 and wounded.Health == 79 and s.vitals.Mana == 36,
+	"Grace heals the caster and two most injured allies, capped at maximum health"
+)
+check(
+	hidden.Health == 10
+		and riftHealth.Health == 10
+		and distant.Health == 10
+		and fallen.Health == 0
+		and newHealth.Health == 10
+		and mild.Health == 75,
+	"Grace excludes blocked, out-of-range, dead, unawakened and other-arena targets"
+)
+request("Grace")
+check(s.vitals.Mana == 36 and injured.Health == 49, "Grace cooldown stops repeated healing and mana spending")
+now += Catalog.Grace.Cooldown
+injured.Health, wounded.Health, mild.Health = 100, 100, 100
+local ready = s.graceReady
+request("Grace")
+check(s.graceReady == ready and s.vitals.Mana == 36, "an empty heal keeps both mana and cooldown")
 print(string.format("%d GameService checks passed (mock engine)", n))

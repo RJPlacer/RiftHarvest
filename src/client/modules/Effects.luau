@@ -94,9 +94,15 @@ function Effects.play(kind, cf, character, destination)
 			end
 			tween(p, 0.22, { Transparency = 1, Size = Vector3.new(0.03, 0.03, 0.4) })
 		end
-	elseif kind == "Arrow" or kind == "Spell" then
+	elseif kind == "Arrow" or kind == "Spell" or kind == "Radiance" then
 		local grip = character
-			and character:FindFirstChild(if kind == "Arrow" then "RiftBowGrip" else "Focus stone", true)
+			and character:FindFirstChild(
+				if kind == "Arrow"
+					then "RiftBowGrip"
+					elseif kind == "Radiance" then "Grace lantern"
+					else "Focus stone",
+				true
+			)
 		local at = if grip and grip:IsA("BasePart")
 			then grip.Position
 			else cf.Position + Vector3.new(0, 0.8, 0)
@@ -146,10 +152,17 @@ function Effects.play(kind, cf, character, destination)
 				end
 			end
 		else
-			local projectile =
-				piece(kind, Vector3.new(0.22, 0.22, 1.4), launch, Color3.fromRGB(177, 131, 255), 0.25)
+			local light = if kind == "Radiance"
+				then Color3.fromRGB(255, 220, 124)
+				else Color3.fromRGB(177, 131, 255)
+			local projectile = piece(kind, Vector3.new(0.22, 0.22, 1.4), launch, light, 0.25)
 			tween(projectile, 0.19, { Position = to, Transparency = 1 })
 		end
+	elseif kind == "GraceCast" then
+		CombatPose.play(character, "Grace")
+		ring(cf * CFrame.new(0, -2.5, 0), gold, 3.2, 0.68)
+	elseif kind == "GraceHeal" then
+		motes(cf, Color3.fromRGB(255, 230, 152), 9, 3.4)
 	elseif kind == "Heal" then
 		ring(cf * CFrame.new(0, -2.5, 0), green, 2.4, 0.75)
 		motes(cf, green, 18, 4)

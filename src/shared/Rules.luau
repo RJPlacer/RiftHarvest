@@ -51,6 +51,7 @@ function Rules.validAction(action: any, arg: any): boolean
 			action == "Sync"
 			or action == "Attack"
 			or action == "Ability"
+			or action == "Grace"
 			or action == "EnterRift"
 			or action == "Return"
 			or action == "Homeland"

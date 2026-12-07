@@ -11,6 +11,8 @@ local styles = {
 		blade = Vector3.new(0.27, 2.65, 0.12),
 		bow = 1.16,
 		stem = 3.15,
+		lanternSides = 7,
+		lanternWidth = 0.44,
 		focus = Color3.fromRGB(119, 237, 180),
 	},
 	Dwarf = {
@@ -20,6 +22,8 @@ local styles = {
 		blade = Vector3.new(0.59, 1.91, 0.19),
 		bow = 0.84,
 		stem = 2.49,
+		lanternSides = 4,
+		lanternWidth = 0.37,
 		focus = Color3.fromRGB(240, 166, 82),
 	},
 	Barbarian = {
@@ -29,6 +33,8 @@ local styles = {
 		blade = Vector3.new(0.47, 2.79, 0.17),
 		bow = 1.22,
 		stem = 3.57,
+		lanternSides = 6,
+		lanternWidth = 0.55,
 		focus = Color3.fromRGB(168, 162, 237),
 	},
 	Vampire = {
@@ -38,6 +44,8 @@ local styles = {
 		blade = Vector3.new(0.32, 2.41, 0.14),
 		bow = 1.11,
 		stem = 3.32,
+		lanternSides = 3,
+		lanternWidth = 0.56,
 		focus = Color3.fromRGB(225, 82, 127),
 	},
 	Ghoul = {
@@ -47,6 +55,8 @@ local styles = {
 		blade = Vector3.new(0.51, 2.03, 0.17),
 		bow = 0.93,
 		stem = 2.86,
+		lanternSides = 5,
+		lanternWidth = 0.48,
 		focus = Color3.fromRGB(97, 222, 171),
 	},
 }
@@ -63,6 +73,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 	local kind = if role == "Archer"
 		then "Bow"
 		elseif role == "Mage" then "Staff"
+		elseif role == "Cleric" then "Crozier"
 		elseif role == "Warrior" then "Sword"
 		else ""
 	if kind == "" then
@@ -75,11 +86,16 @@ function Weapons.mount(character, folder, race, role, equipped)
 	if not hand or not hand:IsA("BasePart") or not torso or not torso:IsA("BasePart") then
 		return
 	end
+	if equipped and equipped.Role and equipped.Role ~= role then
+		equipped = nil
+	end
 	local style = styles[(equipped and equipped.Ancestry) or race]
 	local oak, bronze, silver = style.timber, style.trim, style.edge
 	folder:SetAttribute(
 		"WeaponName",
-		if equipped and equipped.Ancestry then equipped.Name else Catalog.StarterGear[race][role]
+		if equipped and (equipped.Ancestry or kind == "Crozier" and equipped.Role == "Cleric")
+			then equipped.Name
+			else Catalog.StarterGear[race][role]
 	)
 	local function part(name, size, at, color, material, shape)
 		local p = Instance.new("Part")
@@ -103,7 +119,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 	if kind == "Sword" then
 		-- The blade extends above and forward of the hand.
 		offset *= CFrame.Angles(-0.48, 0, -0.26)
-	elseif kind == "Staff" then
+	elseif kind == "Staff" or kind == "Crozier" then
 		offset *= CFrame.Angles(-0.22, 0, -0.18)
 	end
 	local stowOffset = if kind == "Sword"
@@ -180,6 +196,35 @@ function Weapons.mount(character, folder, race, role, equipped)
 				Enum.Material.Fabric
 			)
 		end
+	elseif kind == "Crozier" then
+		local crown = 0.30 + style.stem / 2
+		local head = crown + 0.51
+		local upgraded = equipped and equipped.Role == "Cleric"
+		local rim = if upgraded then Color3.fromRGB(245, 212, 137) else bronze
+		fitted("Crozier shaft", Vector3.new(0.2, style.stem, 0.2), CFrame.new(0, 0.30, 0), oak, wood)
+		fitted("Crozier ferrule", Vector3.new(0.34, 0.21, 0.32), CFrame.new(0, crown, 0), rim, metal)
+		fitted(
+			"Crozier ferrule",
+			Vector3.new(0.3, 0.2, 0.29),
+			CFrame.new(0, 0.3 - style.stem / 2, 0),
+			bronze,
+			metal
+		)
+		local function framePoint(index)
+			local angle = index / style.lanternSides * math.pi * 2
+			return Vector3.new(math.sin(angle) * style.lanternWidth, head + math.cos(angle) * 0.54, 0)
+		end
+		for index = 1, style.lanternSides do
+			strip("Crozier lantern frame", framePoint(index - 1), framePoint(index), 0.11, rim, metal)
+		end
+		fitted(
+			"Grace lantern",
+			Vector3.new(0.27, 0.38, 0.23),
+			CFrame.new(0, head, 0) * CFrame.Angles(0, 0, if race == "Dwarf" then math.pi / 4 else 0),
+			style.focus,
+			Enum.Material.Neon,
+			if race == "Dwarf" or race == "Vampire" then Enum.PartType.Block else Enum.PartType.Ball
+		)
 	else
 		local crown = 0.55 + style.stem / 2
 		fitted("Staff", Vector3.new(0.21, style.stem, 0.21), CFrame.new(0, 0.55, 0), oak, wood)

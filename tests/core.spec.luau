@@ -283,4 +283,28 @@ check(
 		and modern.Inventory.AbyssalBlood == 1,
 	"Crimson and Void fuse only at a veil still"
 )
+local cleric = Profile.new()
+assert(Profile.choose(cleric, "Elf"))
+cleric.Arrived, cleric.Role = true, "Cleric"
+assert(Profile.add(cleric, "Iron", 4) and Profile.add(cleric, "Essence", 2))
+check(
+	Profile.craft(cleric, "DawnboundCrozier")
+		and not Profile.craft(cleric, "DawnboundCrozier")
+		and cleric.Inventory.Iron == 2
+		and cleric.Inventory.Essence == 1,
+	"crafting a unique crozier consumes one exact set of forge materials"
+)
+cleric.Role = "Mage"
+check(not Profile.equip(cleric, "DawnboundCrozier"), "other roles cannot equip a Cleric focus")
+cleric.Role, cleric.RoleXP = "Cleric", 120
+assert(Profile.equip(cleric, "DawnboundCrozier"))
+local unlocked = assert(Profile.decode(cleric))
+check(
+	unlocked.Role == "Cleric" and unlocked.RoleXP == 120 and unlocked.Equipment.Weapon == "DawnboundCrozier",
+	"Cleric, mastery and equipped crozier survive profile reload"
+)
+check(
+	Rules.validAction("Grace", nil) and not Rules.validAction("Grace", 1234),
+	"heal requests cannot name a target"
+)
 print(string.format("%d core checks passed", count))

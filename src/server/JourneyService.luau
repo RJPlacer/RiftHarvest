@@ -28,11 +28,15 @@ function Journey.stats(p)
 	end
 	local armor = Profile.Items[p.Equipment.Armor or ""]
 	local mastery = math.min(4, math.floor(p.RoleXP / 120))
+	local role = Catalog.Roles[p.Role]
+	local usesMagic = role and role.Magic
+	local weaponRole = weapon and weapon.Role and Catalog.Roles[weapon.Role]
+	local magicWeapon = weaponRole and weaponRole.Magic
 	local starter = Catalog.StarterGear[p.Race][p.Role]
 	local synergy = if starter and (not weapon or not weapon.Ancestry or weapon.Ancestry == p.Race)
 		then Catalog.AncestralGearBonus
 		else 0
-	local focusPower = if weapon and weapon.Role == "Mage" then weapon.Power or 0 else 0
+	local focusPower = if weapon and magicWeapon then weapon.Power or 0 else 0
 	return {
 		Strength = race.Strength,
 		Vitality = race.Vitality,
@@ -47,13 +51,15 @@ function Journey.stats(p)
 		Health = race.Health,
 		Mana = race.Mana,
 		Physical = race.Power
-			+ (if weapon and weapon.Role ~= "Mage" then weapon.Power or 0 else 0)
+			+ (if weapon and not magicWeapon then weapon.Power or 0 else 0)
 			+ mastery
-			+ (if p.Role ~= "Mage" then synergy else 0),
-		Magic = race.Intellect + race.Wisdom + mastery + focusPower + (if p.Role == "Mage"
-			then synergy
-			else 0),
-		WeaponName = if weapon and weapon.Ancestry then weapon.Name else starter,
+			+ (if usesMagic then 0 else synergy),
+		Magic = race.Intellect + race.Wisdom + mastery + focusPower + (if usesMagic then synergy else 0),
+		RoleRank = mastery,
+		GracePower = if p.Role == "Cleric"
+			then Catalog.Grace.BaseHealing + race.Wisdom + mastery * Catalog.Grace.HealingPerRank
+			else nil,
+		WeaponName = if weapon and (weapon.Ancestry or weapon.Role == "Cleric") then weapon.Name else starter,
 		WeaponSynergy = synergy,
 		Defense = math.floor(race.Vitality / 5) + (if armor then armor.Defense or 0 else 0),
 		Resistance = math.floor(race.Wisdom / 3),
@@ -121,7 +127,11 @@ function Journey.action(g, player, s, h, action, arg, now)
 		p.Role = arg
 		p.Quest = math.max(p.Quest, 3)
 		g:applyAppearance(player, h)
-		say(arg .. " selected. Follow the trail to the corrupted stones.")
+		say(
+			if arg == "Cleric"
+				then "Cleric selected. Use Strike for radiance and R or Grace to heal."
+				else arg .. " selected. Follow the trail to the corrupted stones."
+		)
 	elseif action == "Equip" then
 		local item = Profile.Items[arg]
 		if Profile.equip(p, arg) then

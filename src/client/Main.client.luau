@@ -174,6 +174,7 @@ close.Activated:Connect(function()
 end)
 local awakened = false
 local mounted = false
+local graceBound = false
 local function dismount(_, state)
 	if state == Enum.UserInputState.Begin then
 		net.Request:FireServer("Stable", "Dismount")
@@ -200,7 +201,11 @@ local function action(name, state)
 		net.Request:FireServer("Dodge", direction)
 	else
 		net.Request:FireServer(
-			if name == "Strike" then "Attack" elseif name == "Guard" then "Block" else "Ability"
+			if name == "Strike"
+				then "Attack"
+				elseif name == "Guard" then "Block"
+				elseif name == "Grace" then "Grace"
+				else "Ability"
 		)
 	end
 	return Enum.ContextActionResult.Sink
@@ -267,6 +272,17 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 			ContextActionService:SetPosition("Dismount", UDim2.new(1, -105, 1, -345))
 		else
 			ContextActionService:UnbindAction("Dismount")
+		end
+	end
+	local canCastGrace = s.Role == "Cleric" and not s.Mounted
+	if canCastGrace ~= graceBound then
+		graceBound = canCastGrace
+		if graceBound then
+			ContextActionService:BindAction("Grace", action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonR1)
+			ContextActionService:SetTitle("Grace", "Grace")
+			ContextActionService:SetPosition("Grace", UDim2.new(1, -200, 1, -345))
+		else
+			ContextActionService:UnbindAction("Grace")
 		end
 	end
 	journal.update(s)

@@ -36,11 +36,20 @@ The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the 
 | Windstep game trail | Hunt deer near the Old Watch. Deer flee approaching players. Dress the remains for venison, hide, and 10 Hunter XP. The final attacker and hunters who dealt at least one fifth of the animal's health each qualify for one share. |
 | Grimhorn trail stable | Forge a saddle from one deer hide and two riverwood. Fit it at the stable to register a trail ram. Ride with normal movement, stop to catch your breath, or return to the stable and feed one oat to restore stamina. Press X, gamepad Y, or tap Dismount. |
 
+## Cleric and the Dawnbound Crozier
+
+Cleric is a free combat role available at every ancestral homeland mentor. A new Cleric gets a back-stowed crozier with a lantern shaped by their homeland. **Strike** casts Radiance at visible monsters within 26 studs for 8 mana on a hit. **R**, gamepad **RB**, or **Grace** on touch casts Beacon of Grace.
+
+- Grace heals the caster and up to two wounded players within 18 studs. It prioritizes the allies with the lowest health percentage and requires a clear line of sight and the same rift status. A successful cast costs 24 mana and has a 12-second cooldown. With no eligible wounds, the spell spends no mana.
+- Grace restores up to 20 health plus Wisdom and 3 more health per role rank. Every 120 role XP grants one rank up to rank 4. Defeating monsters and clearing rifts grants role XP. The Journal shows the current healing amount.
+- At any forge, spend two iron and one Refined Essence on the Dawnbound Crozier. Equip it from the Journal for +5 magic power while keeping your ancestry's shape and +3 affinity bonus. Only Clerics can equip it.
+- Your ancestry ability stays on **Q** or **Ancestry**. Existing characters keep their chosen role, so use a fresh local Play session to try Cleric.
+
 ## Starter loadout and affinity
 
-Players arrive unarmed and get a bound starter when they choose a combat role. The 15 starters cover Elf, Dwarf, Barbarian, Vampire, and Ghoul across Warrior, Archer, and Mage. Swords rest at the waist. Bows and staves ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity.
+Players arrive unarmed and get a bound starter when they choose a combat role. The 20 starters cover Elf, Dwarf, Barbarian, Vampire, and Ghoul across Warrior, Archer, Mage, and Cleric. Swords rest at the waist. Bows, staves, and croziers ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity. Beacon of Grace draws the crozier for its casting pose.
 
-Matching a weapon to its ancestry gives +3 physical power for Warriors and Archers or +3 magic power for Mages. Forge upgrades include the Silverleaf Recurve, Irondeep Runeblade, and Grimhorn Stormstaff. A compatible role can equip a crafted weapon from another ancestry and receive its base power. The Journal shows the currently active affinity bonus. There is no ammunition consumption in this build.
+Matching a weapon to its ancestry gives +3 physical power for Warriors and Archers or +3 magic power for Mages and Clerics. Forge upgrades include the Silverleaf Recurve, Irondeep Runeblade, and Grimhorn Stormstaff. A compatible role can equip a crafted weapon from another ancestry and receive its base power. The Journal shows the currently active affinity bonus. There is no ammunition consumption in this build.
 
 One native crag goat wanders a small sheltered area and flees nearby players. Its server update runs four times per second and moves the goat only when a player is within 90 studs. The runtime uses native parts and authored colors for the longhouse, rock escarpments, river, plots, and workshop. The two Blender props in `assets/grimhorn/` have ground-center pivots and separate FBX exports for a later import check.
 
@@ -56,7 +65,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 178 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 195 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
@@ -65,5 +74,7 @@ The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` verifie
 The `scripts/studio_hunt_ride_smoke.luau` probe passed. It stages a visiting Elf Archer at each stop, then uses the live client and gameplay remotes to hunt, harvest, gather riverwood, craft at the Grimhorn forge, register the ram, ride, and dismount. The probe verified movement, stamina drain and restoration of normal avatar controls.
 
 The isolated weather probe (`scripts/studio_weather_smoke.luau`) advances the rain clock and tests crop watering and shelter against the real longhouse and camp geometry. The two-client weather probe (`scripts/studio_weather_clients_smoke.luau`) stages a Grimhorn storm, checks the local rain and fog, and confirms that the other client in Ashen Hollow stays dry. Phone controls and particle performance need a device playthrough.
+
+The isolated Cleric probe (`scripts/studio_cleric_smoke.luau`) verifies the ten ancestry and avatar-rig combinations, the forge upgrade, and healing with real obstructions. The two-client probe (`scripts/studio_cleric_clients_smoke.luau`) uses a Cleric and Warrior to verify Radiance's pose, weapon restowing, and ally healing through normal remotes.
 
 Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, seasons, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).
