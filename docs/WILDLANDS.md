@@ -50,6 +50,12 @@ Open **Journal → Professions** to see Cook, Farmer, Fishing, Hunter, Blacksmit
 
 The hearth and camp menus show the ingredients, meal effects, and required rank. Ingredients and XP are personal. You can eat a finished meal from the pack. The HUD shows remaining meal warmth.
 
+## Expanded herbalism — alchemy remedies
+
+At either regional veil still, brew Wayleaf Remedy (2 Wayleaf + 1 Silver Bogreed; restores 35 health) or Nightleaf Elixir (2 Nightleaf + 1 Refined Essence; Herbalist rank 1; restores up to 45 mana). Each successful brew grants 10 Herbalism XP through the existing region service. Neither restores hunger or clears magical backlash. The elixir does not remove the natural regeneration penalty from Abyssal Blood. Use the items from the Journal pack. These values are initial balance proposals.
+
+Verify the rank gate, material consumption, station distance, full-health/full-mana caps, cooldown and actual item use in Studio. Five additional core assertions cover recipe validation and profile round-trip; they must be run locally before reporting a pass.
+
 ## Elemental armor and smithing ranks
 
 Craft equipment and refine materials at a forge to gain Blacksmith XP. Rank 1 starts at 30 XP and rank 2 at 70 XP. To unlock Gloam Inlay, earn 20 Herbalist XP by preparing remedies or fusions at a veil still.

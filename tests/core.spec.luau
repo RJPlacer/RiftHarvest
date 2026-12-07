@@ -493,4 +493,41 @@ check(
 		and warded.Wildlands.HerbalXP == 20,
 	"the new gear and existing profession XP survive a profile round trip"
 )
+local apothecary = Profile.new()
+assert(Profile.add(apothecary, "Herbs", 2) and Profile.add(apothecary, "Bogreed", 1))
+check(
+	not Profile.craft(apothecary, "WayleafRemedy", "Hearth")
+		and apothecary.Inventory.Herbs == 2
+		and apothecary.Inventory.Bogreed == 1,
+	"remedy requires the correct station without consuming inputs"
+)
+check(
+	Profile.craft(apothecary, "WayleafRemedy", "VeilStill")
+		and apothecary.Inventory.WayleafRemedy == 1
+		and not apothecary.Inventory.Herbs
+		and not apothecary.Inventory.Bogreed,
+	"remedy consumes ingredients and produces one item"
+)
+assert(Profile.add(apothecary, "Nightleaf", 2) and Profile.add(apothecary, "Essence", 1))
+apothecary.Wildlands.HerbalXP = 19
+local elixirMade, elixirReason = Profile.craft(apothecary, "NightleafElixir", "VeilStill")
+check(
+	not elixirMade
+		and elixirReason == "Requires Herbalist rank 1."
+		and apothecary.Inventory.Nightleaf == 2
+		and apothecary.Inventory.Essence == 1,
+	"elixir mastery gate preserves both ingredients"
+)
+apothecary.Wildlands.HerbalXP = 20
+check(
+	Profile.craft(apothecary, "NightleafElixir", "VeilStill")
+		and not Profile.craft(apothecary, "NightleafElixir", "VeilStill")
+		and apothecary.Inventory.NightleafElixir == 1,
+	"elixir is crafted once and cannot be duplicated without materials"
+)
+local brewed = assert(Profile.decode(apothecary))
+check(
+	brewed.Inventory.WayleafRemedy == 1 and brewed.Inventory.NightleafElixir == 1,
+	"new alchemy items survive the existing profile schema round trip"
+)
 print(string.format("%d core checks passed", count))

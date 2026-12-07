@@ -11,7 +11,13 @@ local requests = {
 	NoctharLore = { key = "Nocthar", kind = "Lore" },
 	MarshLore = { key = "Marsh", kind = "Lore" },
 }
-local recipes = { BrewVeil = "VeilTonic", FuseAbyss = "AbyssalBlood", GloamInlay = "GloamInlay" }
+local recipes = {
+	BrewVeil = "VeilTonic",
+	FuseAbyss = "AbyssalBlood",
+	GloamInlay = "GloamInlay",
+	BrewWayleaf = "WayleafRemedy",
+	BrewNightleaf = "NightleafElixir",
+}
 
 function Region.keyAt(g, position)
 	for id, realm in g.world.darkHomelands or {} do

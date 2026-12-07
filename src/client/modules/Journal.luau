@@ -249,6 +249,14 @@ function Journal.new(gui, request, Profile)
 			choose("Fuse Abyssal Blood", function()
 				request("Region", "FuseAbyss")
 			end)
+			label("Wayleaf Remedy | 2 Wayleaf + 1 Silver Bogreed | Restores 35 health.")
+			choose("Brew Wayleaf Remedy", function()
+				request("Region", "BrewWayleaf")
+			end)
+			label("Nightleaf Elixir | 2 Nightleaf + 1 Refined Essence | Herbalist rank 1 | Restores 45 mana.")
+			choose("Brew Nightleaf Elixir", function()
+				request("Region", "BrewNightleaf")
+			end)
 			inlayRecipe("GloamInlay", "Region")
 		elseif tab == "Stable" then
 			label("Grimhorn trail stable")
@@ -389,7 +397,10 @@ function Journal.new(gui, request, Profile)
 				blacksmithProgress()
 					.. "\nCraft at a forge. Rank 1 unlocks Briar armor. Rank 2 unlocks Gloam armor."
 			)
-			label(herbalistProgress() .. "\nPrepare remedies at a veil still. Rank 1 unlocks Gloam Inlay.")
+			label(
+				herbalistProgress()
+					.. "\nPrepare remedies at a veil still. Rank 1 unlocks Nightleaf Elixir and Gloam Inlay."
+			)
 		else
 			label("Travel journal")
 			choose("Professions", function()

@@ -26,7 +26,7 @@ type Item = {
 	Bound: boolean?,
 	Ancestry: string?,
 	Role: string?,
-	Meal: { Hunger: number, Health: number, Warmth: number? }?,
+	Meal: { Hunger: number, Health: number, Warmth: number?, Mana: number? }?,
 }
 type Recipe = {
 	Item: string,
@@ -385,6 +385,20 @@ local items: { [string]: Item } = {
 		Quality = "Common",
 		Description = "A marsh reed used to make Veil Tonic.",
 	},
+	WayleafRemedy = {
+		Name = "Wayleaf Remedy",
+		Kind = "Food",
+		Quality = "Uncommon",
+		Description = "Restores 35 health without restoring hunger.",
+		Meal = { Hunger = 0, Health = 35 },
+	},
+	NightleafElixir = {
+		Name = "Nightleaf Elixir",
+		Kind = "Food",
+		Quality = "Uncommon",
+		Description = "Restores 45 mana without clearing existing magical backlash.",
+		Meal = { Hunger = 0, Health = 0, Mana = 45 },
+	},
 	VeilTonic = {
 		Name = "Veil Tonic",
 		Kind = "Food",
@@ -463,6 +477,13 @@ local recipes: { [string]: Recipe } = {
 		CookRank = 2,
 	},
 	TrailSaddle = { Item = "TrailSaddle", Cost = { DeerHide = 1, Riverwood = 2 } },
+	WayleafRemedy = { Item = "WayleafRemedy", Cost = { Herbs = 2, Bogreed = 1 }, Station = "VeilStill" },
+	NightleafElixir = {
+		Item = "NightleafElixir",
+		Cost = { Nightleaf = 2, Essence = 1 },
+		Station = "VeilStill",
+		HerbalistRank = 1,
+	},
 	VeilTonic = { Item = "VeilTonic", Cost = { Nightleaf = 1, Bogreed = 1 }, Station = "VeilStill" },
 	AbyssalBlood = {
 		Item = "AbyssalBlood",

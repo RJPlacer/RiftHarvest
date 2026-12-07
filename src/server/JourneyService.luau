@@ -187,6 +187,9 @@ function Journey.action(g, player, s, h, action, arg, now)
 		end
 		if meal then
 			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + meal.Hunger)
+			if meal.Mana then
+				v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + meal.Mana)
+			end
 			if meal.Warmth then
 				s.mealWarmUntil = now + meal.Warmth
 			end
