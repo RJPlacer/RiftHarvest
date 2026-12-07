@@ -576,4 +576,66 @@ local nonMage = Profile.new()
 nonMage.Role = "Warrior"
 assert(Profile.add(nonMage, "MagnetizedStormstaff", 1))
 check(not Profile.equip(nonMage, "MagnetizedStormstaff"), "Stormstaff remains Mage-only")
+local InventoryView = require("../src/shared/InventoryView")
+local bag = Profile.new()
+assert(Profile.add(bag, "Iron", 3))
+assert(Profile.add(bag, "Ration", 2))
+assert(Profile.add(bag, "Nature_Common", 1))
+assert(Profile.add(bag, "GrimhornFocus", 1))
+check(
+	InventoryView.category(Profile.Items.Iron) == "Materials"
+		and InventoryView.category(Profile.Items.Nature_Common) == "Energy"
+		and InventoryView.category(Profile.Items.Ration) == "Food",
+	"backpack category mapping"
+)
+local results = InventoryView.list(bag.Inventory, Profile.Items, "Materials", "iron", "Name")
+check(#results == 1 and results[1] == "Iron", "backpack combines category and plain text search")
+results = InventoryView.list(bag.Inventory, Profile.Items, "All", "%", "Name")
+check(#results == 0, "search treats pattern characters literally")
+results = InventoryView.list(bag.Inventory, Profile.Items, "All", "", "Quantity")
+check(results[1] == "Iron" and results[2] == "Ration", "backpack sorts by descending quantity")
+results = InventoryView.list(bag.Inventory, Profile.Items, "All", "", "Rarity")
+check(results[1] == "GrimhornFocus", "backpack sorts higher rarity first")
+local quickSlots: { [number]: string } = {}
+check(
+	InventoryView.assign(quickSlots, 1, "Ration", bag.Inventory, Profile.Items, "Mage")
+		and quickSlots[1] == "Ration",
+	"hotbar assigns an owned consumable"
+)
+check(
+	InventoryView.assign(quickSlots, 2, "Ration", bag.Inventory, Profile.Items, "Mage")
+		and quickSlots[1] == nil
+		and quickSlots[2] == "Ration",
+	"hotbar moves an item without duplicate slots"
+)
+check(
+	not InventoryView.assign(quickSlots, 7, "Ration", bag.Inventory, Profile.Items, "Mage")
+		and not InventoryView.assign(quickSlots, 3, "Iron", bag.Inventory, Profile.Items, "Mage"),
+	"hotbar refuses invalid slots and materials"
+)
+check(
+	InventoryView.action("GrimhornFocus", bag.Inventory, Profile.Items, "Warrior") == nil
+		and InventoryView.action("GrimhornFocus", bag.Inventory, Profile.Items, "Mage") == "Equip",
+	"hotbar respects equipment role restrictions"
+)
+assert(Profile.remove(bag, "Ration", 2))
+check(
+	InventoryView.action("Ration", bag.Inventory, Profile.Items, "Mage") == nil,
+	"empty hotbar assignment cannot request item use"
+)
+check(
+	InventoryView.sameMap({ Iron = 3 }, { Iron = 3 })
+		and not InventoryView.sameMap({ Iron = 3 }, { Ration = 3 }),
+	"backpack detects same-count inventory changes"
+)
+local assignedFirst =
+	InventoryView.assign(quickSlots, 4, "GrimhornFocus", bag.Inventory, Profile.Items, "Mage")
+
+local assignedAgain =
+	InventoryView.assign(quickSlots, 4, "GrimhornFocus", bag.Inventory, Profile.Items, "Mage")
+
+check(
+	assignedFirst and assignedAgain and quickSlots[4] == nil,
+	"assigning the same hotbar slot again clears it"
+)
 print(string.format("%d core checks passed", count))

@@ -1,6 +1,6 @@
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local Journal = {}
-function Journal.new(gui, request, Profile)
+function Journal.new(gui, request, Profile, beforeOpen)
 	local ink = Color3.fromRGB(26, 30, 28)
 	local paper = Color3.fromRGB(232, 222, 191)
 	local accent = Color3.fromRGB(142, 124, 81)
@@ -32,7 +32,7 @@ function Journal.new(gui, request, Profile)
 	local border = Instance.new("UIStroke")
 	border.Color = accent
 	border.Parent = panel
-	local close = button(panel, "Close journal", function()
+	local close = button(panel, "Close", function()
 		panel.Visible = false
 	end)
 	close.Position = UDim2.fromOffset(4, 4)
@@ -74,7 +74,16 @@ function Journal.new(gui, request, Profile)
 	local function costText(recipe)
 		local cost = {}
 		for item, n in recipe.Cost do
-			table.insert(cost, n .. " " .. Profile.Items[item].Name)
+			local have = snapshot.Inventory[item] or 0
+			table.insert(
+				cost,
+				Profile.Items[item].Name
+					.. " "
+					.. have
+					.. "/"
+					.. n
+					.. (if have >= n then " (ready)" else " (missing)")
+			)
 		end
 		table.sort(cost)
 		return table.concat(cost, " + ")
@@ -133,7 +142,10 @@ function Journal.new(gui, request, Profile)
 
 	local draw
 	local function open(nextTab)
-		tab = nextTab
+		if beforeOpen then
+			beforeOpen()
+		end
+		tab = if nextTab == "Pack" then "Journal" else nextTab
 		panel.Visible = true
 		draw()
 		scroll.CanvasPosition = Vector2.zero
@@ -372,8 +384,8 @@ function Journal.new(gui, request, Profile)
 				)
 			end
 		elseif tab == "Professions" then
-			choose("Back to pack", function()
-				open("Pack")
+			choose("Back to journal", function()
+				open("Journal")
 			end)
 			label(cookProgress())
 			label(
@@ -402,7 +414,7 @@ function Journal.new(gui, request, Profile)
 				herbalistProgress()
 					.. "\nPrepare remedies at a veil still. Rank 1 unlocks Nightleaf Elixir and Gloam Inlay."
 			)
-		else
+		elseif tab ~= "Character" then
 			label("Travel journal")
 			choose("Professions", function()
 				open("Professions")
@@ -451,6 +463,24 @@ function Journal.new(gui, request, Profile)
 				end
 				if snapshot.GrowthKnown then
 					label("Discovered Growth Essence from Nature and Earth")
+				end
+			end
+			choose("Forge recipes", function()
+				open("Craft")
+			end)
+			label("Open Bag [B] for equipment, items and consumables.")
+		else
+			label(
+				"Character | "
+					.. (if snapshot.Race == "" then "Unawakened" else snapshot.Race)
+					.. " / "
+					.. (if snapshot.Role == "" then "Wayfarer" else snapshot.Role)
+			)
+			label("Role XP " .. snapshot.RoleXP)
+			for _, slot in { "Weapon", "Armor", "Tool" } do
+				local item = Profile.Items[snapshot.Equipment[slot] or ""]
+				if item then
+					label(slot .. ": " .. item.Name)
 				end
 			end
 			local a = snapshot.Stats
@@ -524,90 +554,35 @@ function Journal.new(gui, request, Profile)
 					)
 				)
 			end
-			choose("Forge recipes", function()
-				open("Craft")
-			end)
-			label("Pack  " .. snapshot.Count .. " / 60")
-			local ids = {}
-			for id, amount in snapshot.Inventory do
-				if amount > 0 then
-					table.insert(ids, id)
-				end
-			end
-			table.sort(ids)
-			for _, id in ids do
-				local item = Profile.Items[id]
-				local equipped = item.Slot and snapshot.Equipment[item.Slot] == id
-				label(
-					item.Name
-						.. " x"
-						.. snapshot.Inventory[id]
-						.. "  |  "
-						.. item.Quality
-						.. (if equipped then "  |  Equipped" else "")
-						.. "\n"
-						.. item.Description
-				)
-				if item.Element then
-					label("Element: " .. item.Element)
-				end
-				if item.Purity ~= nil and item.Energy ~= nil and item.Corruption ~= nil then
-					label(
-						string.format(
-							"Purity %d | Energy %d | Corruption %d",
-							item.Purity,
-							item.Energy,
-							item.Corruption
-						)
-					)
-				end
-				if item.Slot then
-					choose(if equipped then "Unequip " .. item.Name else "Equip " .. item.Name, function()
-						request("Equip", id)
-					end)
-				elseif item.Kind == "Food" then
-					choose("Use " .. item.Name, function()
-						request("Use", id)
-					end)
-				end
-				if item.Bound then
-					continue
-				end
-				choose("Drop one " .. item.Name, function()
-					-- A second explicit press prevents accidental loss on touch screens.
-					local existing = panel:FindFirstChild("DropConfirmation")
-					if existing then
-						existing:Destroy()
-					end
-					local dialog
-					dialog = button(panel, "Confirm drop " .. item.Name, function()
-						dialog:Destroy()
-						request("Drop", id)
-						open("Pack")
-					end)
-					dialog.Name = "DropConfirmation"
-					dialog.AnchorPoint = Vector2.new(0.5, 0)
-					dialog.Position = UDim2.fromScale(0.5, 0.07)
-					dialog.ZIndex = 12
-					task.delay(4, function()
-						if dialog.Parent then
-							dialog:Destroy()
-						end
-					end)
-				end)
-			end
+			label("Manage equipped gear in Bag [B].")
 		end
 	end
-	local toggle = button(gui, "Journal", function()
-		if panel.Visible then
+	local function toggleTab(nextTab)
+		if panel.Visible and tab == nextTab then
 			panel.Visible = false
 		else
-			open("Pack")
+			open(nextTab)
 		end
-	end)
-	toggle.Size = UDim2.fromOffset(80, 30)
-	toggle.Position = UDim2.new(1, -92, 0, 46)
+	end
+	local function nav(name, key, nextTab, y)
+		local b = button(gui, name .. " [" .. key .. "]", function()
+			toggleTab(nextTab)
+		end)
+		b.Size = UDim2.fromOffset(80, 30)
+		b.Position = UDim2.new(1, -92, 0, y)
+		b.TextSize = 14
+	end
+	nav("Journal", "J", "Journal", 46)
+	nav("Character", "C", "Character", 114)
+	nav("Mastery", "K", "Professions", 148)
 	return {
+		close = function()
+			panel.Visible = false
+		end,
+		toggle = toggleTab,
+		onVisibilityChanged = function(callback)
+			panel:GetPropertyChangedSignal("Visible"):Connect(callback)
+		end,
 		isOpen = function()
 			return panel.Visible
 		end,
@@ -635,7 +610,13 @@ function Journal.new(gui, request, Profile)
 					or (tab == "Fishing" and (previous.FishingState ~= s.FishingState or previous.StormFishing ~= s.StormFishing))
 					or (tab == "Camp" and previous.CampHere ~= s.CampHere)
 					or (tab == "Companion" and previous.GoatState ~= s.GoatState)
-					or (tab == "Pack" and s.Message == "Equipment updated.")
+					or previous.RoleXP ~= s.RoleXP
+					or previous.NoctharQuest ~= s.NoctharQuest
+					or previous.MarshQuest ~= s.MarshQuest
+					or previous.AbyssKnown ~= s.AbyssKnown
+					or previous.Equipment.Weapon ~= s.Equipment.Weapon
+					or previous.Equipment.Armor ~= s.Equipment.Armor
+					or previous.Equipment.Tool ~= s.Equipment.Tool
 				)
 			then
 				draw()

@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
 local net = game:GetService("ReplicatedStorage"):WaitForChild("RiftNet")
@@ -18,9 +19,15 @@ gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 local Profile = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Profile)
-local journal = require(modules:WaitForChild("Journal")).new(gui, function(action, arg)
+local backpack
+local function request(action, arg)
 	net.Request:FireServer(action, arg)
-end, Profile)
+end
+local journal = require(modules:WaitForChild("Journal")).new(gui, request, Profile, function()
+	if backpack then
+		backpack.close()
+	end
+end)
 
 local ink = Color3.fromRGB(25, 30, 29)
 local parchment = Color3.fromRGB(232, 222, 196)
@@ -173,6 +180,43 @@ close.Parent = scroll
 close.Activated:Connect(function()
 	selection.Visible = false
 end)
+backpack = require(modules:WaitForChild("Backpack")).new(gui, request, Profile, Catalog, function()
+	journal.close()
+end, function()
+	return selection.Visible or journal.isOpen()
+end)
+journal.onVisibilityChanged(backpack.refreshVisibility)
+selection:GetPropertyChangedSignal("Visible"):Connect(function()
+	if selection.Visible then
+		backpack.close()
+		journal.close()
+	end
+	backpack.refreshVisibility()
+end)
+local keys = {
+	[Enum.KeyCode.One] = 1,
+	[Enum.KeyCode.Two] = 2,
+	[Enum.KeyCode.Three] = 3,
+	[Enum.KeyCode.Four] = 4,
+	[Enum.KeyCode.Five] = 5,
+	[Enum.KeyCode.Six] = 6,
+}
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or UserInputService:GetFocusedTextBox() or selection.Visible then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.B then
+		backpack.toggle()
+	elseif input.KeyCode == Enum.KeyCode.J then
+		journal.toggle("Journal")
+	elseif input.KeyCode == Enum.KeyCode.C then
+		journal.toggle("Character")
+	elseif input.KeyCode == Enum.KeyCode.K then
+		journal.toggle("Professions")
+	elseif keys[input.KeyCode] then
+		backpack.quick(keys[input.KeyCode])
+	end
+end)
 local awakened = false
 local mounted = false
 local roleSkills = {
@@ -187,7 +231,13 @@ local function dismount(_, state)
 	return Enum.ContextActionResult.Sink
 end
 local function action(name, state)
-	if state ~= Enum.UserInputState.Begin or selection.Visible or journal.isOpen() or not awakened then
+	if
+		state ~= Enum.UserInputState.Begin
+		or selection.Visible
+		or journal.isOpen()
+		or backpack.isOpen()
+		or not awakened
+	then
 		return Enum.ContextActionResult.Pass
 	end
 	if name == "Dodge" then
@@ -297,6 +347,7 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		end
 	end
 	journal.update(s)
+	backpack.update(s)
 	survival.Text =
 		string.format("Mana %d/%d | Hunger %d%%", math.floor(s.Mana), s.Stats.Mana or 0, math.floor(s.Hunger))
 	identity.Text = if awakened
@@ -304,7 +355,7 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		else "An unawakened traveler"
 	local inv = s.Inventory
 	pack.Text = string.format(
-		"Pack %d/60 | Nature %d | Earth %d | Void %d",
+		"Bag [B] %d/60 | Nature %d | Earth %d | Void %d",
 		s.Count,
 		inv.Nature_Common or 0,
 		inv.Earth_Common or 0,
