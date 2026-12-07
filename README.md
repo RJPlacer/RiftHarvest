@@ -18,6 +18,8 @@ Choose **Cleric** at your homeland mentor to use a back-stowed crozier. **Strike
 
 Choose **Assassin** for a fast dagger and **Veil Step**. Press **R**, gamepad **RB**, or tap **Veil Step** to evade forward using 30 stamina. Land a monster hit within four seconds to spend the damage bonus. At a forge, craft a Gloamsteel Dirk for more physical power.
 
+Open **Journal → Professions** to see Cook ranks and other profession XP. Cook three basic meals at Grimhorn's clan hearth or a pitched campfire to unlock Copperfin Chowder. The chowder restores hunger and keeps you dry in rain for a minute. At 30 Farmer XP, each harvest yields one extra oat.
+
 ### The Awakening route
 
 1. Explore **Ashen Hollow** and use the **Altar of Origins** prompt (E, tap, or gamepad X). Choose Elf or Dwarf and optionally change your circlet finish.

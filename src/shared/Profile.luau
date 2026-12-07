@@ -1,5 +1,8 @@
 --!strict
 local Profile = {}
+local version = 7
+Profile.CookThresholds = table.freeze({ 30, 80 })
+Profile.FarmerBonusXP = 30
 type Item = {
 	Name: string,
 	Kind: string,
@@ -16,8 +19,10 @@ type Item = {
 	Bound: boolean?,
 	Ancestry: string?,
 	Role: string?,
+	Meal: { Hunger: number, Health: number, Warmth: number? }?,
 }
-type Recipe = { Item: string, Cost: { [string]: number }, Station: string? }
+type Recipe =
+	{ Item: string, Cost: { [string]: number }, Station: string?, CookXP: number?, CookRank: number? }
 local items: { [string]: Item } = {
 	Nature_Common = {
 		Name = "Nature Mana Stone",
@@ -88,7 +93,8 @@ local items: { [string]: Item } = {
 		Name = "Trail Ration",
 		Kind = "Food",
 		Quality = "Common",
-		Description = "Restores hunger and a little health.",
+		Description = "Restores 40 hunger and 8 health.",
+		Meal = { Hunger = 40, Health = 8 },
 	},
 	Tonic = {
 		Name = "Wayleaf Tonic",
@@ -148,7 +154,8 @@ local items: { [string]: Item } = {
 		Name = "Highland Porridge",
 		Kind = "Food",
 		Quality = "Common",
-		Description = "Restores 55 hunger and a little health.",
+		Description = "Restores 55 hunger and 8 health.",
+		Meal = { Hunger = 55, Health = 8 },
 	},
 	GrowthEssence = {
 		Name = "Growth Essence",
@@ -243,7 +250,8 @@ local items: { [string]: Item } = {
 		Name = "Grilled River Fish",
 		Kind = "Food",
 		Quality = "Common",
-		Description = "Restores 48 hunger and a little health.",
+		Description = "Restores 48 hunger and 8 health.",
+		Meal = { Hunger = 48, Health = 8 },
 	},
 	CampKit = {
 		Name = "Trail Camp Kit",
@@ -274,7 +282,22 @@ local items: { [string]: Item } = {
 		Name = "Grilled Venison",
 		Kind = "Food",
 		Quality = "Common",
-		Description = "Restores 60 hunger and a little health.",
+		Description = "Restores 60 hunger and 8 health.",
+		Meal = { Hunger = 60, Health = 8 },
+	},
+	CopperfinChowder = {
+		Name = "Copperfin Chowder",
+		Kind = "Food",
+		Quality = "Uncommon",
+		Description = "Restores 70 hunger and 12 health. Keeps you dry in rain for 60 seconds.",
+		Meal = { Hunger = 70, Health = 12, Warmth = 60 },
+	},
+	WayleafStew = {
+		Name = "Wayleaf Venison Stew",
+		Kind = "Food",
+		Quality = "Uncommon",
+		Description = "Restores 85 hunger and 25 health.",
+		Meal = { Hunger = 85, Health = 25 },
 	},
 	Crimson_Common = {
 		Name = "Crimson Mana Stone",
@@ -335,7 +358,7 @@ local recipes: { [string]: Recipe } = {
 	MiningPick = { Item = "MiningPick", Cost = { Iron = 2 } },
 	Tonic = { Item = "Tonic", Cost = { Herbs = 2 } },
 	Ration = { Item = "Ration", Cost = { Herbs = 1 } },
-	Porridge = { Item = "OatPorridge", Cost = { HighlandOats = 2 }, Station = "Hearth" },
+	Porridge = { Item = "OatPorridge", Cost = { HighlandOats = 2 }, Station = "Hearth", CookXP = 10 },
 	Growth = { Item = "GrowthEssence", Cost = { Nature_Common = 1, Earth_Common = 1 }, Station = "Refinery" },
 	SylvarisRecurve = { Item = "SylvarisRecurve", Cost = { Iron = 1, Nature_Common = 1, RiftHide = 1 } },
 	IrondeepEdge = { Item = "IrondeepEdge", Cost = { Iron = 2, Earth_Common = 1 } },
@@ -344,9 +367,23 @@ local recipes: { [string]: Recipe } = {
 	GloamsteelDirk = { Item = "GloamsteelDirk", Cost = { Iron = 1, Essence = 1, RiftHide = 1 } },
 	FishingRod = { Item = "FishingRod", Cost = { Riverwood = 2 }, Station = "Hearth" },
 	CampKit = { Item = "CampKit", Cost = { Riverwood = 3 }, Station = "Hearth" },
-	GrilledTrout = { Item = "GrilledFish", Cost = { HighlandTrout = 1 }, Station = "Hearth" },
-	GrilledPerch = { Item = "GrilledFish", Cost = { RiverPerch = 1 }, Station = "Hearth" },
-	GrillVenison = { Item = "GrilledVenison", Cost = { Venison = 1 }, Station = "Hearth" },
+	GrilledTrout = { Item = "GrilledFish", Cost = { HighlandTrout = 1 }, Station = "Hearth", CookXP = 10 },
+	GrilledPerch = { Item = "GrilledFish", Cost = { RiverPerch = 1 }, Station = "Hearth", CookXP = 10 },
+	GrillVenison = { Item = "GrilledVenison", Cost = { Venison = 1 }, Station = "Hearth", CookXP = 10 },
+	CopperfinChowder = {
+		Item = "CopperfinChowder",
+		Cost = { RiverPerch = 1, HighlandOats = 1 },
+		Station = "Hearth",
+		CookXP = 15,
+		CookRank = 1,
+	},
+	WayleafStew = {
+		Item = "WayleafStew",
+		Cost = { Venison = 1, Herbs = 1, HighlandOats = 1 },
+		Station = "Hearth",
+		CookXP = 20,
+		CookRank = 2,
+	},
 	TrailSaddle = { Item = "TrailSaddle", Cost = { DeerHide = 1, Riverwood = 2 } },
 	VeilTonic = { Item = "VeilTonic", Cost = { Nightleaf = 1, Bogreed = 1 }, Station = "VeilStill" },
 	AbyssalBlood = {
@@ -356,6 +393,14 @@ local recipes: { [string]: Recipe } = {
 	},
 }
 Profile.Recipes = table.freeze(recipes)
+Profile.CookingRecipes = table.freeze({
+	"Porridge",
+	"GrilledTrout",
+	"GrilledPerch",
+	"GrillVenison",
+	"CopperfinChowder",
+	"WayleafStew",
+})
 local styles: { [string]: boolean } = { Ash = true, Moss = true, Copper = true }
 local roles: { [string]: boolean } =
 	{ Warrior = true, Archer = true, Mage = true, Cleric = true, Assassin = true }
@@ -365,6 +410,7 @@ local races: { [string]: boolean } =
 	{ Elf = true, Dwarf = true, Barbarian = true, Vampire = true, Ghoul = true }
 export type Wildlands = {
 	FarmerXP: number,
+	CookXP: number,
 	FishingXP: number,
 	GoatTrust: number,
 	HunterXP: number,
@@ -398,7 +444,7 @@ export type Data = {
 }
 function Profile.new(): Data
 	return {
-		Version = 6,
+		Version = version,
 		Race = "",
 		Role = "",
 		XP = 0,
@@ -414,6 +460,7 @@ function Profile.new(): Data
 		Quiet = false,
 		Wildlands = {
 			FarmerXP = 0,
+			CookXP = 0,
 			FishingXP = 0,
 			GoatTrust = 0,
 			HunterXP = 0,
@@ -434,7 +481,7 @@ local function validCount(n: any, maximum: number): boolean
 	return type(n) == "number" and n >= 0 and n <= maximum and n % 1 == 0
 end
 function Profile.decode(raw: any): Data?
-	if type(raw) ~= "table" or not validCount(raw.Version, 6) or raw.Version < 1 then
+	if type(raw) ~= "table" or not validCount(raw.Version, version) or raw.Version < 1 then
 		return nil
 	end
 	if raw.Race ~= "" and (type(raw.Race) ~= "string" or not races[raw.Race]) then
@@ -510,10 +557,11 @@ function Profile.decode(raw: any): Data?
 			or (raw.Version >= 4 and not validCount(data.FishingXP, 100000000))
 			or (raw.Version >= 4 and not validCount(data.GoatTrust, 3))
 			or (raw.Version >= 5 and (not validCount(data.HunterXP, 100000000) or type(data.TrailRam) ~= "boolean"))
-			or (raw.Version == 6 and (not validCount(data.NoctharQuest, 2) or not validCount(
+			or (raw.Version >= 6 and (not validCount(data.NoctharQuest, 2) or not validCount(
 				data.MarshQuest,
 				2
 			) or not validCount(data.HerbalXP, 100000000) or type(data.AbyssKnown) ~= "boolean"))
+			or (raw.Version >= 7 and not validCount(data.CookXP, 100000000))
 			or not validCount(data.WateredAt, 253402300799)
 			or type(data.Ridge) ~= "boolean"
 			or type(data.GrowthKnown) ~= "boolean"
@@ -525,14 +573,15 @@ function Profile.decode(raw: any): Data?
 		end
 		out.Wildlands = {
 			FarmerXP = data.FarmerXP,
+			CookXP = if raw.Version >= 7 then data.CookXP else 0,
 			FishingXP = if raw.Version >= 4 then data.FishingXP else 0,
 			GoatTrust = if raw.Version >= 4 then data.GoatTrust else 0,
 			HunterXP = if raw.Version >= 5 then data.HunterXP else 0,
 			TrailRam = raw.Version >= 5 and data.TrailRam,
-			NoctharQuest = if raw.Version == 6 then data.NoctharQuest else 0,
-			MarshQuest = if raw.Version == 6 then data.MarshQuest else 0,
-			HerbalXP = if raw.Version == 6 then data.HerbalXP else 0,
-			AbyssKnown = raw.Version == 6 and data.AbyssKnown,
+			NoctharQuest = if raw.Version >= 6 then data.NoctharQuest else 0,
+			MarshQuest = if raw.Version >= 6 then data.MarshQuest else 0,
+			HerbalXP = if raw.Version >= 6 then data.HerbalXP else 0,
+			AbyssKnown = raw.Version >= 6 and data.AbyssKnown,
 			Ridge = data.Ridge,
 			GrowthKnown = data.GrowthKnown,
 			Planted = data.Planted,
@@ -644,23 +693,44 @@ function Profile.equip(data: Data, id: string): boolean
 	end
 	return true
 end
-function Profile.craft(data: Data, id: string, station: string?): boolean
+function Profile.cookRank(xp: number): number
+	local rank = 0
+	for _, threshold in Profile.CookThresholds do
+		if xp < threshold then
+			break
+		end
+		rank += 1
+	end
+	return rank
+end
+function Profile.perchChance(xp: number): number
+	return 20 + math.min(20, math.floor(xp / 25))
+end
+function Profile.craft(data: Data, id: string, station: string?): (boolean, string?)
 	local recipe = Profile.Recipes[id]
 	if not recipe or recipe.Station ~= station then
-		return false
+		return false, nil
+	end
+	if recipe.CookRank and Profile.cookRank(data.Wildlands.CookXP) < recipe.CookRank then
+		return false, "Requires Cook rank " .. recipe.CookRank .. "."
 	end
 	if Profile.Items[recipe.Item].Unique and (data.Inventory[recipe.Item] or 0) > 0 then
-		return false
+		return false, nil
 	end
 	for material, amount in recipe.Cost do
 		if (data.Inventory[material] or 0) < amount then
-			return false
+			return false, nil
 		end
 	end
 	for material, amount in recipe.Cost do
 		Profile.remove(data, material, amount)
 	end
-	return Profile.add(data, recipe.Item, 1)
+	local made = Profile.add(data, recipe.Item, 1)
+	if made and recipe.CookXP then
+		local progress = data.Wildlands
+		progress.CookXP = math.min(100000000, progress.CookXP + recipe.CookXP)
+	end
+	return made, nil
 end
 function Profile.choose(data: Data, race: string): boolean
 	if data.Race ~= "" or not races[race] then
@@ -708,6 +778,9 @@ function Profile.farm(data: Data, action: string, now: number): string
 		return "Watered. Your oats will grow even while you are away."
 	elseif action == "Harvest" and stage == "Ready" then
 		local yield = if plot.Enriched then 4 else 3
+		if plot.FarmerXP >= Profile.FarmerBonusXP then
+			yield += 1
+		end
 		if Profile.count(data) + yield + 1 > 60 then
 			return "Make room for the oats and seed in your pack."
 		end

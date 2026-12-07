@@ -97,6 +97,8 @@ end
 function Journey.action(g, player, s, h, action, arg, now)
 	local p, w = s.data, g.world
 	local v = Journey.vitals(s, now)
+	local used = if action == "Use" then Profile.Items[arg] else nil
+	local meal = used and used.Meal
 	local function say(message, panel)
 		g:send(player, message, false, panel)
 	end
@@ -159,29 +161,15 @@ function Journey.action(g, player, s, h, action, arg, now)
 		else
 			say("Recipe unavailable. Check materials and equipment ownership.", "Craft")
 		end
-	elseif
-		action == "Use"
-		and (
-			arg == "Ration"
-			or arg == "Tonic"
-			or arg == "OatPorridge"
-			or arg == "GrilledFish"
-			or arg == "GrilledVenison"
-			or arg == "VeilTonic"
-			or arg == "AbyssalBlood"
-		)
-	then
+	elseif action == "Use" and (meal or arg == "Tonic" or arg == "VeilTonic" or arg == "AbyssalBlood") then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
 			return
 		end
-		if arg == "Ration" then
-			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 40)
-		elseif arg == "OatPorridge" then
-			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 55)
-		elseif arg == "GrilledFish" then
-			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 48)
-		elseif arg == "GrilledVenison" then
-			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + 60)
+		if meal then
+			v.Hunger = math.min(Catalog.HungerMax, v.Hunger + meal.Hunger)
+			if meal.Warmth then
+				s.mealWarmUntil = now + meal.Warmth
+			end
 		end
 		if arg == "Tonic" then
 			v.Mana = math.min(Catalog.Races[p.Race].Mana, v.Mana + 25)
@@ -197,7 +185,8 @@ function Journey.action(g, player, s, h, action, arg, now)
 			say("Veil Tonic clears backlash and wards off marsh miasma for 50 seconds.")
 			return
 		end
-		h.Health = math.min(h.MaxHealth, h.Health + (if arg == "Tonic" then 25 else 8))
+		local healing = if meal then meal.Health else 25
+		h.Health = math.min(h.MaxHealth, h.Health + healing)
 		say("Used " .. Profile.Items[arg].Name .. ".")
 	elseif action == "Block" and p.Role ~= "" and Rules.allow(g.times[player], "Block", now, 1.2) then
 		local stamina = g.dodge:state(player, p.Race, now)

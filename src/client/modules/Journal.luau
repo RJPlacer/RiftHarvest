@@ -71,6 +71,42 @@ function Journal.new(gui, request, Profile)
 		local b = button(scroll, title, callback)
 		b.ZIndex = 10
 	end
+	local function costText(recipe)
+		local cost = {}
+		for item, n in recipe.Cost do
+			table.insert(cost, n .. " " .. Profile.Items[item].Name)
+		end
+		table.sort(cost)
+		return table.concat(cost, " + ")
+	end
+	local function cookProgress()
+		local xp = snapshot.CookXP
+		local rank = Profile.cookRank(xp)
+		local nextRank = Profile.CookThresholds[rank + 1]
+		return "Cook rank " .. rank .. " | " .. xp .. (if nextRank then "/" .. nextRank else "") .. " XP"
+	end
+	local function cookingMenu()
+		label(cookProgress())
+		local rank = Profile.cookRank(snapshot.CookXP)
+		for _, id in Profile.CookingRecipes do
+			local recipe = Profile.Recipes[id]
+			local item = Profile.Items[recipe.Item]
+			local title = if id == "GrilledTrout"
+				then "Grill Highland Trout"
+				elseif id == "GrilledPerch" then "Grill Copperfin Perch"
+				else "Cook " .. item.Name
+			local required = recipe.CookRank
+			if required and rank < required then
+				label(item.Name .. " | Requires Cook rank " .. required)
+			else
+				choose(title, function()
+					request("Wildlands", id)
+				end)
+			end
+			label(costText(recipe) .. "\n" .. item.Description)
+		end
+	end
+
 	local draw
 	local function open(nextTab)
 		tab = nextTab
@@ -132,6 +168,11 @@ function Journal.new(gui, request, Profile)
 		elseif tab == "Field" then
 			label("Grimhorn oat terrace")
 			label("Farmer XP " .. snapshot.FarmerXP)
+			label(
+				if snapshot.FarmerXP >= Profile.FarmerBonusXP
+					then "Mastery adds one oat at harvest."
+					else "At " .. Profile.FarmerBonusXP .. " Farmer XP, harvest one extra oat."
+			)
 			local stage = snapshot.CropStage
 			cropLabel = label(stage)
 			if snapshot.Message ~= "" then
@@ -232,18 +273,17 @@ function Journal.new(gui, request, Profile)
 			if snapshot.Message ~= "" then
 				label(snapshot.Message)
 			end
-			local actions = if snapshot.CampHere
-				then {
-					{ "Rest by the fire", "CampRest" },
-					{ "Grill Highland Trout", "GrilledTrout" },
-					{ "Grill Copperfin Perch", "GrilledPerch" },
-					{ "Grill Highland Venison", "GrillVenison" },
-					{ "Pack up", "PackCamp" },
-				}
-				else { { "Pitch camp with one Trail Camp Kit", "Pitch" } }
-			for _, action in actions do
-				choose(action[1], function()
-					request("Wildlands", action[2])
+			if snapshot.CampHere then
+				choose("Rest by the fire", function()
+					request("Wildlands", "CampRest")
+				end)
+				choose("Pack up", function()
+					request("Wildlands", "PackCamp")
+				end)
+				cookingMenu()
+			else
+				choose("Pitch camp with one Trail Camp Kit", function()
+					request("Wildlands", "Pitch")
 				end)
 			end
 		elseif tab == "Hearth" or tab == "Refinery" then
@@ -251,23 +291,13 @@ function Journal.new(gui, request, Profile)
 				label(snapshot.Message)
 			end
 			if tab == "Hearth" then
-				label("Highland Porridge\n2 oats  |  Restores 55 hunger")
-				choose("Cook porridge", function()
-					request("Wildlands", "Porridge")
+				choose("Craft Riverwood Rod | 2 riverwood", function()
+					request("Wildlands", "FishingRod")
 				end)
-				for _, recipe in
-					{
-						{ "Craft Riverwood Rod | 2 riverwood", "FishingRod" },
-						{ "Craft Trail Camp Kit | 3 riverwood", "CampKit" },
-						{ "Grill Highland Trout", "GrilledTrout" },
-						{ "Grill Copperfin Perch", "GrilledPerch" },
-						{ "Grill Highland Venison", "GrillVenison" },
-					}
-				do
-					choose(recipe[1], function()
-						request("Wildlands", recipe[2])
-					end)
-				end
+				choose("Craft Trail Camp Kit | 3 riverwood", function()
+					request("Wildlands", "CampKit")
+				end)
+				cookingMenu()
 			else
 				label(
 					"Growth Essence\n1 Nature stone + 1 Earth stone\nStable at the Grimhorn refinery. Enrich one planted crop before watering."
@@ -287,19 +317,46 @@ function Journal.new(gui, request, Profile)
 			table.sort(ids)
 			for _, id in ids do
 				local recipe = Profile.Recipes[id]
-				local cost = {}
-				for item, n in recipe.Cost do
-					table.insert(cost, n .. " " .. Profile.Items[item].Name)
-				end
-				table.sort(cost)
 				local item = Profile.Items[recipe.Item]
-				label(table.concat(cost, " + ") .. (if item.Role then " | " .. item.Role else ""))
+				label(costText(recipe) .. (if item.Role then " | " .. item.Role else ""))
 				choose("Craft " .. item.Name, function()
 					request("Craft", id)
 				end)
 			end
+		elseif tab == "Professions" then
+			choose("Back to pack", function()
+				open("Pack")
+			end)
+			label(cookProgress())
+			label(
+				"Cook at the clan hearth or your campfire. Rank 1 unlocks Copperfin Chowder. Rank 2 unlocks Wayleaf Venison Stew."
+			)
+			label(
+				"Farmer XP "
+					.. snapshot.FarmerXP
+					.. "\nHarvest at the Grimhorn terraces. At "
+					.. Profile.FarmerBonusXP
+					.. " XP, each harvest yields one extra oat."
+			)
+			label(
+				string.format(
+					"Fishing XP %d\nFish at the Grimhorn dock. Base copperfin chance %d%%, higher in storms.",
+					snapshot.FishingXP,
+					Profile.perchChance(snapshot.FishingXP)
+				)
+			)
+			label("Hunter XP " .. snapshot.HunterXP .. "\nDress eligible remains on the Windstep game trail.")
+			label("Blacksmith XP " .. snapshot.ForgeXP .. "\nCraft tools and equipment at a forge.")
+			label(
+				"Herbalism XP "
+					.. snapshot.HerbalXP
+					.. "\nPrepare remedies and elemental recipes at a veil still."
+			)
 		else
 			label("Travel journal")
+			choose("Professions", function()
+				open("Professions")
+			end)
 			if snapshot.GoatTrust == 3 then
 				choose("Crag goat | " .. snapshot.GoatState, function()
 					open("Companion")
@@ -497,6 +554,11 @@ function Journal.new(gui, request, Profile)
 					previous.Count ~= s.Count
 					or previous.Role ~= s.Role
 					or previous.ForgeXP ~= s.ForgeXP
+					or previous.CookXP ~= s.CookXP
+					or previous.FarmerXP ~= s.FarmerXP
+					or previous.FishingXP ~= s.FishingXP
+					or previous.HunterXP ~= s.HunterXP
+					or previous.HerbalXP ~= s.HerbalXP
 					or previous.Quiet ~= s.Quiet
 					or previous.CropStage ~= s.CropStage
 					or previous.Ridge ~= s.Ridge

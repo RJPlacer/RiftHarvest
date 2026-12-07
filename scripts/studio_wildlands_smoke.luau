@@ -56,7 +56,7 @@ while os.clock() < deadline do
 			progress:FireServer("Independent")
 		end
 	elseif stage == "Cook" then
-		if s.Inventory.OatPorridge == 1 and s.Inventory.HighlandOats == 1 and hasLabel("Highland Porridge\n2 oats  |  Restores 55 hunger") then
+		if s.Inventory.OatPorridge == 1 and s.Inventory.HighlandOats == 1 and s.CookXP == 10 and hasLabel("Cook rank 0 | 10/30 XP") then
 			progress:FireServer("Cook")
 		else wild("Porridge") end
 	end

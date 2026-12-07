@@ -85,7 +85,7 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 6 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 7 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
@@ -115,7 +115,7 @@ old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
 local upgraded = Profile.decode(old)
 check(
 	upgraded ~= nil
-		and upgraded.Version == 6
+		and upgraded.Version == 7
 		and upgraded.Inventory.Void_Rare == 2
 		and upgraded.Equipment.Weapon == "IronBlade"
 		and upgraded.Role == "Archer"
@@ -188,7 +188,7 @@ farmLegacy.Wildlands.FishingXP = nil
 farmLegacy.Wildlands.GrowthKnown = true
 local migrated = assert(Profile.decode(farmLegacy))
 check(
-	migrated.Version == 6
+	migrated.Version == 7
 		and migrated.Wildlands.FarmerXP == 65
 		and migrated.Wildlands.GrowthKnown
 		and migrated.Wildlands.FishingXP == 0,
@@ -251,7 +251,7 @@ earlier.Wildlands.NoctharQuest, earlier.Wildlands.MarshQuest = nil, nil
 earlier.Wildlands.HerbalXP, earlier.Wildlands.AbyssKnown = nil, nil
 local modern = assert(Profile.decode(earlier))
 check(
-	modern.Version == 6
+	modern.Version == 7
 		and modern.Wildlands.TrailRam
 		and modern.Wildlands.HunterXP == 80
 		and modern.Wildlands.NoctharQuest == 0,
@@ -336,5 +336,89 @@ check(not Profile.equip(assassin, "GloamsteelDirk"), "a Warrior cannot equip an 
 check(
 	Rules.validAction("VeilStep", nil) and not Rules.validAction("VeilStep", { Distance = 100 }),
 	"Veil Step does not take user-supplied movement"
+)
+local lastVersion: any = Profile.new()
+lastVersion.Version = 6
+lastVersion.Wildlands.CookXP = nil
+lastVersion.Wildlands.FarmerXP = 42
+lastVersion.Wildlands.MarshQuest = 2
+lastVersion.Wildlands.HerbalXP = 60
+lastVersion.Wildlands.AbyssKnown = true
+local chef = assert(Profile.decode(lastVersion))
+check(
+	chef.Version == 7
+		and chef.Wildlands.CookXP == 0
+		and chef.Wildlands.FarmerXP == 42
+		and chef.Wildlands.MarshQuest == 2
+		and chef.Wildlands.HerbalXP == 60
+		and chef.Wildlands.AbyssKnown,
+	"v6 saves preserve professions and regional discoveries when Cook XP is added"
+)
+local invalidCook = Profile.new()
+invalidCook.Wildlands.CookXP = -1
+check(Profile.decode(invalidCook) == nil, "v7 rejects corrupt cooking progression")
+assert(Profile.add(chef, "HighlandOats", 13) and Profile.add(chef, "RiverPerch", 2))
+local made, reason = Profile.craft(chef, "CopperfinChowder", "Hearth")
+check(
+	not made
+		and reason == "Requires Cook rank 1."
+		and chef.Inventory.RiverPerch == 2
+		and chef.Wildlands.CookXP == 0,
+	"locked recipe keeps ingredients and Cook XP unchanged"
+)
+for _ = 1, 3 do
+	assert(Profile.craft(chef, "Porridge", "Hearth"))
+end
+check(
+	chef.Wildlands.CookXP == 30 and Profile.cookRank(chef.Wildlands.CookXP) == 1,
+	"three basic meals unlock cook rank one"
+)
+check(
+	not Profile.craft(chef, "CopperfinChowder") and chef.Wildlands.CookXP == 30,
+	"forge cannot prepare a ranked hearth meal"
+)
+assert(
+	Profile.craft(chef, "CopperfinChowder", "Hearth") and Profile.craft(chef, "CopperfinChowder", "Hearth")
+)
+check(
+	chef.Wildlands.CookXP == 60 and chef.Inventory.CopperfinChowder == 2 and not chef.Inventory.RiverPerch,
+	"two chowders consume the fish and award their exact XP"
+)
+check(
+	not Profile.craft(chef, "CopperfinChowder", "Hearth") and chef.Wildlands.CookXP == 60,
+	"missing ingredients grant no Cook XP"
+)
+assert(Profile.add(chef, "Venison", 1) and Profile.add(chef, "Herbs", 1))
+check(
+	not Profile.craft(chef, "WayleafStew", "Hearth") and chef.Inventory.Venison == 1,
+	"rank one cannot prepare the rank two stew"
+)
+assert(Profile.craft(chef, "Porridge", "Hearth") and Profile.craft(chef, "Porridge", "Hearth"))
+assert(Profile.craft(chef, "WayleafStew", "Hearth"))
+local cookedProfile = assert(Profile.decode(chef))
+check(
+	cookedProfile.Wildlands.CookXP == 100
+		and cookedProfile.Inventory.WayleafStew == 1
+		and not cookedProfile.Inventory.Venison,
+	"stew unlocks at 80 XP, consumes its ingredients and survives profile reload"
+)
+
+local veteran = Profile.new()
+veteran.Wildlands.FarmerXP = Profile.FarmerBonusXP
+veteran.Wildlands.Planted, veteran.Wildlands.Enriched, veteran.Wildlands.WateredAt = true, true, 100
+assert(Profile.add(veteran, "Iron", 55))
+Profile.farm(veteran, "Harvest", 160)
+check(
+	veteran.Wildlands.Planted and not veteran.Inventory.HighlandOats,
+	"full pack keeps a mastery harvest ready"
+)
+assert(Profile.remove(veteran, "Iron", 1))
+Profile.farm(veteran, "Harvest", 160)
+check(
+	veteran.Inventory.HighlandOats == 5
+		and veteran.Inventory.HighlandSeed == 1
+		and not veteran.Wildlands.Planted
+		and veteran.Wildlands.FarmerXP == 40,
+	"mastery stacks with enrichment and still awards exactly one seed"
 )
 print(string.format("%d core checks passed", count))

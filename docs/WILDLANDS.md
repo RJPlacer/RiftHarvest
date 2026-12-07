@@ -36,6 +36,20 @@ The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the 
 | Windstep game trail | Hunt deer near the Old Watch. Deer flee approaching players. Dress the remains for venison, hide, and 10 Hunter XP. The final attacker and hunters who dealt at least one fifth of the animal's health each qualify for one share. |
 | Grimhorn trail stable | Forge a saddle from one deer hide and two riverwood. Fit it at the stable to register a trail ram. Ride with normal movement, stop to catch your breath, or return to the stable and feed one oat to restore stamina. Press X, gamepad Y, or tap Dismount. |
 
+## Profession mastery and cooking
+
+Open **Journal → Professions** to see Cook, Farmer, Fishing, Hunter, Blacksmith, and Herbalism progress. You can train these professions before choosing a combat role.
+
+| Unlock | Recipe or benefit |
+|---|---|
+| **Cook rank 0** | Cook porridge, trout, perch, or venison at the clan hearth or your pitched camp. Each meal grants 10 Cook XP. |
+| **Cook rank 1 · 30 XP** | Make **Copperfin Chowder** with one Copperfin Perch and one Highland Oat. It grants 15 Cook XP and restores 70 hunger and 12 health when eaten. Warmth dries existing exposure and keeps you dry in rain for 60 seconds. |
+| **Cook rank 2 · 80 XP** | Make **Wayleaf Venison Stew** with one venison, one Wayleaf, and one Highland Oat. It grants 20 Cook XP and restores 85 hunger and 25 health when eaten. |
+| **Farmer · 30 XP** | Earn 10 Farmer XP per successful harvest. Once you reach 30 XP, later harvests add one oat, including enriched crops. |
+| **Fishing** | The Journal shows the current base Copperfin Perch chance, which starts at 20% and increases by one percentage point every 25 XP to 40%. Casting during a storm adds another 15 percentage points. |
+
+The hearth and camp menus show the ingredients, meal effects, and required rank. Ingredients and XP are personal. You can eat a finished meal from the pack. The HUD shows remaining meal warmth.
+
 ## Cleric and the Dawnbound Crozier
 
 Cleric is a free combat role available at every ancestral homeland mentor. A new Cleric gets a back-stowed crozier with a lantern shaped by their homeland. **Strike** casts Radiance at visible monsters within 26 studs for 8 mana on a hit. **R**, gamepad **RB**, or **Grace** on touch casts Beacon of Grace.
@@ -65,7 +79,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 ## Architecture and profile compatibility
 
 - `Highlands.luau` builds the region and the bounded goat behavior. `WildlandsService.luau` binds the region's world prompts to the existing command dispatcher.
-- `Profile.luau` preserves earlier farming, fishing, goat bond, Hunter XP, and mount ownership. Schema v6 adds both regional requests, Herbalism XP, and Abyssal Blood discovery. Migration accepts v1 through v5. The save service keeps the existing store identifier and lease protocol.
+- `Profile.luau` preserves earlier farming, fishing, goat bond, Hunter XP, and mount ownership. Schema v7 adds Cook XP and preserves regional requests, Herbalism XP, and Abyssal Blood discovery. Migration accepts v1 through v6. The save service keeps the existing store identifier and lease protocol.
 - The plot stores one server-generated Unix timestamp when watered. On rehydrate it can mature at most once, grants no passive yields, and changes status when queried. In the portable build the save adapter remains disabled, so persistent offline growth is covered by timestamp and migration tests.
 - Station requirements are part of the recipe data. Visitors can use public forges in any homeland. The server checks the live character, distance and line of sight before transactions. Inventory, eligibility, yield and experience come from server state. A bound starter seed cannot be dropped to repeatedly extract free seeds from the rack.
 - Journal panels display crop and recipe states using snapshots. World rows are shared scenery and the personal plot state appears in the Journal.
@@ -74,7 +88,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 215 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 234 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
@@ -87,5 +101,7 @@ The isolated weather probe (`scripts/studio_weather_smoke.luau`) advances the ra
 The isolated Cleric probe (`scripts/studio_cleric_smoke.luau`) verifies the ten ancestry and avatar-rig combinations, the forge upgrade, and healing with real obstructions. The two-client probe (`scripts/studio_cleric_clients_smoke.luau`) uses a Cleric and Warrior to verify Radiance's pose, weapon restowing, and ally healing through normal remotes.
 
 The isolated Assassin probe (`scripts/studio_assassin_smoke.luau`) tests both avatar rigs, the forge upgrade, and damage with a real wall. The live Assassin probe (`scripts/studio_assassin_client_smoke.luau`) uses Roblox physics and the normal remotes to test wall collision, Veil Step, the HUD timer, the first empowered hit, and weapon restowing.
+
+The isolated profession probe (`scripts/studio_professions_smoke.luau`) verifies the increased oat harvest, both recipe ranks, and meal warmth using real terrain and stations. The two-client profession probe (`scripts/studio_professions_clients_smoke.luau`) verifies separate Cook XP and the warmth HUD while both players stand in the same rain. It stages ingredients and weather time.
 
 Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, seasons, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

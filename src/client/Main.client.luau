@@ -252,7 +252,8 @@ end
 net.Snapshot.OnClientEvent:Connect(function(s)
 	setQuiet(s.Quiet)
 	setWeather(s.Weather, s.WeatherCovered)
-	local showWeather = s.WeatherSeconds > 0 or s.Drenched
+	local warm = s.WarmSeconds > 0
+	local showWeather = s.WeatherSeconds > 0 or s.Drenched or warm
 	if weather.Visible ~= showWeather then
 		weather.Visible = showWeather
 		local height = if showWeather then hudHeight + 22 else hudHeight
@@ -261,7 +262,11 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		limit.MaxSize = Vector2.new(320, height)
 	end
 	weather.Text = if s.Drenched
-		then (if s.WeatherCovered then "Drenched | Drying" else "Drenched | Hunger rises")
+		then (if s.WeatherCovered or warm then "Drenched | Drying" else "Drenched | Hunger rises")
+		elseif warm then (if s.WeatherSeconds > 0 then s.Weather .. " | " else "")
+			.. "Warm "
+			.. s.WarmSeconds
+			.. "s"
 		else s.Weather .. (if s.WeatherCovered then " | Sheltered" else "")
 	homelandTint.Enabled = s.Region == "Nocthar" or s.Region == "Marsh"
 	homelandTint.TintColor = if s.Region == "Nocthar"

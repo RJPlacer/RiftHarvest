@@ -6,15 +6,6 @@ local Weather = require(script.Parent.WeatherService)
 local Wildlands = {}
 
 local farmActions = { Plant = true, Water = true, Enrich = true, Harvest = true }
-local recipeActions = {
-	Porridge = "Hearth",
-	Growth = "Refinery",
-	FishingRod = "Hearth",
-	CampKit = "Hearth",
-	GrilledTrout = "Hearth",
-	GrilledPerch = "Hearth",
-	GrillVenison = "Hearth",
-}
 local campActions = { Camp1 = 1, Camp2 = 2 }
 
 function Wildlands.fishingState(session, now)
@@ -125,6 +116,23 @@ local function stepCompanions(g, dt)
 	end
 end
 
+local function prepare(g, player, p, recipeId, station, panel)
+	local made, failure = Profile.craft(p, recipeId, station)
+	if not made then
+		g:send(player, failure or "Check the required ingredients in your pack.", false, panel)
+		return
+	end
+	if recipeId == "Growth" then
+		p.Wildlands.GrowthKnown = true
+	end
+	local recipe = Profile.Recipes[recipeId]
+	local message = "Prepared " .. Profile.Items[recipe.Item].Name .. "."
+	if recipe.CookXP then
+		message ..= " Cook XP +" .. recipe.CookXP .. "."
+	end
+	g:send(player, message, false, panel)
+end
+
 local function actAtCamp(g, player, session, action)
 	local site = session.campSite
 	if not site or not g:near(player, site) then
@@ -162,16 +170,8 @@ local function actAtCamp(g, player, session, action)
 			g:send(player, "Camp packed away.", false, "Camp")
 		elseif action == "CampRest" then
 			g:rest(player, "Camp")
-		elseif action == "GrilledTrout" or action == "GrilledPerch" or action == "GrillVenison" then
-			local cooked = Profile.craft(session.data, action, "Hearth")
-			g:send(
-				player,
-				if cooked
-					then "Cooked your meal over the campfire."
-					else "Bring the required ingredient first.",
-				false,
-				"Camp"
-			)
+		elseif Profile.Recipes[action] and Profile.Recipes[action].CookXP then
+			prepare(g, player, session.data, action, "Hearth", "Camp")
 		end
 	end
 end
@@ -205,7 +205,7 @@ local function fish(g, player, session, action, now)
 			)
 			return
 		end
-		local rareChance = 20 + math.min(20, math.floor(p.Wildlands.FishingXP / 25))
+		local rareChance = Profile.perchChance(p.Wildlands.FishingXP)
 		if cast.InStorm then
 			rareChance += 15
 		end
@@ -222,6 +222,7 @@ end
 function Wildlands.action(g, player, session, action, now)
 	local w = g.world.highlands
 	local p = session.data
+	local recipe = Profile.Recipes[action]
 	if not w or g.participants[player] then
 		return
 	end
@@ -279,27 +280,13 @@ function Wildlands.action(g, player, session, action, now)
 		or action == "FollowGoat"
 	then
 		companionAction(g, player, session, action, now)
-	elseif recipeActions[action] then
-		local station = recipeActions[action]
+	elseif recipe and (recipe.Station == "Hearth" or recipe.Station == "Refinery") then
+		local station = recipe.Station
 		local part = if station == "Refinery" then w.refinery else w.hearth
-		if not g:near(player, part) then
-			if action == "GrilledTrout" or action == "GrilledPerch" or action == "GrillVenison" then
-				actAtCamp(g, player, session, action)
-			end
-			return
-		end
-		if Profile.craft(p, action, station) then
-			if action == "Growth" then
-				p.Wildlands.GrowthKnown = true
-			end
-			g:send(
-				player,
-				"Prepared " .. Profile.Items[Profile.Recipes[action].Item].Name .. ".",
-				false,
-				station
-			)
-		else
-			g:send(player, "Check the required ingredients in your pack.", false, station)
+		if g:near(player, part) then
+			prepare(g, player, p, action, station, station)
+		elseif recipe.CookXP then
+			actAtCamp(g, player, session, action)
 		end
 	end
 end

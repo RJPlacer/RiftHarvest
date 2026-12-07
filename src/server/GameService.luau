@@ -185,12 +185,14 @@ function GameService:send(player, message, choose, panel)
 		Count = Profile.count(p),
 		RiftWins = p.RiftWins,
 		FarmerXP = p.Wildlands.FarmerXP,
+		CookXP = p.Wildlands.CookXP,
 		FishingXP = p.Wildlands.FishingXP,
 		Region = if root then Region.keyAt(self, root.Position) else "",
 		Weather = sky,
 		WeatherSeconds = skySeconds,
 		WeatherCovered = session.weatherCovered == true,
 		Drenched = (session.wetness or 0) >= Weather.DrenchedAt,
+		WarmSeconds = math.max(0, math.ceil((session.mealWarmUntil or 0) - os.clock())),
 		NoctharQuest = p.Wildlands.NoctharQuest,
 		MarshQuest = p.Wildlands.MarshQuest,
 		HerbalXP = p.Wildlands.HerbalXP,
@@ -288,6 +290,7 @@ function GameService:character(player, character)
 	session.vitals = nil
 	session.miasmaWardUntil = nil
 	session.wetness = nil
+	session.mealWarmUntil = nil
 	if Catalog.Races[race] then
 		Appearance.apply(
 			character,
@@ -307,6 +310,7 @@ function GameService:character(player, character)
 		Mount.dismount(self, player)
 		Weapons.stow(character)
 		session.veilStrikeUntil = nil
+		session.mealWarmUntil = nil
 		local wasInRift = self.participants[player] ~= nil
 		self.dodge:reset(player)
 		self.participants[player] = nil

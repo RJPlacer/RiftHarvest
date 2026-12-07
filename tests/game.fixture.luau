@@ -1036,4 +1036,61 @@ check(
 	"an older attack windup cannot take a newly primed Veil strike"
 )
 holdAttack = false
+s.data.Role = ""
+s.data.Wildlands.CookXP = 0
+s.data.Inventory = { HighlandOats = 8, HighlandTrout = 2, RiverPerch = 1, CampKit = 1 }
+root.Position = village
+request("Wildlands", "Porridge")
+check(
+	s.data.Wildlands.CookXP == 0 and s.data.Inventory.HighlandOats == 8,
+	"remote kitchen requests cannot award Cook XP"
+)
+root.Position = world.highlands.hearth.Position
+request("Wildlands", "CopperfinChowder")
+check(
+	sent[#sent].Message == "Requires Cook rank 1." and s.data.Inventory.RiverPerch == 1,
+	"hearth reports why a recipe is locked"
+)
+request("Wildlands", "Porridge")
+request("Wildlands", "GrilledTrout")
+root.Position = world.highlands.campSites[1].Position
+request("Wildlands", "Camp1")
+request("Wildlands", "GrilledTrout")
+check(s.data.Wildlands.CookXP == 20 and s.data.Inventory.HighlandTrout == 1, "an empty clearing cannot cook")
+request("Wildlands", "Pitch")
+request("Wildlands", "GrilledTrout")
+check(
+	s.data.Wildlands.CookXP == 30 and s.data.Inventory.GrilledFish == 2 and sent[#sent].Panel == "Camp",
+	"campfire cooking gains mastery even before choosing a combat role"
+)
+request("Wildlands", "CopperfinChowder")
+check(
+	s.data.Wildlands.CookXP == 45
+		and s.data.Inventory.CopperfinChowder == 1
+		and not s.data.Inventory.RiverPerch,
+	"an owned camp can prepare a newly unlocked recipe"
+)
+campExpiry()
+root.Position = valley
+g.weatherStarted = now - 120
+s.wetness = 90
+s.vitals.Hunger, human.Health = 10, 40
+request("Use", "CopperfinChowder")
+check(
+	not s.data.Inventory.CopperfinChowder
+		and s.vitals.Hunger > 79
+		and human.Health == 52
+		and sent[#sent].WarmSeconds == 60,
+	"chowder restores hunger and health and exposes a timed warmth status"
+)
+Weather.step(g, now)
+check(
+	s.wetness < 90 and not s.weatherCovered,
+	"meal warmth dries the player in open rain while rain visuals stay active"
+)
+s.mealWarmUntil = now
+local priorWetness = s.wetness
+now += 1
+Weather.step(g, now)
+check(s.wetness > priorWetness, "rain can soak the player once meal warmth expires")
 print(string.format("%d GameService checks passed (mock engine)", n))
