@@ -192,69 +192,72 @@ function Scenery.grass(parent, pos, seed)
 		p.CastShadow = false
 	end
 end
+
 function Scenery.pond(parent, pos, rx, rz)
-	Scenery.disk(
-		parent,
-		"Pond gravel shore",
-		pos + Vector3.new(0, 0.18, 0),
-		rx + 3,
-		rz + 3,
-		Color3.fromRGB(113, 114, 89),
-		Enum.Material.Pebble
-	)
-	local water = Scenery.disk(
-		parent,
-		"Shallow pond water",
-		pos + Vector3.new(0, 0.35, 0),
-		rx,
-		rz,
-		Color3.fromRGB(72, 143, 143),
-		Enum.Material.Glass
-	)
-	water.Transparency = 0.25
-	water.Reflectance = 0.16
-	for i = 1, 12 do
-		local a = i * math.pi / 6
-		local edge = pos + Vector3.new(math.cos(a) * (rx + 1), 0, math.sin(a) * (rz + 1))
-		Scenery.rock(parent, edge, 0.6 + i % 3 * 0.2, a)
-		if i % 2 == 0 then
+	local terrain = workspace.Terrain
+	local region = Region3.new(
+		Vector3.new(pos.X - rx - 12, -12, pos.Z - rz - 12),
+		Vector3.new(pos.X + rx + 12, 4, pos.Z + rz + 12)
+	):ExpandToGrid(4)
+	local corner = region.CFrame.Position - region.Size / 2
+	local nx, ny, nz = region.Size.X / 4, region.Size.Y / 4, region.Size.Z / 4
+	local materials, occupancies = terrain:ReadVoxels(region, 4)
+	-- An irregular elliptical basin, with a gently rising shoreline at Y=0.
+	-- A terrain voxel has one material, so partial ground cells form the bank;
+	-- fully excavated cells above the sediment are filled with actual water.
+	local function radius(x, z)
+		local dx, dz = (x - pos.X) / rx, (z - pos.Z) / rz
+		local theta = math.atan2(dz, dx)
+		return math.sqrt(dx * dx + dz * dz)
+			/ (1 + 0.075 * math.sin(theta * 3 + 0.5) + 0.045 * math.cos(theta * 5))
+	end
+	for ix = 1, nx do
+		local x = corner.X + (ix - 0.5) * 4
+		for iy = 1, ny do
+			local bottom = corner.Y + (iy - 1) * 4
+			for iz = 1, nz do
+				local z = corner.Z + (iz - 0.5) * 4
+				local r = radius(x, z)
+				-- Preserve the pre-existing road/materials outside the organic shoreline.
+				if r < 1.15 then
+					local slope = math.clamp((1.15 - r) / 0.34, 0, 1)
+					local bed = -4 * slope - 1.5 * math.clamp((0.81 - r) / 0.81, 0, 1)
+					local fill = math.clamp((bed - bottom) / 4, 0, 1)
+					local material = Enum.Material.Air
+					if fill > 0 then
+						material = if r > 1.02 then Enum.Material.Grass else Enum.Material.Ground
+					elseif r < 0.91 and bottom < -0.3 then
+						material = Enum.Material.Water
+						fill = math.clamp((-0.3 - bottom) / 4, 0, 1)
+					end
+					materials[ix][iy][iz], occupancies[ix][iy][iz] = material, fill
+				end
+			end
+		end
+	end
+	terrain:WriteVoxels(region, 4, materials, occupancies)
+	-- Irregular shore decoration; no artificial ring or floating lily-pad parts.
+	for i = 1, 14 do
+		local angle = i * 2.399963
+		local spread = 1.11 + 0.06 * math.sin(i * 4.2)
+		local edge = pos + Vector3.new(math.cos(angle) * rx * spread, 0, math.sin(angle) * rz * spread)
+		if i % 3 == 0 then
+			Scenery.rock(parent, edge, 0.45 + i % 4 * 0.16, angle)
+		else
 			for j = 1, 3 do
-				local reed = edge + Vector3.new(j * 0.3, 0, j * 0.2)
-				Scenery.part(
+				local reed = edge + Vector3.new(j * 0.27, 0, j * 0.24)
+				local height = 0.8 + (i + j) % 5 * 0.21
+				local stem = Scenery.part(
 					parent,
-					"Pond reed",
-					Vector3.new(0.1, 2.3, 0.1),
-					CFrame.new(reed + Vector3.new(0, 1.15, 0)) * CFrame.Angles(0, 0, 0.12 * j),
+					"Shore reed",
+					Vector3.new(0.09, height, 0.1),
+					CFrame.new(reed + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, angle, (j - 2) * 0.13),
 					sage,
 					Enum.Material.Grass,
 					false
 				)
-				Scenery.part(
-					parent,
-					"Reed head",
-					Vector3.new(0.24, 0.6, 0.24),
-					CFrame.new(reed + Vector3.new(0.25 * j, 2.3, 0)),
-					oak,
-					Enum.Material.Wood,
-					false
-				)
+				stem.CastShadow = false
 			end
-		end
-	end
-	for i = 1, 5 do
-		local at = pos + Vector3.new(math.sin(i * 2) * rx * 0.55, 0.48, math.cos(i * 2) * rz * 0.5)
-		Scenery.disk(parent, "Lily pad", at, 1.1, 0.9, Color3.fromRGB(80, 128, 71), Enum.Material.Grass)
-		if i % 2 == 0 then
-			Scenery.part(
-				parent,
-				"Water lily",
-				Vector3.new(0.7, 0.4, 0.7),
-				CFrame.new(at + Vector3.new(0, 0.2, 0)),
-				Color3.fromRGB(226, 190, 193),
-				Enum.Material.SmoothPlastic,
-				false,
-				Enum.PartType.Ball
-			)
 		end
 	end
 end
@@ -448,7 +451,17 @@ function Scenery.dress(parent)
 		return math.abs(x - 308) < 14 + margin and z > -107 - margin and z < -15 + margin
 	end
 	Scenery.pond(root, Vector3.new(123, 0, 113), 29, 23)
-	Scenery.pond(root, Vector3.new(-337, 0, 40), 24, 20)
+	Scenery.pond(root, Vector3.new(-337, 0, 46), 24, 16)
+	-- Reserve the ponds, waygate clearing and trail from random solid scenery.
+	local function reserved(x, z, margin)
+		local function pond(cx, cz, rx, rz)
+			return ((x - cx) / (rx * 1.18 + margin)) ^ 2 + ((z - cz) / (rz * 1.18 + margin)) ^ 2 < 1
+		end
+		return pond(123, 113, 29, 23)
+			or pond(-337, 46, 24, 16)
+			or (x - 44) ^ 2 + (z - 120) ^ 2 < (15 + margin) ^ 2
+			or (x > -margin and x < 44 + margin and math.abs(z - 120) < 5 + margin)
+	end
 	-- Hand-placed clusters leave the altar, roads, spawn, mana nodes and arena readable.
 	for _, cluster in
 		{
@@ -462,7 +475,10 @@ function Scenery.dress(parent)
 	do
 		for _ = 1, 9 do
 			local at = cluster + Vector3.new(random:NextNumber(-42, 42), 0, random:NextNumber(-38, 38))
-			Scenery.tree(root, at, random:NextNumber(0.72, 1.22), if at.X < 0 then 1 else 2)
+			local scale = random:NextNumber(0.72, 1.22)
+			if not reserved(at.X, at.Z, 5) then
+				Scenery.tree(root, at, scale, if at.X < 0 then 1 else 2)
+			end
 		end
 	end
 	for i = 1, 18 do
@@ -484,11 +500,10 @@ function Scenery.dress(parent)
 		}
 	do
 		for i = 1, 16 do
-			Scenery.flowers(
-				root,
-				cluster + Vector3.new(random:NextNumber(-22, 22), 0.25, random:NextNumber(-20, 20)),
-				i + math.floor(math.abs(cluster.X))
-			)
+			local at = cluster + Vector3.new(random:NextNumber(-22, 22), 0.25, random:NextNumber(-20, 20))
+			if not reserved(at.X, at.Z, 1) then
+				Scenery.flowers(root, at, i + math.floor(math.abs(cluster.X)))
+			end
 		end
 		local anchor = Scenery.part(
 			root,
@@ -504,7 +519,12 @@ function Scenery.dress(parent)
 	end
 	for i = 1, 135 do
 		local x, z = random:NextNumber(-380, 380), random:NextNumber(-160, 230)
-		if math.abs(x) > 85 and math.abs(z - 15) > 18 and not inIrondeepMine(x, z, 0.8) then
+		if
+			math.abs(x) > 85
+			and math.abs(z - 15) > 18
+			and not inIrondeepMine(x, z, 0.8)
+			and not reserved(x, z, 1)
+		then
 			Scenery.grass(root, Vector3.new(x, 0.2, z), i)
 		end
 	end
@@ -514,7 +534,7 @@ function Scenery.dress(parent)
 		if math.abs(z - 15) > 22 and not (x > 220 and x < 300 and z < 0 and z > -125) then
 			local scale = random:NextNumber(0.5, 2.2)
 			-- Reserve the Irondeep mine footprint, with room for the largest scattered rocks.
-			if not inIrondeepMine(x, z, 5) then
+			if not inIrondeepMine(x, z, 5) and not reserved(x, z, 5) then
 				Scenery.rock(root, Vector3.new(x, 0, z), scale, i)
 			end
 		end

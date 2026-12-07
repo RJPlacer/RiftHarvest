@@ -3,53 +3,62 @@ local Landscape = {}
 
 function Landscape.build(world)
 	local terrain = workspace.Terrain
-	-- Include the meadow edge and the valley entrance so the two surfaces overlap.
-	terrain:FillBlock(CFrame.new(0, -6, 432), Vector3.new(224, 12, 256), Enum.Material.Ground)
-	local grove = Instance.new("Folder")
-	grove.Name, grove.Parent = "Grimhorn Foothills", world.root
-	for _, side in { -1, 1 } do
-		terrain:FillBlock(CFrame.new(side * 69, -3.8, 420), Vector3.new(104, 8, 186), Enum.Material.Grass)
-		terrain:FillBlock(CFrame.new(side * 81, -3.8, 579), Vector3.new(28, 8, 142), Enum.Material.Grass)
-		for i = 1, 5 do
-			local r = 26 + i % 3 * 6
-			local x, z = side * (67 + 10 * (i % 2)), 342 + 35 * i + side * 7
-			terrain:FillBall(Vector3.new(x, -r + 4 + i % 3, z), r, Enum.Material.Grass)
-			Scenery.tree(grove, Vector3.new(x + side * 12, 0.15, z - 18), 0.95 + i % 3 * 0.17, i % 2 + 1)
-			Scenery.tree(grove, Vector3.new(side * (24 + i % 3 * 7), 0.2, z + 8), 0.82 + i % 2 * 0.13, 2)
-		end
-	end
-	-- Pick fields beyond buildings, paths and the bridge cutout for animated grass.
-	for _, patch in
-		{
-			{ 157, 74, 83, 77 },
-			{ -161, 24, 98, 82 },
-			{ -156, 118, 96, 64 },
-			{ 126, 224, 64, 132 },
-		}
-	do
+	local function level(x1, x2, z1, z2, material)
 		terrain:FillBlock(
-			CFrame.new(patch[1], -3.65, patch[2]),
-			Vector3.new(patch[3], 8, patch[4]),
-			Enum.Material.Grass
+			CFrame.new((x1 + x2) / 2, -6, (z1 + z2) / 2),
+			Vector3.new(x2 - x1, 12, z2 - z1),
+			material
 		)
 	end
-	for _, p in
+	-- The meadow ends at Z=352; the corridor and valley overlap, at the same elevation.
+	level(-112, 112, 348, 512, Enum.Material.Grass)
+	level(-100, 100, 504, 764, Enum.Material.Grass)
+	level(-8, 8, 348, 756, Enum.Material.Ground)
+	-- Keep the clan buildings, farm, river, mine and gathering routes flat.
+	for _, area in
 		{
-			Vector3.new(-149, 0, 22),
-			Vector3.new(156, 0, 56),
-			Vector3.new(-171, 0, 111),
-			Vector3.new(137, 0, 237),
+			{ -40, 72, 528, 580 },
+			{ -64, -44, 520, 736 },
+			{ 44, 72, 612, 664 },
 		}
 	do
-		terrain:FillBall(Vector3.new(p.X, -21, p.Z), 26, Enum.Material.Grass)
-		Scenery.tree(grove, p + Vector3.new(10, 2.8, 1), 1.25, if p.X < 0 then 1 else 2)
+		level(area[1], area[2], area[3], area[4], Enum.Material.Ground)
 	end
-	-- Paint a continuous valley trail without adding a second collision surface.
+	local grove = Instance.new("Folder")
+	grove.Name, grove.Parent = "Grimhorn Foothills", world.root
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { terrain }
+	ray.IgnoreWater = true
+	local function treeAt(x, z, scale, variant)
+		local hit = workspace:Raycast(Vector3.new(x, 25, z), Vector3.new(0, -40, 0), ray)
+		if hit then
+			Scenery.tree(grove, hit.Position, scale, variant)
+		end
+	end
+	-- Shallow overlapping domes sit on the same land surface, well away from the trail.
+	-- Unlike rectangular FillBlock patches, they taper into the continuous meadow.
+	for _, side in { -1, 1 } do
+		for i = 1, 4 do
+			local r = 29 + (i % 3) * 4
+			local x = side * (72 + 5 * (i % 2))
+			local z = 366 + i * 30 + side * 3
+			terrain:FillBall(Vector3.new(x, -r + 3 + i % 2, z), r, Enum.Material.Grass)
+		end
+	end
+	-- Raycast after forming all hills so trunks do not float or disappear in their slopes.
+	for _, side in { -1, 1 } do
+		for i = 1, 6 do
+			local z = 361 + i * 22 + math.sin(i * 3) * 6
+			local x = side * (37 + (i * 19) % 50)
+			treeAt(x, z, 0.82 + (i % 4) * 0.13, i % 2 + 1)
+		end
+	end
 	Scenery.part(
 		grove,
 		"Old Grimhorn road",
-		Vector3.new(11.5, 0.18, 238),
-		CFrame.new(0, 0.41, 400),
+		Vector3.new(11.5, 0.18, 162),
+		CFrame.new(0, 0.22, 431),
 		Color3.fromRGB(119, 102, 77),
 		Enum.Material.Ground,
 		false

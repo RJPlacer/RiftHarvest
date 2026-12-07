@@ -1,0 +1,369 @@
+-- Final world placement pass. No changes to profiles, recipes or node IDs.
+local Scenery = require(script.Parent.Scenery)
+local RunService = game:GetService("RunService")
+local SiteGround = {}
+local stone = Color3.fromRGB(104, 108, 104)
+local trim = Color3.fromRGB(155, 158, 146)
+local dark = Color3.fromRGB(76, 83, 81)
+local dirt = Color3.fromRGB(110, 99, 77)
+
+-- Protect actual built footprints from voxel interpolation and terrain grass.
+-- A flush, embedded support surface replaces only the upper terrain within each footprint.
+-- Coordinates are aligned to the four-stud voxel grid so the outside ground stays intact.
+local function level(parent, name, x1, x2, z1, z2, material, color)
+	x1, z1 = math.floor(x1 / 4) * 4, math.floor(z1 / 4) * 4
+	x2, z2 = math.ceil(x2 / 4) * 4, math.ceil(z2 / 4) * 4
+	local x, z = (x1 + x2) / 2, (z1 + z2) / 2
+	workspace.Terrain:FillBlock(CFrame.new(x, 2, z), Vector3.new(x2 - x1, 12, z2 - z1), Enum.Material.Air)
+	return Scenery.part(
+		parent,
+		name,
+		Vector3.new(x2 - x1, 4.15, z2 - z1),
+		CFrame.new(x, -1.925, z),
+		color,
+		material,
+		true
+	)
+end
+
+local function portal(parent, world, World, race, former)
+	local pos = Vector3.new(former.Position.X, 0, former.Position.Z)
+	local front = if race == "Barbarian" then Vector3.new(0, 0, 1) else Vector3.new(0, 0, -1)
+	local frame = CFrame.lookAt(pos, pos + front)
+	local group = Instance.new("Model")
+	group.Name, group.Parent = race .. " Return Gate", parent
+	former:Destroy()
+	local function block(name, offset, size, shade, material, solid, rotation)
+		return Scenery.part(
+			group,
+			name,
+			size,
+			frame * CFrame.new(offset) * (rotation or CFrame.identity),
+			shade,
+			material,
+			solid
+		)
+	end
+	block(
+		"Return gate foundation",
+		Vector3.new(0, 0.23, 0),
+		Vector3.new(12.0, 0.46, 7.8),
+		dark,
+		Enum.Material.Slate,
+		true
+	)
+	for i = 1, 3 do
+		local rise = i * 0.15
+		block(
+			"Return gate step",
+			Vector3.new(0, rise / 2, -6.3 + i * 0.78),
+			Vector3.new(7.7, rise, 0.82),
+			trim,
+			Enum.Material.Slate,
+			true
+		)
+	end
+	for _, side in { -1, 1 } do
+		local x = side * 4.05
+		block(
+			"Return gate plinth",
+			Vector3.new(x, 0.8, 0),
+			Vector3.new(2.8, 0.68, 2.8),
+			trim,
+			Enum.Material.Slate,
+			true
+		)
+		block(
+			"Return gate pier",
+			Vector3.new(x, 3.65, 0),
+			Vector3.new(2.25, 5.1, 2.3),
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+		block(
+			"Return gate capital",
+			Vector3.new(x, 6.32, 0),
+			Vector3.new(2.7, 0.45, 2.7),
+			trim,
+			Enum.Material.Slate,
+			true
+		)
+		for i = 1, 3 do
+			block(
+				"Masonry joint",
+				Vector3.new(x, 1.35 + i * 1.12, -1.16),
+				Vector3.new(2.25, 0.06, 0.06),
+				dark,
+				Enum.Material.Slate,
+				false
+			)
+		end
+		block(
+			"Return lantern pedestal",
+			Vector3.new(side * 5.35, 0.82, -2.8),
+			Vector3.new(1.1, 1.64, 1.1),
+			dark,
+			Enum.Material.Slate,
+			true
+		)
+		local flame = block(
+			"Return gate lantern",
+			Vector3.new(side * 5.35, 1.9, -2.8),
+			Vector3.new(0.55, 0.6, 0.55),
+			Color3.fromRGB(136, 221, 201),
+			Enum.Material.Neon,
+			false
+		)
+		local light = Instance.new("PointLight")
+		light.Color, light.Brightness, light.Range, light.Parent = flame.Color, 1.2, 15, flame
+	end
+	for i = 0, 12 do
+		local a = i * math.pi / 12
+		block(
+			if i == 6 then "Return gate keystone" else "Return gate arch stone",
+			Vector3.new(math.cos(a) * 4.05, 6.5 + math.sin(a) * 4.05, 0),
+			Vector3.new(1.19, if i == 6 then 1.5 else 1.1, 2.25),
+			if i % 3 == 0 then trim else stone,
+			Enum.Material.Cobblestone,
+			true,
+			CFrame.Angles(0, 0, a - math.pi / 2)
+		)
+	end
+	-- Decorative portal membrane cannot block movement or line-of-sight validation.
+	local veil = block(
+		"Waygate veil",
+		Vector3.new(0, 3.6, 0.1),
+		Vector3.new(5.3, 5.8, 0.10),
+		Color3.fromRGB(85, 177, 170),
+		Enum.Material.ForceField,
+		false
+	)
+	veil.Transparency = 0.76
+	local seal = block(
+		"Return gate rune",
+		Vector3.new(0, 10.47, -1.26),
+		Vector3.new(0.76, 0.76, 0.13),
+		Color3.fromRGB(133, 229, 204),
+		Enum.Material.Neon,
+		false,
+		CFrame.Angles(0, 0, math.pi / 4)
+	)
+	seal.CastShadow = false
+	-- The old solid block was the prompt target; terrain or masonry could occlude its center.
+	-- Use an unobstructed point ahead of the arch, retaining the existing server range/LOS checks.
+	local anchor = block(
+		"Return to Ashen Hollow",
+		Vector3.new(0, 3.0, -3.0),
+		Vector3.new(1, 1, 1),
+		trim,
+		Enum.Material.Slate,
+		false
+	)
+	anchor.Transparency = 1
+	World.label(anchor, "RETURN TO ASHEN HOLLOW")
+	world.returnPads[race] = anchor
+	world.returnApproaches[race] = (frame * CFrame.new(0, 3.0, -7.1)).Position
+end
+
+local function audit(world)
+	if not RunService:IsStudio() then
+		return
+	end
+	local terrain = workspace.Terrain
+	local checked, issues = 0, 0
+	local function target(part, name)
+		if not part then
+			return
+		end
+		checked += 1
+
+		local pos = part.Position
+		local cell = Region3.new(pos - Vector3.new(0.02, 0.02, 0.02), pos + Vector3.new(0.02, 0.02, 0.02))
+			:ExpandToGrid(4)
+		local materials, occupancy = terrain:ReadVoxels(cell, 4)
+		local at = cell.CFrame.Position - cell.Size / 2
+		local ix = math.floor((pos.X - at.X) / 4) + 1
+		local iy = math.floor((pos.Y - at.Y) / 4) + 1
+		local iz = math.floor((pos.Z - at.Z) / 4) + 1
+		local material = materials[ix][iy][iz]
+		if
+			material ~= Enum.Material.Air
+			and material ~= Enum.Material.Water
+			and occupancy[ix][iy][iz] > 0.85
+		then
+			issues += 1
+			warn("[WorldAudit] Target is in a mostly solid terrain voxel: " .. name)
+		end
+	end
+	target(world.altar, "Altar of Origins")
+	target(world.originGate, "Ancestral Gate")
+	target(world.villageForge, "Hollow Forge")
+	target(world.merchant, "Lantern Market merchant")
+	target(world.portal, "First Fracture entry")
+	target(world.exit, "First Fracture exit")
+	for race, part in world.returnPads do
+		target(part, race .. " return gate")
+	end
+	for race, part in world.mentors do
+		target(part, race .. " mentor")
+	end
+	for race, part in world.forges do
+		target(part, race .. " forge")
+	end
+	for i, part in world.rests do
+		target(part, "Rest station " .. i)
+	end
+	for id, node in world.nodes do
+		target(node.part, "Resource " .. id)
+	end
+	for i, clue in world.clues do
+		target(clue.part, "Inscription " .. i)
+	end
+	for _, key in { "seed", "field", "watch", "dock", "trough", "stable", "hearth", "refinery", "gate" } do
+		target(world.highlands[key], "Grimhorn " .. key)
+	end
+	for i, site in world.highlands.campSites do
+		target(site, "Grimhorn camp " .. i)
+	end
+	for region, realm in world.darkHomelands do
+		for _, key in { "route", "record", "still" } do
+			target(realm[key], region .. " " .. key)
+		end
+	end
+	local function approach(part, at, name)
+		checked += 1
+		local ray = RaycastParams.new()
+		ray.FilterType = Enum.RaycastFilterType.Exclude
+		ray.FilterDescendantsInstances = { part }
+		ray.IgnoreWater = true
+		local hit = workspace:Raycast(at, part.Position - at, ray)
+		if hit then
+			issues += 1
+			warn("[WorldAudit] Blocked approach: " .. name .. " by " .. hit.Instance:GetFullName())
+		end
+	end
+	for race, part in world.returnPads do
+		approach(part, world.returnApproaches[race], race .. " return gate")
+	end
+	approach(world.altar, world.altar.Position + Vector3.new(0, 0, 5), "Altar of Origins")
+	approach(world.originGate, world.originGate.Position + Vector3.new(-5, 0, 0), "Ancestral Gate")
+	print(
+		string.format(
+			"[WorldAudit] %d placement / approach probes; %d warning(s). Studio traversal still required.",
+			checked,
+			issues
+		)
+	)
+end
+
+function SiteGround.build(world, World)
+	local parent = Instance.new("Folder")
+	parent.Name, parent.Parent = "Protected site foundations", world.root
+	-- Built footprints only. Do not fill the defensive ditch, ponds, open meadows or rivers.
+	-- These pads end at Y=0.15, below the original slabs, tiles and raised floors.
+	local sites = {
+		{ "Castle courtyard support", -32, 32, -32, 40 },
+		{ "Chapel and front stair support", -70, -46, -32, 8 },
+		{ "Market approach", 28, 44, 36, 48 },
+		{ "Forge and cart approach", 12, 40, 60, 76 },
+		{ "Mara house support", 40, 68, 40, 64 },
+		{ "Watch house support", 96, 128, -60, -32 },
+		{ "Blackridge cavern floor support", -140, -94, -148, -92 },
+		{ "Grimhorn longhouse support", 4, 44, 540, 572 },
+		{ "Grimhorn seed and terrace support", -40, -12, 536, 568 },
+		{ "Grimhorn arrival support", -16, 12, 520, 552 },
+		{ "Grimhorn stable support", 44, 72, 560, 584 },
+		{ "Grimhorn upper camp approach", -40, -32, 604, 616 },
+		{ "Grimhorn lower camp approach", -40, -28, 640, 652 },
+		{ "Sylvaris mine floor support", -232, -204, -72, -24 },
+		{ "Irondeep mine and lower gallery support", 292, 324, -108, -12 },
+		{ "Grimhorn outdoor return landing", -16, 0, 520, 536 },
+		{ "Sylvaris outdoor return landing", -268, -252, 32, 48 },
+		{ "Irondeep outdoor return landing", 252, 268, 32, 48 },
+		{ "Ancestral waygate and footpath support", 8, 56, 108, 132 },
+	}
+	-- Union the grid footprints first so intersecting foundations never produce coplanar faces.
+	local cells = {}
+	local function reserve(x1, x2, z1, z2)
+		for z = math.floor(z1 / 4), math.ceil(z2 / 4) - 1 do
+			cells[z] = cells[z] or {}
+			for x = math.floor(x1 / 4), math.ceil(x2 / 4) - 1 do
+				cells[z][x] = true
+			end
+		end
+	end
+	for _, site in sites do
+		reserve(site[2], site[3], site[4], site[5])
+	end
+	-- Footings of the eight pre-existing rotated cottages. Pad the building footprint,
+	-- not the entire surrounding field. Skip the nearby pond's shoreline.
+	for _, site in
+		{
+			{ -52, -53 },
+			{ 53, -65 },
+			{ -73, 46 },
+			{ 58, 17 },
+			{ -53, 76 },
+			{ 53, 76 },
+			{ -96, 151 },
+			{ 95, 160 },
+		}
+	do
+		local x, z = site[1], site[2]
+		-- The cottage at (58,17) is beside the ditch; its lower Z limit remains outside it.
+		local minZ = if x == 58 then -8 else z - 20
+		reserve(x - 20, x + 20, minZ, z + 20)
+	end
+	-- Coalesce cells into nonoverlapping rectangles (far fewer parts than a voxel grid).
+	for z = -40, 180 do
+		for x = -90, 90 do
+			if cells[z] and cells[z][x] then
+				local endX, endZ = x + 1, z + 1
+				while cells[z][endX] do
+					endX += 1
+				end
+				while cells[endZ] do
+					local full = true
+					for cx = x, endX - 1 do
+						if not cells[endZ][cx] then
+							full = false
+							break
+						end
+					end
+					if not full then
+						break
+					end
+					endZ += 1
+				end
+				for cz = z, endZ - 1 do
+					for cx = x, endX - 1 do
+						cells[cz][cx] = nil
+					end
+				end
+				level(
+					parent,
+					"Flush site support",
+					x * 4,
+					endX * 4,
+					z * 4,
+					endZ * 4,
+					Enum.Material.Ground,
+					dirt
+				)
+			end
+		end
+	end
+	-- The old rectangular return blocks are now arches in all five regions.
+	local gates = Instance.new("Folder")
+	gates.Name, gates.Parent = "Homeland return gates", world.root
+	world.returnApproaches = {}
+	for race, former in world.returnPads do
+		portal(gates, world, World, race, former)
+	end
+	-- Arrive outdoors on the original waygate footpath, never in the raised church.
+	world.hollowReturn = Vector3.new(30, 4.5, 120)
+	world.hollowReturnFacing = Vector3.new(-1, 0, 0)
+	audit(world)
+end
+return SiteGround

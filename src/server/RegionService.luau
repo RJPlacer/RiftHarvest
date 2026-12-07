@@ -47,9 +47,13 @@ function Region.action(g, player, session, arg)
 			end
 			g:arriveHome(player, realm.race)
 			g:send(player, "You reach " .. realm.name .. ". Visit the keeper to learn about the region.")
-		elseif route.kind == "Return" and p.Arrived and g:near(player, g.world.returnPads[realm.race]) then
-			g:teleport(player, Vector3.new(0, 5, 23))
-			g:send(player, "You return to Ashen Hollow.")
+		elseif route.kind == "Return" then
+			if p.Arrived and g:near(player, g.world.returnPads[realm.race]) then
+				g:returnToHollow(player)
+				g:send(player, "You return to Ashen Hollow.")
+			else
+				g:send(player, "Approach the open side of the return gate; the route must be clear.")
+			end
 		elseif route.kind == "Lore" and p.Arrived and g:near(player, realm.record) then
 			local result = Profile.regionalQuest(p, route.key)
 			local destination = if route.key == "Nocthar"

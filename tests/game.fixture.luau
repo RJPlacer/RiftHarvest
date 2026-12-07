@@ -628,8 +628,29 @@ check(
 	"leaving valley returns mount and restores locomotion"
 )
 root.Position = world.returnPads.Barbarian.Position
+World.visible = function()
+	return false
+end
+local blockedGatePosition = root.Position
 request("Wildlands", "Leave")
-check(root.Position.z == 23, "visiting Elf can use the Grimhorn return waystone")
+check(root.Position == blockedGatePosition, "return gate rejects an obstructed approach")
+World.visible = function()
+	return true
+end
+root.Position = Vector3.new(10000, 4, 10000)
+request("Wildlands", "Leave")
+check(root.Position.z == 10000, "return gate rejects an out-of-range request")
+root.Position = world.returnPads.Barbarian.Position
+world.hollowReturn = Vector3.new(30, 4.5, 120)
+request("Wildlands", "Leave")
+check(
+	root.Position.x == 30 and root.Position.z == 120,
+	"visiting Elf returns to the outdoor Ashen Hollow landing"
+)
+world.hollowReturn = nil
+root.Position = world.returnPads.Barbarian.Position
+request("Wildlands", "Leave")
+check(root.Position.z == 23, "legacy return destination remains available to fixtures")
 world.homes.Vampire = Vector3.new(-650, 5, 48)
 world.returnPads.Vampire = { Position = Vector3.new(-658, 2, 55) }
 world.darkHomelands = {

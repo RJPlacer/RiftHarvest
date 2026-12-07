@@ -19,36 +19,63 @@ function Highlands.build(world, World)
 		World.label(p, label)
 		return p
 	end
-	block("Ochre valley", 0, -1, 633, 194, 2, 258, Color3.fromRGB(119, 115, 69), Enum.Material.Grass)
+	-- The continuous valley ground is constructed in Landscape.build.
 	block("Grimhorn trail", 0, 0.15, 628, 11, 0.3, 216, Color3.fromRGB(117, 97, 76), Enum.Material.Ground)
-	for _, side in { -1, 1 } do
-		for i = 1, 7 do
-			local x, z = side * (78 + i % 3 * 7), 533 + i * 31
-			local ridge =
-				block("Slate escarpment", x, 10, z, 24, 22 + 6 * (i % 4), 31, stone, Enum.Material.Rock)
-			ridge.CFrame *= CFrame.Angles(0, side * i * 0.17, side * 0.14)
-		end
-		for i = 1, 4 do
-			Scenery.tree(region, Vector3.new(side * (50 + i % 2 * 8), 0, 568 + i * 32), 0.82 + i * 0.08, i)
-		end
-	end
-	local river = block(
-		"Highland river",
-		-55,
-		0.2,
-		626,
-		15,
-		0.35,
-		216,
-		Color3.fromRGB(75, 137, 151),
-		Enum.Material.Glass
-	)
-	river.CanCollide = false
-	river.CanQuery = false
-	for i = 1, 14 do
-		block("Bridge plank", -65 + i * 1.35, 0.6, 574, 1.3, 0.35, 7, timber, Enum.Material.WoodPlanks)
-	end
 
+	-- The alpine ridges and river are constructed by GrimhornTerrain after the base landscape.
+	-- Keep the bridge at the original crossing, but span the wider river and both banks.
+	for i = 1, 65 do
+		block(
+			"Highland bridge plank",
+			-135 + i * 1.46,
+			0.6,
+			574,
+			1.51,
+			0.35,
+			7,
+			timber,
+			Enum.Material.WoodPlanks
+		)
+	end
+	for _, side in { -1, 1 } do
+		for i = 0, 12 do
+			block(
+				"Highland bridge rail post",
+				-133 + i * 7.6,
+				1.8,
+				574 + side * 3.22,
+				0.34,
+				2.3,
+				0.34,
+				timber,
+				Enum.Material.Wood
+			)
+		end
+		block(
+			"Highland bridge handrail",
+			-87.4,
+			2.65,
+			574 + side * 3.22,
+			93,
+			0.22,
+			0.27,
+			timber,
+			Enum.Material.Wood
+		)
+		for _, x in { -120, -104, -88, -72, -56 } do
+			block(
+				"Highland bridge timber pile",
+				x,
+				-4.4,
+				574 + side * 2.65,
+				0.85,
+				9.65,
+				0.85,
+				timber,
+				Enum.Material.Wood
+			)
+		end
+	end
 	-- Open-sided clan longhouse. Stations and the path stay accessible from both ends.
 	block("Longhouse foundation", 24, 0.2, 555, 34, 0.4, 27, stone, Enum.Material.Cobblestone)
 	for _, x in { 8, 40 } do
@@ -126,7 +153,22 @@ function Highlands.build(world, World)
 	local watch = marker("Weathered watch cairn", -8, 1.55, 644, "THE OLD WATCH")
 	local dock = marker("Grimhorn fishing dock", -49, 1.55, 585, "RIVER FISHING")
 	local trough = marker("Crag goat feeding post", 28, 1.55, 590, "CRAG GOATS\nTaming and companion care")
+
 	block("Goat trough", 29, 0.48, 587, 3.8, 0.96, 1.8, timber, Enum.Material.WoodPlanks)
+	-- Fence only the far and east sides so pets and players have generous open approaches.
+	for i = 0, 6 do
+		block("Pasture fence post", 57, 1.3, 587 + i * 6, 0.35, 2.6, 0.35, timber, Enum.Material.Wood)
+	end
+	for _, height in { 0.8, 1.85 } do
+		block("Pasture rail", 57, height, 605, 0.25, 0.23, 36, timber, Enum.Material.Wood)
+	end
+	for i = 0, 5 do
+		block("Pasture fence post", 27 + i * 6, 1.3, 623, 0.35, 2.6, 0.35, timber, Enum.Material.Wood)
+	end
+	-- Leave the west side open for wandering goats.
+	for _, height in { 0.8, 1.85 } do
+		block("Pasture rail", 42, height, 623, 30, 0.23, 0.25, timber, Enum.Material.Wood)
+	end
 	local stable = marker("Grimhorn trail stable", 48, 1.6, 576, "TRAIL STABLE\nFit saddles and ride")
 	block("Stable canopy", 58, 5.25, 568, 21, 0.55, 12, timber, Enum.Material.WoodPlanks)
 	for _, x in { 49, 58, 67 } do
@@ -139,7 +181,39 @@ function Highlands.build(world, World)
 		part = marker("Windstep game trail", 19, 1.55, 627, "WINDSTEP GAME TRAIL"),
 		text = "Windstep deer flee when approached. Gather venison and hide after a hunt. Use hide and riverwood to forge a trail saddle.",
 	})
-	block("Dock boards", -51, 0.31, 585, 8, 0.62, 7, timber, Enum.Material.WoodPlanks)
+
+	-- Preserve the fishing station identity while extending its physical pier.
+	block("Dock approach boards", -49, 0.31, 585, 12, 0.62, 7, timber, Enum.Material.WoodPlanks)
+	for i = 1, 22 do
+		block(
+			"Extended fishing pier plank",
+			-54 - i * 1.22,
+			0.57,
+			585,
+			1.27,
+			0.32,
+			7.8,
+			timber,
+			Enum.Material.WoodPlanks
+		)
+	end
+	for _, side in { -1, 1 } do
+		for _, x in { -58, -68, -79 } do
+			block("Fishing pier pile", x, -3, 585 + side * 3.35, 0.65, 9.1, 0.65, timber, Enum.Material.Wood)
+		end
+	end
+	-- Move the actual interaction marker along with its label to the middle of the new pier.
+	dock.Position = Vector3.new(-65, 2.05, 585)
+	dock.CanCollide, dock.CanQuery = false, false
+	dock.Transparency = 1
+	for _, x in { -53, -76 } do
+		block("River lantern post", x, 2.3, 581.8, 0.42, 4.2, 0.42, timber, Enum.Material.Wood)
+		local lamp = block("River lantern", x, 4.45, 581.8, 0.65, 0.7, 0.65, wheat, Enum.Material.Neon)
+		lamp.CanCollide, lamp.CanQuery = false, false
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Parent =
+			Color3.fromRGB(255, 191, 117), 25, 2.1, lamp
+	end
 	local campSites = {
 		marker("Upper riverside clearing", -36, 1.55, 610, "CAMP CLEARING"),
 		marker("Lower riverside clearing", -33, 1.55, 645, "CAMP CLEARING"),

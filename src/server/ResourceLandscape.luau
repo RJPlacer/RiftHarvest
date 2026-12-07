@@ -1,4 +1,5 @@
 -- Renewable, accessible resources in all five free homelands.
+local GrimhornTerrain = require(script.Parent.GrimhornTerrain)
 local Resources = {}
 local stone = Color3.fromRGB(83, 89, 88)
 local oreColor = Color3.fromRGB(146, 112, 81)
@@ -42,7 +43,7 @@ local regions: { Region } = {
 	{
 		id = "Barbarian",
 		name = "Grimhorn",
-		mine = Vector3.new(57, 0, 639),
+		mine = GrimhornTerrain.MineCenter,
 		wood = Vector3.new(-27, 0, 592),
 		herbs = Vector3.new(-13, 0, 611),
 		tree = "Highland riverwood tree",
@@ -187,8 +188,8 @@ function Resources.build(world, World)
 		local trunk = block(
 			group,
 			region.tree,
-			Vector3.new(4.6, 1.8, 1.8),
-			at + Vector3.new(0, 2.3, 0),
+			Vector3.new(4.9, 1.8, 1.8),
+			at + Vector3.new(0, 2.15, 0),
 			bark,
 			Enum.Material.Wood,
 			true
@@ -199,14 +200,14 @@ function Resources.build(world, World)
 		local upper = block(
 			group,
 			"Upper trunk",
-			Vector3.new(height - 4.6, 1.35, 1.35),
-			at + Vector3.new(0, (height + 4.6) / 2, 0),
+			Vector3.new(height - 4.3, 1.35, 1.35),
+			at + Vector3.new(0, (height + 4.3) / 2, 0),
 			bark,
 			Enum.Material.Wood,
 			true
 		)
 		upper.Shape = Enum.PartType.Cylinder
-		upper.CFrame *= CFrame.Angles(index * 0.7, 0, math.pi / 2 + 0.07 * (index % 3 - 1))
+		upper.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
 		local pine = region.id == "Dwarf"
 		for limb = 1, 3 do
 			local angle = index * 1.47 + limb * (2 * math.pi / 3)
@@ -333,11 +334,11 @@ function Resources.build(world, World)
 		block(
 			gallery,
 			"Worn lower gallery floor",
-			Vector3.new(21, 0.16, 47),
-			c + Vector3.new(0, 0.08, -44),
+			Vector3.new(21, 0.48, 47),
+			c + Vector3.new(0, 0, -44),
 			Color3.fromRGB(91, 102, 109),
 			Enum.Material.Slate,
-			false
+			true
 		)
 		for _, z in { -24, -31, -41, -54, -65 } do
 			lantern(gallery, c + Vector3.new(0, 7.8, z), c.Y + 10)
@@ -407,7 +408,102 @@ function Resources.build(world, World)
 			c + Vector3.new(-6.5, 0, -17)
 		)
 	end
+	local function highlandMine(group, region)
+		local c = region.mine
+		local rock = Color3.fromRGB(72, 77, 90)
+		local purple = Color3.fromRGB(192, 113, 224)
+		-- Stone is generated as a true hollow terrain mountain. These parts supply visible ore,
+		-- light and supports only; they never form a rectangular room or block a mining ray.
+		for _, side in { -1, 1 } do
+			for i = 1, 4 do
+				local z = -23 + (i - 1) * 11
+				local width = GrimhornTerrain.caveWidth(z)
+				local centerX = GrimhornTerrain.caveOffset(z)
+				local x = centerX + side * (width - 5)
+				local seam = block(
+					group,
+					region.vein,
+					Vector3.new(1, 2.7, 3.3),
+					c + Vector3.new(x, 2.8, z),
+					rock,
+					Enum.Material.Rock,
+					false
+				)
+				seam.Transparency = 1
+				boulder(
+					group,
+					Vector3.new(4.8, 5.6, 6.4),
+					CFrame.new(c + Vector3.new(x + side * 2.65, 2.2, z))
+						* CFrame.Angles(0.16, 0.3 * side, 0.18 * side),
+					rock
+				)
+				for j = -2, 2 do
+					local ore = block(
+						group,
+						"Exposed highland iron vein",
+						Vector3.new(0.38, 0.38 + (j % 3) * 0.12, 0.85 + (j % 2) * 0.4),
+						seam.Position + Vector3.new(-side * 0.35, j * 0.44, j * 0.62),
+						oreColor:Lerp(Color3.fromRGB(184, 161, 136), 0.35),
+						Enum.Material.Metal,
+						false
+					)
+					ore.CFrame *= CFrame.Angles(j * 0.22, 0.18, side * 0.16)
+				end
+				register(region.id .. "Ore" .. (if side < 0 then i else i + 4), seam, "Iron", "Ore", 35)
+			end
+			-- Decorative crystal clusters are deliberately different from harvestable iron.
+			-- No new rewards, mana nodes or progression shortcuts are introduced.
+			for i, z in { -29, -8, 17 } do
+				local x = GrimhornTerrain.caveOffset(z) + side * (GrimhornTerrain.caveWidth(z) - 5.8)
+				for j = 1, 3 do
+					local crystal = block(
+						group,
+						"Inert violet crystal",
+						Vector3.new(0.75 + j * 0.15, 1.9 + j * 0.55, 0.8 + j * 0.14),
+						c + Vector3.new(x + side * 0.7, 1.2 + j * 0.4, z + (j - 2) * 1.25),
+						purple:Lerp(Color3.fromRGB(229, 184, 247), j * 0.12),
+						Enum.Material.Neon,
+						false
+					)
+					crystal.CFrame *= CFrame.Angles(0.18 * j, i * 0.6, side * (0.25 + j * 0.07))
+					if j == 2 then
+						local light = Instance.new("PointLight")
+						light.Color, light.Range, light.Brightness, light.Parent = purple, 17, 1.0, crystal
+					end
+				end
+			end
+		end
+		for _, z in { -18, 7, 26 } do
+			local x = GrimhornTerrain.caveOffset(z)
+			for _, side in { -1, 1 } do
+				block(
+					group,
+					"Tall cavern timber support",
+					Vector3.new(0.9, 11.5, 0.9),
+					c + Vector3.new(x + side * 10, 5.75, z),
+					bark,
+					Enum.Material.Wood,
+					true
+				)
+			end
+			block(
+				group,
+				"Tall cavern crossbeam",
+				Vector3.new(21, 0.9, 1),
+				c + Vector3.new(x, 11.5, z),
+				bark,
+				Enum.Material.Wood,
+				true
+			)
+			lantern(group, c + Vector3.new(x, 9.8, z), c.Y + 11.05)
+		end
+		sign(group, "GRIMHORN CRYSTAL CAVERN\\nIron seams are ready to mine", c + Vector3.new(-6, 0, 35))
+	end
 	local function mine(group, region)
+		if region.id == "Barbarian" then
+			highlandMine(group, region)
+			return
+		end
 		local c = region.mine
 		local localStone = stone:Lerp(region.leaf, 0.10)
 		-- Open entrance at positive Z, walkable floor, no hidden teleport.
@@ -498,11 +594,11 @@ function Resources.build(world, World)
 		block(
 			group,
 			"Packed mine floor",
-			Vector3.new(17, 0.18, 40),
-			c + Vector3.new(0, 0.09, 0),
+			Vector3.new(17, 0.48, 40),
+			c + Vector3.new(0, 0, 0),
 			Color3.fromRGB(116, 100, 81),
 			Enum.Material.Ground,
-			false
+			true
 		)
 		-- Keep supports between or beyond the ore seams so they leave a clear mining approach.
 		for _, z in { -17, -1, 15 } do
@@ -538,9 +634,19 @@ function Resources.build(world, World)
 		for i = 1, 8 do
 			local x = ((i - 1) % 4 - 1.5) * 8
 			local z = if i <= 4 then -7 else 7
-			tree(group, region, i, region.wood + Vector3.new(x, 0, z))
+			if region.id == "Barbarian" then
+				local offset = if i <= 4
+					then Vector3.new(if i % 2 == 0 then 3 else -15, 0, if i <= 2 then 3 else 33)
+					else Vector3.new(60 + (i % 2) * 18, 0, if i <= 6 then 78 else 94)
+				tree(group, region, i, region.wood + offset)
+			else
+				tree(group, region, i, region.wood + Vector3.new(x, 0, z))
+			end
 		end
 		sign(group, region.name .. " woodland\nChop Riverwood", region.wood + Vector3.new(0, 0, 13))
+		if region.id == "Barbarian" then
+			sign(group, "UPPER HIGHLAND GROVE\nChop Riverwood", Vector3.new(29, 0, 663))
+		end
 		for i = 1, 6 do
 			herb(
 				group,

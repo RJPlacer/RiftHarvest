@@ -191,8 +191,33 @@ The local Studio engine probe checks access from the trail to the chamber, obstr
 
 ### Ashen Hollow opening
 
-New characters arrive on the old imperial road facing the Castle of Origins. Follow the stone road through the gatehouse to the Altar of Origins, beneath the Broken Seraph statue. Choose your ancestry and appearance at the altar, then take the Ancestral Gate on the east side of the courtyard. The cooler lighting in Ashen Hollow is local to the region.
+New characters arrive on the old imperial road facing the Castle of Origins. Follow the stone road through the gatehouse to the Altar of Origins, beneath the Broken Seraph statue. Choose your ancestry and appearance at the altar, then follow the south road to the open Ancestral Gate clearing in the east meadow (X=44, Z=120). The cooler lighting in Ashen Hollow is local to the region.
 
 Lantern Market is east of the approach. After visiting your homeland, speak to Mara at the stall to buy a Trail Ration for two coins or sell a Rift Hide for one. These trades use the same in-game coins awarded by quests and encounters. The market house and the abandoned watch house both have usable staircases.
 
 The Chapel of the Last Light and its graveyard are west of the castle. The stone bridge crosses a real defensive ditch east of the ruins, with escape steps at its south end. Blackridge Cavern is a walk-in mountain chamber northwest of the chapel and has a survey inscription at the back.
+
+### Update 9 — Gate clearing and continuous landscape
+
+The Ancestral Gate is a separate outdoor landmark approached by a footpath from the imperial road. The old church-side gate and travel opening are gone. New characters are oriented toward the church. The meadow and Grimhorn valley use continuous terrain at the same ground level instead of overlapping flat Parts and raised grass rectangles. The existing defensive ditch is retained as a grid-aligned terrain opening. Both decorative ponds are now irregular shallow terrain basins with terrain water; nearby random scenery is excluded from the water and gate path. Existing resource coordinates, gameplay rules, and save schema are unchanged.
+
+Studio acceptance: check the church entrance and altar, gate prompt from the road, all homeland arrivals, the defensive bridge and its escape steps, the actual water and its walkable shoreline, the Sylvaris road, Grimhorn approach, Irondeep mine and lower gallery, and the absence of terrain grass inside the principal structures. Inspect the new terrain boundaries, tree placement, rendering performance and Output in a live Studio session. This is a procedural terrain pass, not imported Blender mesh art.
+
+
+### Update 10 — Gate redesign and church floor fix
+
+The Ancestral Gate is an outdoor stone arch with layered piers, a clear opening and shallow steps. The Church of Origins clears terrain from the nave during church construction and uses a single level collision floor with decorative marble and slate tiles. The visible altar remains solid; its separate invisible interaction anchor sits in the aisle, preserving server-side range and line-of-sight validation. Retest the awakening menu, appearance selection, gate travel and church floor in Studio before committing.
+
+
+### Update 10.2 — Raised churches and terrain integration
+
+Both Ashen Hollow churches now stand on raised masonry foundations with accessible stone stairs. The main church's tiled floor, altar, invisible awakening target, stained glass and statue are elevated together; the Last Light chapel's memorial moves with its building, while graves remain at the original ground level. The final placement pass protects known castle, cottage, market, cavern, mine, clan, terrace, dock and gate footprints from terrain encroachment. It avoids deliberately filling the ponds and defensive ditch. Resource tree trunks now share a continuous vertical axis and mining floors are solid. All five homeland return gates have arch geometry and separate clear interaction targets, and return players to the open Ancestral Gate path. Existing range and line-of-sight validation remains in place. The Studio-only `[WorldAudit]` output reports terrain overlap on registered interactables and blocked portal/altar approach rays; it is not a substitute for traversal, rendering or multiplayer tests.
+
+Studio acceptance: walk up and down both churches; awaken and select a circlet; travel out and return through each of the five gates; test Grimhorn and Irondeep mine entrances, all ore seams and the lower Mithril gallery; inspect farms, hearths, stable, camps, river dock, cottage thresholds, ponds, bridge and defensive ditch, dark homeland stations, and resource-tree joins. Use actual Studio Output and report warnings before committing.
+
+
+### Update 11 — Grimhorn alpine valley and crystal cavern
+
+The central Highlands settlement retains its existing roles, stations, quests and return gate. The valley terrain extends west/east and south, with noise-varied mountain ridges and patchy snow outside the playable core. A real terrain-water river replaces the submerged glass river; the wider bridge and fishing pier span the new channel. The fishing marker moves onto the pier and preserves its existing action. The old square Grimhorn mine is replaced by an eastern terrain cavern with eight existing iron-node IDs, tall supports, violet decorative crystals and lanterns. The other homelands and Irondeep lower gallery are unchanged. Riverwood locations are split into two groves. Weather recognizes the wider Highlands and terrain cave roofs. Mount range is intentionally unchanged until expanded traversal tests are available.
+
+Studio acceptance: verify the river water probe, swim across the channel, cross the bridge, fish from the pier, inspect the widened valley and mountain silhouette, walk to the cavern entrance (near X=116, Z=690), enter and mine all eight seams, check terrain shelter during rain, and inspect the return gate, mentor, hearth, terraces, pasture and camps. The approved concept art is a visual target; this procedural implementation does not include imported custom meshes, waterfalls or a branching cave network.

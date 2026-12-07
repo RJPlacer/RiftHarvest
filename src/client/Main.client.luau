@@ -389,7 +389,9 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 		else Color3.fromRGB(198, 126, 93)
 	objective.Text = if not awakened
 		then "Read inscriptions or approach the Altar of Origins."
-		elseif not s.Arrived then "Choose a circlet at the altar, then cross the Ancestral Gate."
+		elseif
+			not s.Arrived
+		then "Choose a circlet at the altar, then follow the south road to the Ancestral Gate in the east meadow."
 		elseif s.Role == "" then "Speak to the homeland mentor and choose a combat role."
 		elseif s.InRift then "Sentinel "
 			.. s.BossHealth

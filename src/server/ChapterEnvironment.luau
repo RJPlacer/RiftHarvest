@@ -37,29 +37,209 @@ function Environment.build(world, World)
 		world.nodes[id] = { part = part, item = item, ready = 0, safe = true, rift = rift }
 	end
 	world.clues, world.rests, world.mentors, world.forges = {}, {}, {}, {}
-	world.originGate = box("Ancestral Gate", 18, 2, 8, 2, 4, 1, bronze)
-	world.originGate.Transparency = 1
-	world.originGate.CanCollide = false
-	world.originGate.CanQuery = false
-	for _, x in { 13.6, 22.4 } do
-		box("Ancestral Gate pillar", x, 3.65, 8, 1.35, 7.3, 2, slate, Enum.Material.Cobblestone)
+
+	-- The gate uses local X for width, Y for height and Z for depth.
+	local gateCenter = Vector3.new(44, 0, 120)
+	local gateFrame = CFrame.lookAt(gateCenter, gateCenter + Vector3.new(-1, 0, 0))
+	local gate = Instance.new("Model")
+	gate.Name, gate.Parent = "Ancestral Gate Clearing", root
+	local stone = Color3.fromRGB(126, 129, 120)
+	local pale = Color3.fromRGB(161, 163, 153)
+	local aged = Color3.fromRGB(93, 100, 92)
+	local function gatePiece(name, offset, size, color, material, solid, rotation)
+		local cf = gateFrame * CFrame.new(offset) * (rotation or CFrame.identity)
+		local part = World.part(gate, name, size, cf.Position, color, material)
+		part.CFrame = cf
+		part.CanCollide, part.CanQuery = solid == true, solid == true
+		return part
 	end
-	box("Ancestral Gate lintel", 18, 7.55, 8, 10.4, 1.05, 2.3, slate, Enum.Material.Cobblestone)
-	local sigil = box(
-		"Ancestral Gate sigil",
-		18,
-		7.43,
-		9.25,
-		1.25,
-		1.25,
-		0.24,
-		Color3.fromRGB(136, 210, 170),
-		Enum.Material.Neon
+	Scenery.disk(
+		gate,
+		"Weathered waygate paving",
+		gateCenter + Vector3.new(0, 0.25, 0),
+		11,
+		10,
+		aged,
+		Enum.Material.Slate
 	)
-	sigil.CFrame *= CFrame.Angles(0, 0, math.pi / 4)
-	sigil.CanCollide = false
-	sigil.CanQuery = false
-	World.label(world.originGate, "ANCESTRAL GATE")
+	local path = World.part(
+		gate,
+		"Meadow waygate path",
+		Vector3.new(31, 0.12, 6.5),
+		Vector3.new(22, 0.24, 120),
+		Color3.fromRGB(115, 102, 80),
+		Enum.Material.Ground
+	)
+	path.CanCollide, path.CanQuery = false, false
+	-- Broad threshold and three shallow steps on the road-facing side (-Z).
+	gatePiece(
+		"Waygate stone platform",
+		Vector3.new(0, 0.36, 0),
+		Vector3.new(14.6, 0.72, 7.4),
+		stone,
+		Enum.Material.Slate,
+		true
+	)
+	for i = 1, 3 do
+		local rise = i * 0.18
+		gatePiece(
+			"Worn entrance step",
+			Vector3.new(0, rise / 2, -7.1 + i * 1.05),
+			Vector3.new(9.2, rise, 1.12),
+			pale,
+			Enum.Material.Slate,
+			true
+		)
+	end
+	-- Tall, layered piers and masonry courses. The walk-through opening stays clear.
+	for _, side in { -1, 1 } do
+		local x = side * 4.85
+		gatePiece(
+			"Carved pier plinth",
+			Vector3.new(x, 1.08, 0),
+			Vector3.new(3.65, 0.72, 3.7),
+			aged,
+			Enum.Material.Cobblestone,
+			true
+		)
+		gatePiece(
+			"Pier base molding",
+			Vector3.new(x, 1.55, 0),
+			Vector3.new(3.18, 0.42, 3.25),
+			pale,
+			Enum.Material.Slate,
+			true
+		)
+		gatePiece(
+			"Ancient stone pier",
+			Vector3.new(x, 4.65, 0),
+			Vector3.new(2.7, 5.8, 2.8),
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+		for i = 1, 4 do
+			gatePiece(
+				"Pier masonry joint",
+				Vector3.new(x, 1.76 + i * 1.12, -1.41),
+				Vector3.new(2.7, 0.045, 0.035),
+				aged,
+				Enum.Material.Slate,
+				false
+			)
+		end
+		for _, trim in { -1, 1 } do
+			gatePiece(
+				"Carved vertical pilaster",
+				Vector3.new(x + trim * 0.82, 4.66, -1.54),
+				Vector3.new(0.31, 5.42, 0.34),
+				pale,
+				Enum.Material.Slate,
+				false
+			)
+		end
+		gatePiece(
+			"Pier capital",
+			Vector3.new(x, 7.64, 0),
+			Vector3.new(3.3, 0.48, 3.35),
+			pale,
+			Enum.Material.Slate,
+			true
+		)
+		gatePiece(
+			"Outer buttress",
+			Vector3.new(side * 6.5, 3.7, 0.33),
+			Vector3.new(1.12, 5.2, 3.25),
+			aged,
+			Enum.Material.Cobblestone,
+			true
+		)
+		gatePiece(
+			"Buttress coping",
+			Vector3.new(side * 6.5, 6.5, 0.33),
+			Vector3.new(1.55, 0.42, 3.65),
+			pale,
+			Enum.Material.Slate,
+			true
+		)
+		gatePiece(
+			"Waygate lantern pedestal",
+			Vector3.new(side * 7.65, 0.66, -5.6),
+			Vector3.new(1.2, 1.32, 1.2),
+			aged,
+			Enum.Material.Slate,
+			true
+		)
+		local flame = gatePiece(
+			"Waygate lantern",
+			Vector3.new(side * 7.65, 1.69, -5.6),
+			Vector3.new(0.62, 0.74, 0.62),
+			Color3.fromRGB(151, 227, 203),
+			Enum.Material.Neon,
+			false
+		)
+		local light = Instance.new("PointLight")
+		light.Color, light.Brightness, light.Range, light.Parent = flame.Color, 1.35, 19, flame
+	end
+	-- Segmented round arch, rather than a single straight lintel.
+	local radius, spring = 4.85, 7.85
+	for i = 0, 12 do
+		local angle = i * math.pi / 12
+		local x, y = math.cos(angle) * radius, spring + math.sin(angle) * radius
+		local rotation = CFrame.Angles(0, 0, angle - math.pi / 2)
+		local keystone = i == 6
+		gatePiece(
+			if keystone then "Carved arch keystone" else "Ancient arch voussoir",
+			Vector3.new(x, y, 0),
+			Vector3.new(1.38, if keystone then 1.9 else 1.36, 2.7),
+			if i % 3 == 0 then pale else stone,
+			Enum.Material.Cobblestone,
+			true,
+			rotation
+		)
+		gatePiece(
+			"Arch relief border",
+			Vector3.new(x, y, -1.43),
+			Vector3.new(1.36, 0.48, 0.23),
+			pale,
+			Enum.Material.Slate,
+			false,
+			rotation
+		)
+	end
+	local medallion = gatePiece(
+		"Ancestral carved seal",
+		Vector3.new(0, 12.68, -1.58),
+		Vector3.new(0.32, 1.8, 1.8),
+		aged,
+		Enum.Material.Slate,
+		false,
+		CFrame.Angles(0, math.pi / 2, 0)
+	)
+	medallion.Shape = Enum.PartType.Cylinder
+	gatePiece(
+		"Waygate rune",
+		Vector3.new(0, 12.68, -1.78),
+		Vector3.new(0.82, 0.82, 0.13),
+		Color3.fromRGB(136, 210, 170),
+		Enum.Material.Neon,
+		false,
+		CFrame.Angles(0, 0, math.pi / 4)
+	)
+	-- Keep the same server interaction reference; approach center remains unobstructed.
+	world.originGate = gatePiece(
+		"Ancestral Gate",
+		Vector3.new(0, 2.8, -1.8),
+		Vector3.new(1, 1, 1),
+		pale,
+		Enum.Material.Slate,
+		false
+	)
+	world.originGate.Transparency = 1
+	World.label(world.originGate, "ANCESTRAL GATE\nTravel to your homeland")
+	local guide = box("Ancestral Gate trail sign", 10, 1.8, 116.5, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
+	guide.CanCollide, guide.CanQuery = false, false
+	World.label(guide, "ANCESTRAL GATE\nFollow the east footpath")
 	world.villageForge = marker("Abandoned blacksmith forge", 34, 66, bronze)
 	World.label(world.villageForge, "HOLLOW FORGE")
 	sign(

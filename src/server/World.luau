@@ -5,6 +5,8 @@ local DarkHomelands = require(script.Parent.DarkHomelands)
 local Resources = require(script.Parent.ResourceLandscape)
 local AshenHollow = require(script.Parent.AshenHollow)
 local Landscape = require(script.Parent.Landscape)
+local SiteGround = require(script.Parent.SiteGround)
+local GrimhornTerrain = require(script.Parent.GrimhornTerrain)
 local World = {}
 local stone = Color3.fromRGB(101, 108, 101)
 function World.part(parent, name, size, position, color, material)
@@ -98,15 +100,6 @@ function World.build()
 		awakeningSpawn = AshenHollow.Arrival,
 	}
 	AshenHollow.ground(root)
-	Scenery.disk(
-		root,
-		"Old village commons",
-		Vector3.new(0, 0.13, 26),
-		83,
-		102,
-		Color3.fromRGB(112, 106, 81),
-		Enum.Material.Ground
-	)
 	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
 	road(root, Vector3.new(0, 0.28, 130), Vector3.new(0, 0.28, -190), 14)
 	for i, site in
@@ -322,6 +315,8 @@ function World.build()
 	self.darkHomelands = DarkHomelands.build(self, World)
 	Resources.build(self, World)
 	Landscape.build(self)
+	GrimhornTerrain.build(self)
+	SiteGround.build(self, World)
 	return self
 end
 function World.visible(character, target, position)

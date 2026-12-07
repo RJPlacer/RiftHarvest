@@ -273,6 +273,9 @@ function GameService:teleport(player, position, facing)
 		end
 	end
 end
+function GameService:returnToHollow(player)
+	self:teleport(player, self.world.hollowReturn or Vector3.new(0, 5, 23), self.world.hollowReturnFacing)
+end
 function GameService:arriveHome(player, race)
 	local facing = self.world.homeFacing
 	self:teleport(player, self.world.homes[race], facing and facing[race])
@@ -356,7 +359,11 @@ function GameService:character(player, character)
 	if session.data.Arrived and Catalog.Races[race] then
 		self:arriveHome(player, race)
 	else
-		self:teleport(player, self.world.awakeningSpawn or Vector3.new(0, 5, 19))
+		self:teleport(
+			player,
+			self.world.awakeningSpawn or Vector3.new(0, 5, 19),
+			if self.world.awakeningSpawn then Vector3.new(0, 0, -1) else nil
+		)
 	end
 	h.Died:Connect(function()
 		Mount.dismount(self, player)
@@ -413,7 +420,7 @@ function GameService:finishRift(victory)
 				s.data.XP += 100
 				s.data.RiftWins += 1
 			end
-			self:teleport(player, Vector3.new(0, 5, 23))
+			self:returnToHollow(player)
 			self:send(
 				player,
 				if victory
@@ -553,7 +560,7 @@ function GameService:handle(player, action, arg)
 		p.Quest = math.max(p.Quest, 1)
 		self:send(
 			player,
-			"Choose a circlet, then cross the Ancestral Gate beside the altar.",
+			"Choose a circlet, then follow the road south to the Ancestral Gate in the east meadow.",
 			false,
 			"Appearance"
 		)
@@ -816,8 +823,10 @@ function GameService:handle(player, action, arg)
 		if pad and self:near(player, pad) then
 			self.participants[player] = nil
 			player:SetAttribute("InRift", false)
-			self:teleport(player, Vector3.new(0, 5, 23))
+			self:returnToHollow(player)
 			self:send(player, "You return to Ashen Hollow.")
+		else
+			self:send(player, "Approach the open side of the return gate; the route must be clear.")
 		end
 	elseif action == "Drop" then
 		self:drop(player, p, arg, root)

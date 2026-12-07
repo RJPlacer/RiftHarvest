@@ -38,7 +38,7 @@ local precipitation = { Rain = 10, Storm = 15 }
 
 function Weather.at(g, position, now)
 	local elapsed = now - g.weatherStarted
-	if g.world.highlands and math.abs(position.X) <= 97 and position.Z >= 504 and position.Z <= 762 then
+	if g.world.highlands and math.abs(position.X) <= 220 and position.Z >= 504 and position.Z <= 864 then
 		return highlandSky(elapsed)
 	end
 	if Region.keyAt(g, position) == "Marsh" then
@@ -60,7 +60,7 @@ local function shelterAt(g, position)
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { g.world.root }
+	params.FilterDescendantsInstances = { g.world.root, workspace.Terrain }
 	params.RespectCanCollide = true
 	return workspace:Raycast(position, Vector3.new(0, 28, 0), params) ~= nil
 end

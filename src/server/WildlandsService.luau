@@ -235,9 +235,13 @@ function Wildlands.action(g, player, session, action, now)
 	if action == "Travel" and g:near(player, w.gate) then
 		g:arriveHome(player, "Barbarian")
 		g:send(player, "Grimhorn Highlands. Gather oat seed and visit the terraces.")
-	elseif action == "Leave" and g:near(player, g.world.returnPads.Barbarian) then
-		g:teleport(player, Vector3.new(0, 5, 23))
-		g:send(player, "You return to Ashen Hollow.")
+	elseif action == "Leave" then
+		if g:near(player, g.world.returnPads.Barbarian) then
+			g:returnToHollow(player)
+			g:send(player, "You return to Ashen Hollow.")
+		else
+			g:send(player, "Approach the open side of the Grimhorn return gate; the route must be clear.")
+		end
 	elseif action == "Seed" and g:near(player, w.seed) then
 		-- The rack gives a replacement only when the player has no seed or standing crop.
 		if p.Wildlands.Planted or (p.Inventory.HighlandSeed or 0) > 0 then

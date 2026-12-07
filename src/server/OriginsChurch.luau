@@ -124,26 +124,48 @@ end
 function Church.build(parent)
 	local nave = Instance.new("Folder")
 	nave.Name, nave.Parent = "Church of Origins", parent
+	-- Excavate only the interior footprint. Terrain uses a 4-stud voxel grid.
+	-- The castle court is already supported by its solid foundation beneath this floor.
+	-- Leave the surrounding meadow, ditch and all other terrain unchanged.
+	workspace.Terrain:FillBlock(CFrame.new(0, 2, -6), Vector3.new(32, 12, 44), Enum.Material.Air)
 	block(
 		nave,
 		"Nave floor",
-		Vector3.new(0, 0.28, -6.8),
-		Vector3.new(29.5, 0.32, 45),
+		Vector3.new(0, 0.17, -6.8),
+		Vector3.new(29.5, 0.8, 45),
 		stone,
 		true,
 		Enum.Material.Slate
 	)
-	for i = 1, 10 do
-		block(
-			nave,
-			"Processional floor tile",
-			Vector3.new(0, 0.49, 14 - i * 3.9),
-			Vector3.new(8.65, 0.12, 3.76),
-			worn:Lerp(stone, 0.38 + i % 3 * 0.15),
-			false,
-			Enum.Material.Marble
-		)
+	-- All tiles lie on one solid floor, with narrow mortar joints and no collision seams.
+	for row = 0, 14 do
+		for col = -4, 4 do
+			local isAisle = math.abs(col) <= 1
+			local shade = if isAisle
+				then worn:Lerp(stone, 0.14 + (row + col) % 3 * 0.06)
+				else stone:Lerp(worn, 0.23 + (row + col) % 4 * 0.065)
+			local tile = block(
+				nave,
+				if isAisle then "Processional marble flagstone" else "Nave slate flagstone",
+				Vector3.new(col * 3.22, 0.61, -27.8 + row * 3),
+				Vector3.new(3.16, 0.08, 2.94),
+				shade,
+				false,
+				if isAisle then Enum.Material.Marble else Enum.Material.Slate
+			)
+			tile.CastShadow = false
+		end
 	end
+	-- Short stone sill transitions from the lower courtyard to the new level floor.
+	block(
+		nave,
+		"Church entrance sill",
+		Vector3.new(0, 0.23, 16),
+		Vector3.new(8.6, 0.46, 1.6),
+		worn,
+		true,
+		Enum.Material.Slate
+	)
 	for _, side in { -1, 1 } do
 		block(
 			nave,
@@ -186,17 +208,8 @@ function Church.build(parent)
 		end
 		for _, z in { 8, -2, -13, -23 } do
 			local x = 14.9 * side
-			-- The first bay stays open at floor level for the ancestral gate beside the church.
-			if z ~= 8 then
-				block(
-					nave,
-					"Nave masonry wall",
-					Vector3.new(x, 4.7, z),
-					Vector3.new(2, 9.4, 10.2),
-					stone,
-					true
-				)
-			end
+			-- The Ancestral Gate is outside; the nave no longer needs a travel passage.
+			block(nave, "Nave masonry wall", Vector3.new(x, 4.7, z), Vector3.new(2, 9.4, 10.2), stone, true)
 			block(
 				nave,
 				"Clerestory stone",
@@ -215,9 +228,7 @@ function Church.build(parent)
 					true
 				)
 			end
-			if z ~= 8 then
-				glassWindow(nave, Vector3.new(x - side * 1.08, 9.3, z), true)
-			end
+			glassWindow(nave, Vector3.new(x - side * 1.08, 9.3, z), true)
 			local columnX = side * 8.5
 			cylinder(nave, "Nave column", Vector3.new(columnX, 6.75, z), 12.8, 0.69, worn, true)
 			cylinder(nave, "Column base", Vector3.new(columnX, 0.63, z), 0.74, 1.02, stone, true)

@@ -15,24 +15,68 @@ local rift = Color3.fromRGB(141, 211, 202)
 local trench = { west = 69, east = 87, north = -58, south = -9, depth = 6 }
 
 -- Leave a real opening in the meadow's collision surface for the old defensive ditch.
+
 function Hollow.ground(root)
-	local function ground(x1, x2, z1, z2)
+	local terrain = workspace.Terrain
+	-- Terrain voxels use a four-stud grid. All flat ground ends at the same Y=0.
+	-- Leave a slightly wider grid-aligned cutout for the existing ditch and bridge.
+	local function ground(x1, x2, z1, z2, material)
+		terrain:FillBlock(
+			CFrame.new((x1 + x2) / 2, -6, (z1 + z2) / 2),
+			Vector3.new(x2 - x1, 12, z2 - z1),
+			material
+		)
+	end
+	ground(-492, 68, -552, 352, Enum.Material.Grass)
+	ground(88, 492, -552, 352, Enum.Material.Grass)
+	ground(68, 88, -552, -60, Enum.Material.Grass)
+	ground(68, 88, -8, 352, Enum.Material.Grass)
+	-- Match the old ditch's exact non-voxel-aligned edge with narrow flush shoulders.
+	-- The end strip keeps the last existing escape step connected to firm ground.
+	for _, edge in
+		{
+			{ 67, 69, -58, -9 },
+			{ 87, 89, -58, -9 },
+			{ 68, 88, -61, -58 },
+			{ 68, 88, -9, -6 },
+		}
+	do
 		Scenery.part(
 			root,
-			"Vaeltharyn meadow",
-			Vector3.new(x2 - x1, 2, z2 - z1),
-			CFrame.new((x1 + x2) / 2, -1, (z1 + z2) / 2),
-			Color3.fromRGB(93, 117, 68),
-			Enum.Material.Grass,
+			"Flush ditch shoulder",
+			Vector3.new(edge[2] - edge[1], 2, edge[4] - edge[3]),
+			CFrame.new((edge[1] + edge[2]) / 2, -1.02, (edge[3] + edge[4]) / 2),
+			ash,
+			Enum.Material.Ground,
 			true
 		)
 	end
-	ground(-490, trench.west, -550, 350)
-	ground(trench.east, 490, -550, 350)
-	ground(trench.west, trench.east, -550, trench.north)
-	ground(trench.west, trench.east, trench.south, 350)
+	-- Keep churches, houses, roads and mines free of tall terrain decorations.
+	-- These fills are level material changes, not raised platforms; none crosses the ditch.
+	for _, area in
+		{
+			{ -96, 68, -84, 100 },
+			{ 88, 144, -60, 84 },
+			{ -292, 292, 8, 24 },
+			{ -8, 8, -192, 132 },
+			{ -144, -92, -152, -92 },
+			{ -232, -204, -72, -24 },
+			{ -72, -32, -76, -32 },
+			{ 32, 68, -88, -44 },
+			{ -96, -52, 24, 68 },
+			{ 36, 80, -4, 40 },
+			{ -76, -32, 56, 96 },
+			{ 32, 76, 56, 96 },
+			{ -116, -76, 128, 172 },
+			{ 72, 116, 140, 180 },
+			{ 292, 324, -108, -16 },
+			{ 0, 56, 112, 128 },
+			{ 32, 56, 108, 132 },
+		}
+	do
+		ground(area[1], area[2], area[3], area[4], Enum.Material.Ground)
+	end
 end
-
 local function group(parent, name)
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = name, parent
@@ -168,6 +212,65 @@ local function paving(parent, a, b, width, seed)
 				false
 			)
 		end
+	end
+end
+
+-- Lift a complete structure, including its interactive markers, without changing horizontal layout.
+local function raiseParts(folder, height)
+	for _, child in folder:GetDescendants() do
+		if child:IsA("BasePart") then
+			child.CFrame += Vector3.new(0, height, 0)
+		end
+	end
+end
+
+local function foundationAndStairs(parent, x, z, width, depth, front, stairWidth, rise, count)
+	local foundationBottom = -4.2
+	local foundationHeight = rise - foundationBottom
+	piece(
+		parent,
+		"Raised church masonry foundation",
+		x,
+		foundationBottom + foundationHeight / 2,
+		z,
+		width,
+		foundationHeight,
+		depth,
+		slate,
+		Enum.Material.Cobblestone,
+		true
+	)
+	-- Steps begin at the existing ground plane and finish at the doorway threshold.
+	local run = 0.98
+	for i = 1, count do
+		local height = rise * i / count
+		local stepZ = front + (count - i + 0.5) * run
+		piece(
+			parent,
+			"Church entrance stair",
+			x,
+			height / 2,
+			stepZ,
+			stairWidth,
+			height,
+			run + 0.04,
+			ash,
+			Enum.Material.Slate,
+			true
+		)
+		piece(
+			parent,
+			"Weathered stair nosing",
+			x,
+			height + 0.018,
+			stepZ + run / 2 - 0.09,
+			stairWidth,
+			0.035,
+			0.17,
+			pale,
+			Enum.Material.Slate,
+			false
+		)
 	end
 end
 
@@ -351,7 +454,10 @@ local function court(root, world)
 			0
 		)
 	end
-	world.altar = piece(root, "Altar of Origins", 0, 1.9, 0, 8.5, 2.6, 5, slate, Enum.Material.Marble, true)
+	piece(church, "Altar stone pedestal", 0, 1.9, 0, 8.5, 2.6, 5, slate, Enum.Material.Marble, true)
+	-- Put the prompt and server raycast target in the aisle, not inside solid masonry.
+	world.altar = piece(church, "Altar of Origins", 0, 2.8, 4.65, 1, 1, 1, slate, Enum.Material.Marble, false)
+	world.altar.Transparency = 1
 	piece(church, "Altar reliquary slab", 0, 3.32, -0.2, 11.3, 0.63, 6.45, pale, Enum.Material.Marble, true)
 	seam(church, "Split mosaic", {
 		Vector3.new(5, 0.77, 6),
@@ -382,6 +488,9 @@ local function court(root, world)
 		end
 	end
 	plaque(church, 0, 2.27, 2.63, "ALTAR OF ORIGINS")
+	-- Elevate the complete Gothic nave, including altar, statue, windows and prompt.
+	raiseParts(church, 3.2)
+	foundationAndStairs(ruins, 0, -6.8, 30.1, 46.4, 16.4, 9.1, 3.65, 10)
 end
 
 local function bridge(root)
@@ -579,6 +688,26 @@ local function chapel(root, world)
 		part = inscription,
 		text = "We kept one light for the missing. The names on these stones belong to those still waiting for dawn.",
 	})
+	-- A raised tiled ruin, independent of its ground-level graveyard.
+	for row = 0, 8 do
+		for col = -3, 3 do
+			piece(
+				church,
+				"Chapel stone flagstone",
+				x + col * 2.92,
+				0.52,
+				z - 12 + row * 3,
+				2.86,
+				0.055,
+				2.94,
+				ash:Lerp(pale, 0.12 + (row + col) % 3 * 0.13),
+				Enum.Material.Slate,
+				false
+			)
+		end
+	end
+	raiseParts(church, 2.5)
+	foundationAndStairs(church, x, z, 21.6, 27.4, z + 13.7, 8.0, 2.98, 8)
 	for i = 1, 12 do
 		local px = -80 + (i - 1) % 3 * 5.1
 		local pz = -4 - math.floor((i - 1) / 3) * 5.3
@@ -617,7 +746,7 @@ local function chapel(root, world)
 		)
 	end
 	paving(church, Vector3.new(-15, 0.55, 23), Vector3.new(-58, 0.55, 23), 6, 246)
-	paving(church, Vector3.new(-58, 0.5, 23), Vector3.new(-58, 0.5, -2), 5.6, 269)
+	paving(church, Vector3.new(-58, 0.5, 23), Vector3.new(-58, 0.5, 5), 5.6, 269)
 end
 
 local function buildCavern(root, world)
