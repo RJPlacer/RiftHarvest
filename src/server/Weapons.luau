@@ -78,14 +78,17 @@ local function attach(state, drawn)
 	state.grip.Part1.Parent:SetAttribute("WeaponDrawn", drawn)
 end
 
-function Weapons.mount(character, folder, race, role, equipped)
+function Weapons.mount(character, folder, race, role, equipped, shield)
 	armed[character] = nil
 	local kind = if role == "Archer"
 		then "Bow"
 		elseif role == "Mage" then "Staff"
 		elseif role == "Cleric" then "Crozier"
 		elseif role == "Assassin" then "Dagger"
-		elseif role == "Warrior" then "Sword"
+		elseif role == "Warrior" then (if equipped
+				and (equipped.WeaponStyle == "Battleaxe" or equipped.WeaponStyle == "Hatchet")
+			then "Axe"
+			else "Sword")
 		else ""
 	if kind == "" then
 		return
@@ -93,8 +96,10 @@ function Weapons.mount(character, folder, race, role, equipped)
 	local side = if kind == "Bow" then "Left" else "Right"
 	local hand = character:FindFirstChild(side .. "Hand") or character:FindFirstChild(side .. " Arm")
 	local upper = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-	local greatblade = kind == "Sword" and ((equipped and equipped.Ancestry) or race) == "Barbarian"
-	local waistWeapon = (kind == "Sword" and not greatblade) or kind == "Dagger"
+	local greatblade = kind == "Sword" and not equipped and race == "Barbarian"
+	local heavyAxe = kind == "Axe" and equipped and equipped.WeaponStyle == "Battleaxe"
+	local heavy = greatblade or heavyAxe
+	local waistWeapon = ((kind == "Sword" or kind == "Axe") and not heavy) or kind == "Dagger"
 	local torso = if waistWeapon then character:FindFirstChild("LowerTorso") or upper else upper
 	if not hand or not hand:IsA("BasePart") or not torso or not torso:IsA("BasePart") then
 		return
@@ -104,12 +109,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 	end
 	local style = styles[(equipped and equipped.Ancestry) or race]
 	local oak, bronze, silver = style.timber, style.trim, style.edge
-	folder:SetAttribute(
-		"WeaponName",
-		if equipped and (equipped.Ancestry or equipped.Role)
-			then equipped.Name
-			else Catalog.StarterGear[race][role]
-	)
+	folder:SetAttribute("WeaponName", if equipped then equipped.Name else Catalog.StarterGear[race][role])
 	local function part(name, size, at, color, material, shape)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -137,7 +137,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 	elseif kind == "Staff" or kind == "Crozier" then
 		offset *= CFrame.Angles(-0.22, 0, -0.18)
 	end
-	local stowOffset = if greatblade
+	local stowOffset = if heavy
 		then CFrame.new(0.15, -0.65, 0.5 * torso.Size.Z + 0.28) * CFrame.Angles(0, 0, -0.72)
 		elseif waistWeapon then CFrame.new(0.5 * torso.Size.X + 0.16, 0.24, 0.10) * CFrame.Angles(
 			math.rad(150),
@@ -151,7 +151,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 		)
 	local handle = part(
 		"Rift" .. kind .. "Grip",
-		if greatblade then Vector3.new(0.27, 1.16, 0.27) else Vector3.new(0.23, 0.72, 0.23),
+		if heavy then Vector3.new(0.27, 1.16, 0.27) else Vector3.new(0.23, 0.72, 0.23),
 		torso.CFrame * stowOffset,
 		oak,
 		wood
@@ -179,7 +179,10 @@ function Weapons.mount(character, folder, race, role, equipped)
 	end
 	if kind == "Sword" then
 		local shoulder = if greatblade then 0.61 else 0.38
-		fitted("Forged blade", style.blade, CFrame.new(0, shoulder + style.blade.Y / 2, 0), silver, metal)
+		local blade = if not greatblade and race == "Barbarian"
+			then Vector3.new(0.42, 2.5, 0.18)
+			else style.blade
+		fitted("Forged blade", blade, CFrame.new(0, shoulder + blade.Y / 2, 0), silver, metal)
 		if greatblade then
 			fitted(
 				"Greatblade fuller",
@@ -214,6 +217,30 @@ function Weapons.mount(character, folder, race, role, equipped)
 					metal
 				)
 			end
+		end
+	elseif kind == "Axe" then
+		local length = if heavyAxe then 3.3 else 1.95
+		local crown = length - 0.45
+		fitted("Axe haft", Vector3.new(0.23, length, 0.23), CFrame.new(0, length / 2 - 0.42, 0), oak, wood)
+		fitted("Axe collar", Vector3.new(0.36, 0.38, 0.36), CFrame.new(0, crown, 0), bronze, metal)
+		local headSides: { number } = if heavyAxe then { -1, 1 } else { 1 }
+
+		for _, sideSign in ipairs(headSides) do
+			local width = if heavyAxe then 0.92 else 0.64
+			fitted(
+				"Axe head",
+				Vector3.new(width, if heavyAxe then 1.32 else 0.94, 0.24),
+				CFrame.new(sideSign * width * 0.55, crown - 0.08, 0),
+				silver,
+				metal
+			)
+			fitted(
+				"Axe cutting edge",
+				Vector3.new(0.12, if heavyAxe then 1.38 else 1.0, 0.27),
+				CFrame.new(sideSign * width * 1.08, crown - 0.08, 0),
+				Color3.fromRGB(222, 230, 235),
+				metal
+			)
 		end
 	elseif kind == "Dagger" then
 		local length = style.daggerLength
@@ -301,6 +328,30 @@ function Weapons.mount(character, folder, race, role, equipped)
 			Enum.Material.Neon,
 			if style == styles.Dwarf then Enum.PartType.Block else Enum.PartType.Ball
 		)
+	end
+	if shield and equipped and equipped.ShieldCompatible and role == "Warrior" then
+		local forearm = character:FindFirstChild("LeftLowerArm") or character:FindFirstChild("Left Arm")
+		if forearm and forearm:IsA("BasePart") then
+			local shieldAt = forearm.CFrame
+				* CFrame.new(-0.18, -0.06, -0.38)
+				* CFrame.Angles(0, math.pi / 2, 0)
+			local function disk(name, size, shift, tint, material)
+				local diskPart = part(
+					name,
+					size,
+					shieldAt * CFrame.new(shift, 0, 0),
+					tint,
+					material,
+					Enum.PartType.Cylinder
+				)
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = forearm, diskPart
+				weld.Parent = diskPart
+			end
+			disk("Shield iron rim", Vector3.new(0.21, 2.25, 2.25), 0, silver, metal)
+			disk("Shield oak face", Vector3.new(0.25, 2.03, 2.03), 0, oak, wood)
+			disk("Shield boss", Vector3.new(0.44, 0.58, 0.58), 0.13, bronze, metal)
+		end
 	end
 	local arrow = {}
 	if kind == "Bow" then

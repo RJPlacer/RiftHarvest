@@ -89,7 +89,7 @@ assert(profile.Role == "Assassin" and snapshots[player].Stats.VeilStrikeBonus ==
 local forge = world.forges.Elf
 c:PivotTo(CFrame.new(forge.Position + Vector3.new(0, 2, 6)))
 assert(
-	Profile.add(profile, "Iron", 1)
+	Profile.add(profile, "IronIngot", 1)
 		and Profile.add(profile, "Essence", 1)
 		and Profile.add(profile, "RiftHide", 1)
 )

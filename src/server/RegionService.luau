@@ -25,6 +25,9 @@ function Region.keyAt(g, position)
 			return id
 		end
 	end
+	if math.abs(position.X) < 145 and position.Z > -152 and position.Z < 91 then
+		return "AshenHollow"
+	end
 	return ""
 end
 
@@ -42,7 +45,7 @@ function Region.action(g, player, session, arg)
 				g:send(player, "Visit your own homeland before taking this trail.")
 				return
 			end
-			g:teleport(player, g.world.homes[realm.race])
+			g:arriveHome(player, realm.race)
 			g:send(player, "You reach " .. realm.name .. ". Visit the keeper to learn about the region.")
 		elseif route.kind == "Return" and p.Arrived and g:near(player, g.world.returnPads[realm.race]) then
 			g:teleport(player, Vector3.new(0, 5, 23))

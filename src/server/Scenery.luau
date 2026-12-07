@@ -51,50 +51,61 @@ function Scenery.tree(parent, pos, scale, variant)
 	local m = Instance.new("Model")
 	m.Name = if variant == 1 then "Silverleaf tree" else "Old meadow oak"
 	m.Parent = parent
-	local height = 15 * scale
+	local height = (if variant == 1 then 16.5 else 13.8) * scale
+	local tint = if variant == 1 then Color3.fromRGB(104, 133, 77) else Color3.fromRGB(79, 107, 53)
+	local phase = (pos.X + pos.Z) * 0.41
 	Scenery.part(
 		m,
 		"Weathered trunk",
-		Vector3.new(2, height, 2) * scale ^ 0.1,
-		CFrame.new(pos + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, 0.05),
+		Vector3.new(height, 1.55 * scale, 1.55 * scale),
+		CFrame.new(pos + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, 1.53),
 		oak,
 		Enum.Material.Wood,
-		true
+		true,
+		Enum.PartType.Cylinder
 	)
-	for i = 1, 3 do
-		local angle = i * math.pi * 2 / 3
-		local endpoint = pos
-			+ Vector3.new(math.cos(angle) * 4 * scale, height - 1, math.sin(angle) * 4 * scale)
+	for i = 1, 4 do
+		local angle = phase + i * 2.4
+		local spread = (3.7 + i % 3 * 0.65) * scale
+		local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local tip = pos + direction * spread + Vector3.new(0, height * (0.62 + i * 0.085), 0)
 		Scenery.beam(
 			m,
 			"Forked bough",
-			pos + Vector3.new(0, height * 0.6, 0),
-			endpoint,
-			0.8 * scale,
+			pos + Vector3.new(0, height * (0.44 + i * 0.055), 0),
+			tip,
+			(0.74 - i * 0.069) * scale,
 			oak,
 			false
 		)
-		local tint = if variant == 1
-			then Color3.fromRGB(104 + i * 7, 145 + i * 4, 98 + i * 4)
-			else Color3.fromRGB(68 + i * 9, 104 + i * 7, 52 + i * 4)
-		Scenery.part(
-			m,
-			"Layered foliage",
-			Vector3.new(13, 9, 12) * scale,
-			CFrame.new(endpoint + Vector3.new(0, 3, 0)),
-			tint,
-			Enum.Material.Grass,
-			false,
-			Enum.PartType.Ball
-		)
+		for cluster = 1, 2 do
+			local ref = tip
+				+ direction * (cluster - 1) * scale * 1.55
+				+ Vector3.new(0, (2.45 - cluster * 0.48) * scale, 0)
+			local shade = tint:Lerp(
+				if cluster == 1 then Color3.fromRGB(42, 71, 38) else Color3.fromRGB(143, 153, 79),
+				0.16 + i % 3 * 0.11
+			)
+			local size = Vector3.new(8.2 - cluster * 1.6, 5.8 - cluster * 0.5, 5.5 - cluster * 0.48) * scale
+			Scenery.part(
+				m,
+				"Layered foliage",
+				size,
+				CFrame.new(ref) * CFrame.Angles(0.17 * cluster, -angle, 0.12 * i),
+				shade,
+				Enum.Material.LeafyGrass,
+				false,
+				Enum.PartType.Ball
+			)
+		end
 	end
 	Scenery.part(
 		m,
 		"Crown",
-		Vector3.new(11, 9, 11) * scale,
-		CFrame.new(pos + Vector3.new(0, height + 7 * scale, 0)),
-		sage,
-		Enum.Material.Grass,
+		Vector3.new(6.9, 6.2, 6.1) * scale,
+		CFrame.new(pos + Vector3.new(0.38 * scale, height + 2.5 * scale, 0)),
+		tint,
+		Enum.Material.LeafyGrass,
 		false,
 		Enum.PartType.Ball
 	)
@@ -433,6 +444,9 @@ function Scenery.dress(parent)
 	root.Name = "Living landscape"
 	root.Parent = parent
 	local random = Random.new(70317)
+	local function inIrondeepMine(x, z, margin)
+		return math.abs(x - 308) < 14 + margin and z > -107 - margin and z < -15 + margin
+	end
 	Scenery.pond(root, Vector3.new(123, 0, 113), 29, 23)
 	Scenery.pond(root, Vector3.new(-337, 0, 40), 24, 20)
 	-- Hand-placed clusters leave the altar, roads, spawn, mana nodes and arena readable.
@@ -490,7 +504,7 @@ function Scenery.dress(parent)
 	end
 	for i = 1, 135 do
 		local x, z = random:NextNumber(-380, 380), random:NextNumber(-160, 230)
-		if math.abs(x) > 85 and math.abs(z - 15) > 18 then
+		if math.abs(x) > 85 and math.abs(z - 15) > 18 and not inIrondeepMine(x, z, 0.8) then
 			Scenery.grass(root, Vector3.new(x, 0.2, z), i)
 		end
 	end
@@ -498,7 +512,11 @@ function Scenery.dress(parent)
 		local x = if i % 2 == 0 then random:NextNumber(185, 350) else random:NextNumber(-400, -365)
 		local z = random:NextNumber(-160, 170)
 		if math.abs(z - 15) > 22 and not (x > 220 and x < 300 and z < 0 and z > -125) then
-			Scenery.rock(root, Vector3.new(x, 0, z), random:NextNumber(0.5, 2.2), i)
+			local scale = random:NextNumber(0.5, 2.2)
+			-- Reserve the Irondeep mine footprint, with room for the largest scattered rocks.
+			if not inIrondeepMine(x, z, 5) then
+				Scenery.rock(root, Vector3.new(x, 0, z), scale, i)
+			end
 		end
 	end
 	for i = 1, 18 do

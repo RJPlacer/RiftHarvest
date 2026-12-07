@@ -85,13 +85,13 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 7 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 8 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
-Profile.add(artisan, "Iron", 2)
+Profile.add(artisan, "IronIngot", 2)
 check(
-	not Profile.craft(artisan, "IronBlade") and artisan.Inventory.Iron == 2,
+	not Profile.craft(artisan, "IronBlade") and artisan.Inventory.IronIngot == 2,
 	"invalid forge transaction spends nothing"
 )
 Profile.add(artisan, "RiftHide", 1)
@@ -115,7 +115,7 @@ old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
 local upgraded = Profile.decode(old)
 check(
 	upgraded ~= nil
-		and upgraded.Version == 7
+		and upgraded.Version == 8
 		and upgraded.Inventory.Void_Rare == 2
 		and upgraded.Equipment.Weapon == "IronBlade"
 		and upgraded.Role == "Archer"
@@ -188,7 +188,7 @@ farmLegacy.Wildlands.FishingXP = nil
 farmLegacy.Wildlands.GrowthKnown = true
 local migrated = assert(Profile.decode(farmLegacy))
 check(
-	migrated.Version == 7
+	migrated.Version == 8
 		and migrated.Wildlands.FarmerXP == 65
 		and migrated.Wildlands.GrowthKnown
 		and migrated.Wildlands.FishingXP == 0,
@@ -251,7 +251,7 @@ earlier.Wildlands.NoctharQuest, earlier.Wildlands.MarshQuest = nil, nil
 earlier.Wildlands.HerbalXP, earlier.Wildlands.AbyssKnown = nil, nil
 local modern = assert(Profile.decode(earlier))
 check(
-	modern.Version == 7
+	modern.Version == 8
 		and modern.Wildlands.TrailRam
 		and modern.Wildlands.HunterXP == 80
 		and modern.Wildlands.NoctharQuest == 0,
@@ -286,11 +286,11 @@ check(
 local cleric = Profile.new()
 assert(Profile.choose(cleric, "Elf"))
 cleric.Arrived, cleric.Role = true, "Cleric"
-assert(Profile.add(cleric, "Iron", 4) and Profile.add(cleric, "Essence", 2))
+assert(Profile.add(cleric, "IronIngot", 4) and Profile.add(cleric, "Essence", 2))
 check(
 	Profile.craft(cleric, "DawnboundCrozier")
 		and not Profile.craft(cleric, "DawnboundCrozier")
-		and cleric.Inventory.Iron == 2
+		and cleric.Inventory.IronIngot == 2
 		and cleric.Inventory.Essence == 1,
 	"crafting a unique crozier consumes one exact set of forge materials"
 )
@@ -311,14 +311,14 @@ local assassin = Profile.new()
 assert(Profile.choose(assassin, "Ghoul"))
 assassin.Role, assassin.Arrived, assassin.RoleXP = "Assassin", true, 240
 assert(
-	Profile.add(assassin, "Iron", 2)
+	Profile.add(assassin, "IronIngot", 2)
 		and Profile.add(assassin, "Essence", 1)
 		and Profile.add(assassin, "RiftHide", 1)
 )
 check(
 	Profile.craft(assassin, "GloamsteelDirk")
 		and not Profile.craft(assassin, "GloamsteelDirk")
-		and assassin.Inventory.Iron == 1
+		and assassin.Inventory.IronIngot == 1
 		and not assassin.Inventory.Essence
 		and not assassin.Inventory.RiftHide,
 	"an Assassin upgrade uses the exact recipe once"
@@ -346,7 +346,7 @@ lastVersion.Wildlands.HerbalXP = 60
 lastVersion.Wildlands.AbyssKnown = true
 local chef = assert(Profile.decode(lastVersion))
 check(
-	chef.Version == 7
+	chef.Version == 8
 		and chef.Wildlands.CookXP == 0
 		and chef.Wildlands.FarmerXP == 42
 		and chef.Wildlands.MarshQuest == 2
@@ -427,7 +427,7 @@ local tailor = Profile.new()
 assert(Profile.choose(tailor, "Elf"))
 assert(
 	Profile.add(tailor, "GrowthEssence", 1)
-		and Profile.add(tailor, "Iron", 1)
+		and Profile.add(tailor, "IronIngot", 1)
 		and Profile.add(tailor, "WardCoat", 1)
 )
 assert(Profile.equip(tailor, "WardCoat"))
@@ -443,7 +443,7 @@ check(
 		and Profile.craft(tailor, "BriarInlay", "Refinery")
 		and tailor.Inventory.BriarInlay == 1
 		and not tailor.Inventory.GrowthEssence
-		and not tailor.Inventory.Iron,
+		and not tailor.Inventory.IronIngot,
 	"Briar inlay consumes Growth Essence and iron only at the refinery"
 )
 assert(Profile.craft(tailor, "BriarWardCoat"))
@@ -487,7 +487,7 @@ check(
 assert(Profile.equip(tailor, "GloamWardCoat"))
 local warded = assert(Profile.decode(tailor))
 check(
-	warded.Version == 7
+	warded.Version == 8
 		and warded.Equipment.Armor == "GloamWardCoat"
 		and warded.ForgeXP == 70
 		and warded.Wildlands.HerbalXP == 20,
@@ -549,7 +549,7 @@ check(
 	not Profile.craft(stormSmith, "Magnetism", "Refinery") and stormSmith.Inventory.MagnetismEssence == 1,
 	"fusion cannot duplicate without materials"
 )
-assert(Profile.add(stormSmith, "GrimhornFocus", 1) and Profile.add(stormSmith, "Iron", 1))
+assert(Profile.add(stormSmith, "GrimhornFocus", 1) and Profile.add(stormSmith, "IronIngot", 1))
 assert(Profile.equip(stormSmith, "GrimhornFocus"))
 stormSmith.ForgeXP = 69
 check(
@@ -564,12 +564,12 @@ check(
 		and stormSmith.Equipment.Weapon == "MagnetizedStormstaff"
 		and not stormSmith.Inventory.GrimhornFocus
 		and not stormSmith.Inventory.MagnetismEssence
-		and not stormSmith.Inventory.Iron,
+		and not stormSmith.Inventory.IronIngot,
 	"Stormstaff upgrade consumes materials and preserves equipped slot"
 )
 local reloadedStorm = assert(Profile.decode(stormSmith))
 check(
-	reloadedStorm.Version == 7 and reloadedStorm.Equipment.Weapon == "MagnetizedStormstaff",
+	reloadedStorm.Version == 8 and reloadedStorm.Equipment.Weapon == "MagnetizedStormstaff",
 	"Storm equipment survives the existing profile schema"
 )
 local nonMage = Profile.new()
@@ -659,4 +659,292 @@ check(
 	Rules.validAction("Sheathe", nil) and not Rules.validAction("Sheathe", "Weapon"),
 	"sheathe accepts no client weapon or damage payload"
 )
+do
+	local fighter = Profile.new()
+	assert(Profile.choose(fighter, "Barbarian"))
+	fighter.Role, fighter.Arrived = "Warrior", true
+	assert(Profile.add(fighter, "RoundShield", 1))
+	assert(Profile.add(fighter, "IronBlade", 1))
+	assert(Profile.add(fighter, "GrimhornBattleaxe", 1))
+	check(not Profile.equip(fighter, "RoundShield"), "shield refuses implicit starter and empty weapon slot")
+	assert(Profile.equip(fighter, "IronBlade"))
+	check(
+		Profile.equip(fighter, "RoundShield") and Profile.shield(fighter) ~= nil,
+		"one-handed sword accepts shield"
+	)
+	local savedFighter = assert(Profile.decode(fighter))
+	check(
+		savedFighter.Equipment.Offhand == "RoundShield" and Profile.shield(savedFighter) ~= nil,
+		"valid offhand survives save round trip"
+	)
+	assert(Profile.equip(fighter, "GrimhornBattleaxe"))
+	check(
+		fighter.Equipment.Offhand == nil and fighter.Inventory.RoundShield == 1,
+		"heavy weapon unequips shield without losing it"
+	)
+	check(not Profile.equip(fighter, "RoundShield"), "two-handed axe rejects shield")
+	fighter.Equipment.Offhand = "RoundShield"
+	check(Profile.decode(fighter) == nil, "saved incompatible equipment rejected")
+	fighter.Equipment.Offhand = nil
+	assert(Profile.equip(fighter, "IronBlade"))
+	assert(Profile.equip(fighter, "RoundShield"))
+	assert(Profile.remove(fighter, "IronBlade", 1))
+	check(
+		fighter.Equipment.Offhand == nil and fighter.Inventory.RoundShield == 1,
+		"removing main weapon clears offhand"
+	)
+	local factor = Rules.guardMultiplier(2, nil, 1, false, true)
+	local magicFactor = Rules.guardMultiplier(2, nil, 1, true, true)
+	check(factor == 0.20 and magicFactor == 0.35, "shield improves physical guard only")
+end
+do
+	local gatherer = Profile.new()
+	assert(Profile.choose(gatherer, "Barbarian"))
+	check(not Profile.ensureGathererKit(gatherer), "starter kit waits for homeland arrival")
+	gatherer.Arrived = true
+	assert(Profile.add(gatherer, "Iron", 60))
+	check(
+		Profile.ensureGathererKit(gatherer)
+			and gatherer.Inventory.GathererKit == 1
+			and Profile.count(gatherer) == 60
+			and gatherer.Equipment.Tool == "GathererKit",
+		"full backpack receives bound starter kit without losing resources"
+	)
+	check(
+		not Profile.ensureGathererKit(gatherer) and not Profile.remove(gatherer, "GathererKit", 1),
+		"kit cannot be duplicated or consumed"
+	)
+	check(
+		Profile.gatherYield(gatherer, "Wood") == 2
+			and Profile.gatherYield(gatherer, "Ore") == 1
+			and Profile.gatherYield(gatherer, "Herb") == 2
+			and Profile.gatherYield(gatherer, "Crystal") == 1,
+		"starter kit supports all four gathering types"
+	)
+	assert(Profile.equip(gatherer, "GathererKit"))
+	check(
+		Profile.gatherYield(gatherer, "Ore") == 0 and not Profile.ensureGathererKit(gatherer),
+		"unequipped kit does not authorize gathering or auto-equip again"
+	)
+	local savedGatherer = assert(Profile.decode(gatherer))
+	check(
+		savedGatherer.Inventory.GathererKit == 1
+			and not savedGatherer.Equipment.Tool
+			and Profile.count(savedGatherer) == 60,
+		"kit and unequipped state survive save round trip"
+	)
+	assert(Profile.remove(gatherer, "Iron", 2))
+	assert(Profile.add(gatherer, "MiningPick", 1))
+	assert(Profile.equip(gatherer, "MiningPick"))
+	check(
+		Profile.gatherYield(gatherer, "Ore") == 2 and Profile.gatherYield(gatherer, "Wood") == 0,
+		"upgraded pick improves ore but cannot chop wood"
+	)
+	local veteranGatherer = Profile.new()
+	assert(Profile.choose(veteranGatherer, "Elf"))
+	veteranGatherer.Arrived = true
+
+	assert(Profile.add(veteranGatherer, "FishingRod", 1))
+	assert(Profile.equip(veteranGatherer, "FishingRod"))
+
+	check(
+		Profile.ensureGathererKit(veteranGatherer)
+			and veteranGatherer.Equipment.Tool == "FishingRod"
+			and Profile.gatherYield(veteranGatherer, "Herb") == 0,
+		"existing equipped tools survive starter kit grant"
+	)
+end
+do
+	local previous: any = Profile.new()
+	previous.Version = 7
+	previous.Wildlands.MiningXP, previous.Wildlands.WoodcuttingXP, previous.Wildlands.BotanyXP = nil, nil, nil
+	previous.Race, previous.Role, previous.Arrived = "Dwarf", "Warrior", true
+	previous.ForgeXP, previous.XP, previous.Currency = 70, 234, 56
+	previous.Wildlands.CookXP, previous.Wildlands.HerbalXP = 80, 25
+	previous.Inventory = { Iron = 12, IronBlade = 1, MiningPick = 1 }
+	previous.Equipment = { Weapon = "IronBlade", Tool = "MiningPick" }
+	local migratedGatherer = assert(Profile.decode(previous))
+	check(
+		migratedGatherer.Version == 8
+			and migratedGatherer.Wildlands.MiningXP == 0
+			and migratedGatherer.Wildlands.WoodcuttingXP == 0
+			and migratedGatherer.Wildlands.BotanyXP == 0,
+		"v7 migrates to v8 with all three gathering professions at zero"
+	)
+	check(
+		migratedGatherer.Inventory.Iron == 12
+			and not migratedGatherer.Inventory.IronIngot
+			and migratedGatherer.Equipment.Weapon == "IronBlade"
+			and migratedGatherer.Equipment.Tool == "MiningPick"
+			and migratedGatherer.ForgeXP == 70
+			and migratedGatherer.XP == 234
+			and migratedGatherer.Currency == 56
+			and migratedGatherer.Wildlands.CookXP == 80
+			and migratedGatherer.Wildlands.HerbalXP == 25,
+		"migration preserves ore equipment currency and existing mastery without converting resources"
+	)
+	check(
+		previous.Version == 7 and previous.Wildlands.MiningXP == nil and previous.Inventory.Iron == 12,
+		"migration leaves its source record untouched"
+	)
+	migratedGatherer.Wildlands.MiningXP, migratedGatherer.Wildlands.WoodcuttingXP, migratedGatherer.Wildlands.BotanyXP =
+		50, 150, 45
+	local roundtrip = assert(Profile.decode(migratedGatherer))
+	check(
+		roundtrip.Wildlands.MiningXP == 50
+			and roundtrip.Wildlands.WoodcuttingXP == 150
+			and roundtrip.Wildlands.BotanyXP == 45,
+		"all gathering XP survives v8 serialization"
+	)
+	for _, key in { "MiningXP", "WoodcuttingXP", "BotanyXP" } do
+		for _, badXP in { -1, 0.5, 100000001, math.huge, 0 / 0, "50" } do
+			local malformed: any = assert(Profile.decode(roundtrip))
+			malformed.Wildlands[key] = badXP
+			check(
+				Profile.decode(malformed) == nil,
+				"v8 rejects invalid " .. key .. " value " .. tostring(badXP)
+			)
+		end
+		local missing: any = assert(Profile.decode(roundtrip))
+		missing.Wildlands[key] = nil
+		check(Profile.decode(missing) == nil, "v8 rejects missing " .. key)
+	end
+end
+
+do
+	local refined = Profile.new()
+	assert(Profile.add(refined, "Iron", 60))
+	check(
+		not Profile.craft(refined, "SmeltIron", "Hearth") and refined.Inventory.Iron == 60,
+		"smelting refuses another station without spending ore"
+	)
+	check(
+		Profile.craft(refined, "SmeltIron")
+			and refined.Inventory.Iron == 59
+			and refined.Inventory.IronIngot == 1
+			and Profile.count(refined) == 60,
+		"smelting exchanges one ore for one ingot even in a full pack"
+	)
+	local rawOreCosts = 0
+	for id, recipe in Profile.Recipes do
+		if recipe.Cost.Iron then
+			assert(id == "SmeltIron", "equipment recipe still consumes raw ore: " .. id)
+			rawOreCosts += 1
+		end
+	end
+	check(rawOreCosts == 1, "only the smelting recipe consumes raw ore")
+	local rawSmith = Profile.new()
+	assert(Profile.add(rawSmith, "Iron", 2) and Profile.add(rawSmith, "RiftHide", 1))
+	check(
+		not Profile.craft(rawSmith, "IronBlade")
+			and rawSmith.Inventory.Iron == 2
+			and rawSmith.Inventory.RiftHide == 1,
+		"raw ore cannot bypass equipment refinement"
+	)
+	for _ = 1, 2 do
+		assert(Profile.craft(rawSmith, "SmeltIron"))
+	end
+	check(
+		Profile.craft(rawSmith, "IronBlade")
+			and rawSmith.Inventory.IronBlade == 1
+			and not rawSmith.Inventory.Iron
+			and not rawSmith.Inventory.IronIngot
+			and not rawSmith.Inventory.RiftHide,
+		"ore smelts into the exact ingots needed to forge equipment"
+	)
+	check(
+		not Profile.craft(rawSmith, "SmeltIron") and not rawSmith.Inventory.IronIngot,
+		"missing ore cannot produce free ingots"
+	)
+end
+
+do
+	local specialist = Profile.new()
+	specialist.Arrived = true
+	assert(Profile.ensureGathererKit(specialist))
+	for _, kind in { "Ore", "Wood", "Herb" } do
+		local key = Profile.GatherProfessions[kind] .. "XP"
+		local progress = specialist.Wildlands :: any
+		for _, case in { { 0, 0 }, { 49, 0 }, { 50, 1 }, { 149, 1 }, { 150, 2 } } do
+			progress[key] = case[1]
+			check(
+				Profile.gatherYield(specialist, kind) == (if kind == "Ore" then 1 else 2) + case[2],
+				kind .. " yield respects mastery boundary " .. case[1]
+			)
+		end
+	end
+	check(
+		Profile.gatherYield(specialist, "Crystal") == 1
+			and Profile.awardGatherXP(specialist, "Crystal") == nil,
+		"mana crystals grant neither mastery yield nor gathering XP"
+	)
+	specialist.Wildlands.MiningXP = 99999998
+	Profile.awardGatherXP(specialist, "Ore")
+	check(
+		specialist.Wildlands.MiningXP == 100000000 and specialist.Wildlands.HerbalXP == 0,
+		"gathering XP caps safely without changing Herbalism"
+	)
+	assert(
+		Profile.add(specialist, "IronIngot", 5)
+			and Profile.add(specialist, "Riverwood", 4)
+			and Profile.add(specialist, "MiningPick", 1)
+	)
+	specialist.ForgeXP = 29
+	check(
+		not Profile.craft(specialist, "ForesterHatchet")
+			and not Profile.craft(specialist, "HerbalistKnife")
+			and specialist.Inventory.IronIngot == 5,
+		"rank one specialist tools stay locked without spending materials"
+	)
+	specialist.ForgeXP = 30
+	check(
+		Profile.craft(specialist, "ForesterHatchet")
+			and Profile.craft(specialist, "HerbalistKnife")
+			and specialist.Inventory.IronIngot == 2
+			and specialist.Inventory.Riverwood == 1,
+		"rank one specialist tools consume their exact ingot and timber recipes"
+	)
+	assert(Profile.equip(specialist, "ForesterHatchet"))
+	check(
+		Profile.gatherYield(specialist, "Wood") == 5
+			and Profile.gatherYield(specialist, "Ore") == 0
+			and Profile.gatherYield(specialist, "Herb") == 0,
+		"hatchet adds mastery only to wood"
+	)
+	assert(Profile.equip(specialist, "HerbalistKnife"))
+	check(
+		Profile.gatherYield(specialist, "Herb") == 5
+			and Profile.gatherYield(specialist, "Wood") == 0
+			and Profile.gatherYield(specialist, "Crystal") == 0,
+		"knife adds Botany only to herbs"
+	)
+	assert(Profile.equip(specialist, "MiningPick"))
+	specialist.ForgeXP = 69
+	check(
+		not Profile.craft(specialist, "TemperedMiningPick")
+			and specialist.Equipment.Tool == "MiningPick"
+			and specialist.Inventory.MiningPick == 1,
+		"tempered pick remains rank two gated"
+	)
+	specialist.ForgeXP = 70
+	check(
+		Profile.craft(specialist, "TemperedMiningPick")
+			and specialist.Equipment.Tool == "TemperedMiningPick"
+			and not specialist.Inventory.MiningPick
+			and not specialist.Inventory.IronIngot
+			and not specialist.Inventory.Riverwood,
+		"tempered pick consumes the old pick and inherits the equipped Tool slot"
+	)
+	local restoredTool = assert(Profile.decode(specialist))
+	check(
+		restoredTool.Equipment.Tool == "TemperedMiningPick"
+			and Profile.gatherYield(restoredTool, "Ore") == 5
+			and Profile.gatherYield(restoredTool, "Crystal") == 1
+			and Profile.gatherYield(restoredTool, "Wood") == 0,
+		"tempered pick ownership equipment and mastery survive reload"
+	)
+	assert(Profile.equip(specialist, "TemperedMiningPick"))
+	check(Profile.gatherYield(specialist, "Ore") == 0, "owned specialist tool grants nothing when unequipped")
+end
+
 print(string.format("%d core checks passed", count))

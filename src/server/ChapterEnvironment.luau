@@ -60,15 +60,6 @@ function Environment.build(world, World)
 	sigil.CanCollide = false
 	sigil.CanQuery = false
 	World.label(world.originGate, "ANCESTRAL GATE")
-	local keeper =
-		box("Keeper of Origins", -5, 5.5, -4, 1.7, 4, 1.5, Color3.fromRGB(128, 201, 176), Enum.Material.Neon)
-	keeper.Transparency = 0.34
-	keeper.CanCollide = false
-	keeper.CanQuery = false
-	local face = box("Keeper's mask", -5, 8, -4, 1.2, 1.2, 0.8, bronze, Enum.Material.Metal)
-	face.CanCollide = false
-	face.CanQuery = false
-	World.label(face, "KEEPER OF ORIGINS")
 	world.villageForge = marker("Abandoned blacksmith forge", 34, 66, bronze)
 	World.label(world.villageForge, "HOLLOW FORGE")
 	sign(
@@ -87,7 +78,7 @@ function Environment.build(world, World)
 		"Market ledger",
 		-30,
 		65,
-		"The market closed on the day the sky cracked. The forge still answers to a steady hand."
+		"The market closed the day the sky cracked. Mara has set her lantern out again. The forge still answers to a steady hand."
 	)
 	for i = 1, 5 do
 		box(
@@ -113,11 +104,6 @@ function Environment.build(world, World)
 		box("Market posts", x - 3, 3, 75, 0.5, 6, 0.5, wood, Enum.Material.Wood)
 		box("Faded canvas awning", x, 6, 73, 8, 0.25, 5, Color3.fromRGB(142, 108, 83), Enum.Material.Fabric)
 	end
-	for i = 1, 12 do
-		local p = box("Cobblestone path", -18 + i * 3, 0.2, 29, 2.6, 0.3, 4, slate, Enum.Material.Cobblestone)
-		p.CanCollide = false
-		p.CanQuery = false
-	end
 	camp(17, 53)
 	for race, home in world.homes do
 		local x = home.X
@@ -130,8 +116,6 @@ function Environment.build(world, World)
 		World.label(world.mentors[race], "CHOOSE YOUR ROLE")
 		world.forges[race] = marker("Homeland forge", x + 16, 17, bronze)
 		camp(x - 13, 35)
-		node(race .. "Herbs", x - 14, -19, "Herbs")
-		node(race .. "Iron", x + 21, -44, "Iron")
 	end
 	-- Shallow river and falls are scenery pieces and leave the starter path open.
 	local river =
@@ -152,10 +136,7 @@ function Environment.build(world, World)
 	)
 	falls.CanCollide = false
 	falls.CanQuery = false
-	for _, x in { 301, 315 } do
-		box("Irondeep gallery wall", x, 5, -38, 5, 10, 36, slate, Enum.Material.Rock)
-	end
-	box("Irondeep passage ceiling", 308, 10, -38, 19, 3, 36, slate, Enum.Material.Rock)
+	-- The expanded Irondeep mine is built by ResourceLandscape.
 	box("Fracture spur", 11, 3, -400, 5, 6, 12, Color3.fromRGB(75, 63, 86), Enum.Material.Rock)
 	node("RiftCrystal", -22, -411, "Nature_Common", true)
 	for _, x in { -297, -303 } do

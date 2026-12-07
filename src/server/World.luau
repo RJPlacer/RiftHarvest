@@ -2,6 +2,9 @@ local Scenery = require(script.Parent.Scenery)
 local Environment = require(script.Parent.ChapterEnvironment)
 local Highlands = require(script.Parent.Highlands)
 local DarkHomelands = require(script.Parent.DarkHomelands)
+local Resources = require(script.Parent.ResourceLandscape)
+local AshenHollow = require(script.Parent.AshenHollow)
+local Landscape = require(script.Parent.Landscape)
 local World = {}
 local stone = Color3.fromRGB(101, 108, 101)
 function World.part(parent, name, size, position, color, material)
@@ -44,17 +47,41 @@ function World.prompt(p, text, callback)
 	return prompt
 end
 local function road(root, a, b, width)
+	local length = (b - a).Magnitude
+	local frame = CFrame.lookAt((a + b) / 2, b)
 	local p = World.part(
 		root,
 		"Worn dirt road",
-		Vector3.new(width, 0.12, (b - a).Magnitude),
+		Vector3.new(width, 0.12, length),
 		(a + b) / 2,
-		Color3.fromRGB(128, 109, 81),
+		Color3.fromRGB(118, 104, 83),
 		Enum.Material.Ground
 	)
-	p.CFrame = CFrame.lookAt((a + b) / 2, b)
+	p.CFrame = frame
 	p.CanCollide = false
 	p.CanQuery = false
+	local segments = math.max(1, math.floor(length / 45))
+	local interval = length / segments
+	for index = 1, segments do
+		local center = (index - 0.5) * interval - length / 2
+		for _, side in { -1, 1 } do
+			if (index + side) % 4 ~= 0 then
+				local offset = side * (width * 0.23 + 0.15 * math.sin(index * 2))
+				local track = frame * CFrame.new(offset, 0.065 + side * 0.003, center + side * 2)
+				Scenery.part(
+					root,
+					"Wagon rut",
+					Vector3.new(0.015, width * 0.095, interval * (0.52 + 0.1 * (index % 3))),
+					track * CFrame.Angles(0, 0, math.pi / 2),
+					Color3.fromRGB(102, 91, 75),
+					Enum.Material.Ground,
+					false,
+					Enum.PartType.Cylinder
+				).CastShadow =
+					false
+			end
+		end
+	end
 end
 function World.build()
 	assert(not workspace:FindFirstChild("Vaeltharyn"), "World already exists")
@@ -66,16 +93,11 @@ function World.build()
 		nodes = {},
 		guards = {},
 		homes = { Elf = Vector3.new(-260, 5, 28), Dwarf = Vector3.new(260, 5, 28) },
+		homeFacing = {},
 		returnPads = {},
+		awakeningSpawn = AshenHollow.Arrival,
 	}
-	World.part(
-		root,
-		"Vaeltharyn meadow",
-		Vector3.new(980, 2, 900),
-		Vector3.new(0, -1, -100),
-		Color3.fromRGB(93, 117, 68),
-		Enum.Material.Grass
-	)
+	AshenHollow.ground(root)
 	Scenery.disk(
 		root,
 		"Old village commons",
@@ -89,9 +111,9 @@ function World.build()
 	road(root, Vector3.new(0, 0.28, 130), Vector3.new(0, 0.28, -190), 14)
 	for i, site in
 		{
-			{ -55, -40, 15 },
-			{ 55, -40, -15 },
-			{ -58, 17, 90 },
+			{ -52, -53, 15 },
+			{ 53, -65, -15 },
+			{ -73, 46, 90 },
 			{ 58, 17, -90 },
 			{ -53, 76, 165 },
 			{ 53, 76, 195 },
@@ -133,43 +155,14 @@ function World.build()
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "Ashen Hollow arrival"
 	spawn.Size = Vector3.new(8, 1, 8)
-	spawn.Position = Vector3.new(0, 0.5, 34)
+	spawn.Position = Vector3.new(self.awakeningSpawn.X, 0.5, self.awakeningSpawn.Z)
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Duration = 3
 	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.CanQuery = false
 	spawn.Parent = root
-	Scenery.disk(root, "Altar flagstones", Vector3.new(0, 0.3, 0), 16, 16, stone, Enum.Material.Cobblestone)
-	self.altar = World.part(root, "Altar of Origins", Vector3.new(8, 2.5, 5), Vector3.new(0, 1.6, 0))
-	World.part(
-		root,
-		"Offering slab",
-		Vector3.new(10, 0.6, 7),
-		Vector3.new(0, 3.1, 0),
-		Color3.fromRGB(143, 148, 133)
-	)
-	World.label(self.altar, "ASHEN HOLLOW\nAltar of Origins")
-	for i = 1, 8 do
-		local a = i * math.pi / 4
-		local p = World.part(
-			root,
-			"Fractured standing stone",
-			Vector3.new(1.8, 5 + i % 3, 1.8),
-			Vector3.new(math.cos(a) * 12, 2.7, math.sin(a) * 12)
-		)
-		p.CFrame *= CFrame.Angles(0, a, 0.12)
-	end
-	local ember = World.part(
-		root,
-		"Ancestral crystal",
-		Vector3.new(1.3, 3, 1.3),
-		Vector3.new(0, 5, 0),
-		Color3.fromRGB(148, 221, 183),
-		Enum.Material.Neon
-	)
-	ember.CFrame *= CFrame.Angles(0, 0, 0.35)
-	ember.CanCollide = false
-	ember.CanQuery = false
 	for race, pos in self.homes do
 		local elf = race == "Elf"
 		Scenery.disk(
@@ -324,8 +317,11 @@ function World.build()
 	World.label(self.exit, "RETREAT\nOffering is consumed on entry")
 	Scenery.dress(root)
 	Environment.build(self, World)
+	AshenHollow.build(self)
 	self.highlands = Highlands.build(self, World)
 	self.darkHomelands = DarkHomelands.build(self, World)
+	Resources.build(self, World)
+	Landscape.build(self)
 	return self
 end
 function World.visible(character, target, position)

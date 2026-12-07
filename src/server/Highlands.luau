@@ -144,13 +144,7 @@ function Highlands.build(world, World)
 		marker("Upper riverside clearing", -36, 1.55, 610, "CAMP CLEARING"),
 		marker("Lower riverside clearing", -33, 1.55, 645, "CAMP CLEARING"),
 	}
-	for index, z in { 570, 595, 624 } do
-		local drift =
-			block("Riverwood branches", -41 + index, 0.55, z, 2.3, 0.9, 1.3, timber, Enum.Material.Wood)
-		drift.CanCollide = false
-		drift.CanQuery = false
-		world.nodes["Riverwood" .. index] = { part = drift, item = "Riverwood", ready = 0, safe = true }
-	end
+	-- Harvestable woodland is built by ResourceLandscape.
 	for _, x in { -8, 8 } do
 		local pillar = block("Shattered ridge arch", x, 4, 716, 4, 9, 4, stone, Enum.Material.Slate)
 		pillar.CFrame *= CFrame.Angles(0, 0, x * 0.017)
@@ -195,8 +189,18 @@ function Highlands.build(world, World)
 	end
 
 	world.homes.Barbarian = Vector3.new(0, 5, 534)
+	world.homeFacing.Barbarian = Vector3.new(9, 0, 16).Unit
 	world.returnPads.Barbarian = marker("Grimhorn waystone", -7, 1.55, 526, "RETURN TO ASHEN HOLLOW")
 	world.mentors.Barbarian = marker("Clansworn mentor", 7, 1.55, 539, "CHOOSE YOUR ROLE")
+	for _, point in { Vector3.new(-4.9, 0, 538), Vector3.new(10.7, 0, 540), Vector3.new(-4.9, 0, 551) } do
+		block("Trail lantern post", point.X, 2.05, point.Z, 0.44, 4.1, 0.44, timber, Enum.Material.Wood)
+		local lantern =
+			block("Clan trail lantern", point.X, 4.25, point.Z, 0.72, 0.65, 0.72, wheat, Enum.Material.Neon)
+		lantern.CanCollide, lantern.CanQuery = false, false
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Brightness, glow.Range, glow.Parent =
+			Color3.fromRGB(255, 183, 105), 1.85, 19, lantern
+	end
 	world.forges.Barbarian = marker("Clan forge", 23, 1.55, 566, "CLAN FORGE")
 	table.insert(world.rests, marker("Clansworn rest bench", -6, 1.55, 545, "REST BENCH"))
 	-- Offset the travel stone from existing village lanes and interaction prompts.

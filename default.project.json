@@ -6,24 +6,41 @@
       "$className": "Workspace",
       "$properties": {
         "Gravity": 196.2,
-        "StreamingEnabled": true
+        "StreamingEnabled": true,
+        "GlobalWind": [3, 0, 2]
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true,
+          "GrassLength": 0.52
+        }
       }
     },
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
         "ClockTime": 16,
-        "Brightness": 2.5,
+        "Brightness": 2.2,
+        "GlobalShadows": true,
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "ShadowSoftness": 0.35,
+        "EnvironmentDiffuseScale": 0.42,
+        "EnvironmentSpecularScale": 0.3,
+        "ExposureCompensation": -0.08,
         "Ambient": [
-          0.38,
-          0.4,
-          0.35
+          0.32,
+          0.34,
+          0.37
         ],
         "OutdoorAmbient": [
-          0.52,
-          0.55,
-          0.47
+          0.51,
+          0.54,
+          0.55
         ],
+        "FogColor": [0.63, 0.68, 0.71],
+        "FogStart": 195,
         "FogEnd": 820
       }
     },

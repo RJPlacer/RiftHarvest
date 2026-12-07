@@ -7,6 +7,43 @@ local function angles(x, y, z)
 end
 
 local tracks = {
+	GatherSwing = {
+		{ 0, {} },
+		{
+			0.12,
+			{
+				right = angles(143, 12, 20),
+				rightElbow = angles(48, 0, 0),
+				left = angles(41, 0, -20),
+				core = angles(-8, -19, 0),
+			},
+		},
+		{
+			0.25,
+			{
+				right = angles(75, -12, -7),
+				rightElbow = angles(10, 0, 0),
+				left = angles(33, 0, -12),
+				core = angles(19, 14, 0),
+			},
+		},
+		{ 0.40, { right = angles(62, -9, -4), core = angles(12, 6, 0) } },
+		{ 0.60, {} },
+	},
+	GatherCut = {
+		{ 0, {} },
+		{
+			0.13,
+			{
+				right = angles(34, 18, -12),
+				rightElbow = angles(60, 0, 0),
+				left = angles(38, 0, -14),
+				core = angles(20, -9, 0),
+			},
+		},
+		{ 0.30, { right = angles(60, -30, -16), rightElbow = angles(24, 0, 0), core = angles(23, 8, 0) } },
+		{ 0.55, {} },
+	},
 	Strike = {
 		{ 0, {} },
 		{
@@ -272,6 +309,36 @@ local tracks = {
 			},
 		},
 		{ 0.52, {} },
+	},
+	ShieldGuard = {
+		{ 0, {} },
+		{
+			0.08,
+			{
+				left = angles(82, 18, -12),
+				leftElbow = angles(75, 0, 0),
+				right = angles(38, -22, 28),
+				rightElbow = angles(39, 0, 0),
+				core = angles(10, -12, 0),
+				rightHip = angles(-15, 0, 6),
+				leftHip = angles(24, 0, -5),
+				leftKnee = angles(-28, 0, 0),
+			},
+		},
+		{
+			0.62,
+			{
+				left = angles(82, 18, -12),
+				leftElbow = angles(75, 0, 0),
+				right = angles(38, -22, 28),
+				rightElbow = angles(39, 0, 0),
+				core = angles(10, -12, 0),
+				rightHip = angles(-15, 0, 6),
+				leftHip = angles(24, 0, -5),
+				leftKnee = angles(-28, 0, 0),
+			},
+		},
+		{ 0.76, {} },
 	},
 	Guard = {
 		{ 0, {} },

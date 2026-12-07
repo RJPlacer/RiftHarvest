@@ -66,7 +66,9 @@ function Journey.stats(p)
 		VeilStrikeBonus = if p.Role == "Assassin"
 			then Catalog.VeilStep.BaseBonus + mastery * Catalog.VeilStep.BonusPerRank
 			else nil,
-		WeaponName = if weapon and (weapon.Ancestry or weapon.Role) then weapon.Name else starter,
+		WeaponName = if weapon and (weapon.Ancestry or weapon.Role or p.Role == "Warrior")
+			then weapon.Name
+			else starter,
 		WeaponSynergy = synergy,
 		ArmorName = armor and armor.Name,
 		ArmorAffinity = if bonusDefense > 0
@@ -126,7 +128,7 @@ function Journey.action(g, player, s, h, action, arg, now)
 		local firstVisit = not p.Arrived
 		p.Arrived = true
 		p.Quest = math.max(p.Quest, 2)
-		g:teleport(player, w.homes[p.Race])
+		g:arriveHome(player, p.Race)
 		if firstVisit and (p.Inventory.Ration or 0) == 0 then
 			Profile.add(p, "Ration", 2)
 		end
@@ -154,14 +156,42 @@ function Journey.action(g, player, s, h, action, arg, now)
 	elseif action == "Equip" then
 		local item = Profile.Items[arg]
 		if Profile.equip(p, arg) then
-			if item.Slot == "Weapon" then
+			if item.Slot == "Weapon" or item.Slot == "Offhand" then
+				s.attackEpoch = (s.attackEpoch or 0) + 1
+				s.swordStep, s.swordLast = nil, nil
+				v.BlockUntil, v.ParryUntil = 0, nil
 				g:applyAppearance(player, h)
 			elseif item.Slot == "Armor" then
 				g:applyArmor(player)
 			end
 			say("Equipment updated.")
+		elseif item and item.Slot == "Offhand" then
+			say("A shield requires Warrior and an equipped one-handed weapon.")
 		elseif item and item.Role then
 			say("This weapon requires the " .. item.Role .. " role.")
+		end
+	elseif action == "Trade" then
+		if not p.Arrived or g.participants[player] or not g:near(player, w.merchant) then
+			return
+		end
+		if arg == "BuyRation" then
+			if p.Currency < 2 then
+				say("A ration costs two coins.", "Merchant")
+			elseif Profile.add(p, "Ration", 1) then
+				p.Currency -= 2
+				say("Mara hands you a trail ration.", "Merchant")
+			else
+				say("Make space in your bag before buying a ration.", "Merchant")
+			end
+		elseif arg == "SellHide" then
+			if p.Currency >= 100000000 then
+				say("Your coin purse is full.", "Merchant")
+			elseif Profile.remove(p, "RiftHide", 1) then
+				p.Currency += 1
+				say("Mara pays one coin for the hide.", "Merchant")
+			else
+				say("Bring a Rift Hide if you want to sell one.", "Merchant")
+			end
 		end
 	elseif action == "Craft" then
 		if g.participants[player] or not atForge(g, player) then
@@ -174,13 +204,22 @@ function Journey.action(g, player, s, h, action, arg, now)
 			say(reason or "Recipe unavailable. Check materials and equipment ownership.", "Craft")
 			return
 		end
-		p.ForgeXP = math.min(100000000, p.ForgeXP + (if p.Race == "Dwarf" then 15 else 10))
+		local recipe = Profile.Recipes[arg]
+		if not recipe.Smelting then
+			p.ForgeXP = math.min(100000000, p.ForgeXP + (if p.Race == "Dwarf" then 15 else 10))
+		end
 		if p.Equipment.Weapon ~= equippedWeapon then
 			g:applyAppearance(player, h)
 		elseif p.Equipment.Armor ~= equippedArmor then
 			g:applyArmor(player)
 		end
-		say("Forged " .. Profile.Items[Profile.Recipes[arg].Item].Name .. ".", "Craft")
+		say(
+			(if recipe.Smelting then "Smelted " else "Forged ")
+				.. Profile.Items[recipe.Item].Name
+				.. "."
+				.. (if recipe.Smelting then " Smelting grants no Blacksmith XP." else ""),
+			"Craft"
+		)
 	elseif action == "Use" and (meal or arg == "Tonic" or arg == "VeilTonic" or arg == "AbyssalBlood") then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
 			return
@@ -220,11 +259,22 @@ function Journey.action(g, player, s, h, action, arg, now)
 		stamina.Value -= 12
 		stamina.LastSpend = now
 		v.BlockUntil = now + 0.65
-		v.ParryUntil = if p.Role == "Warrior" then now + 0.20 else nil
+		local shield = Profile.shield(p)
+		v.ParryUntil = if p.Role == "Warrior" and not shield then now + 0.20 else nil
 		local root = g:body(player)
 		g:drawWeapon(player, false)
-		g.net.Effect:FireAllClients("Prepare", root.CFrame, player.Character, "Guard")
-		say(if p.Role == "Warrior" then "Parry window open. Guard follows." else "Guard raised.")
+		g.net.Effect:FireAllClients(
+			"Prepare",
+			root.CFrame,
+			player.Character,
+			if shield then "ShieldGuard" else "Guard"
+		)
+		say(
+			if shield
+				then "Shield raised. Physical damage reduced by 80%."
+				elseif p.Role == "Warrior" then "Parry window open. Guard follows."
+				else "Guard raised."
+		)
 	elseif action == "Quiet" then
 		p.Quiet = not p.Quiet
 		say(if p.Quiet then "Butterfly effects hidden." else "Butterfly effects visible.")

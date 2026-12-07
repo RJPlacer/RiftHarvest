@@ -408,11 +408,11 @@ check(
 )
 g.participants = {}
 root.Position = world.villageForge.Position
-Profile.add(s.data, "Iron", 2)
+Profile.add(s.data, "IronIngot", 2)
 Profile.add(s.data, "RiftHide", 1)
 root.Position = Vector3.new(100, 0, 0)
 request("Craft", "IronBlade")
-check((s.data.Inventory.Iron or 0) == 2, "remote forge request cannot spend materials from afar")
+check((s.data.Inventory.IronIngot or 0) == 2, "remote forge request cannot spend materials from afar")
 root.Position = world.villageForge.Position
 request("Craft", "IronBlade")
 check(
@@ -1094,7 +1094,7 @@ now += 1
 Weather.step(g, now)
 check(s.wetness > priorWetness, "rain can soak the player once meal warmth expires")
 s.data.Inventory =
-	{ WardCoat = 1, GrowthEssence = 1, Iron = 1, Crimson_Common = 1, Void_Common = 1, Essence = 1 }
+	{ WardCoat = 1, GrowthEssence = 1, IronIngot = 1, Crimson_Common = 1, Void_Common = 1, Essence = 1 }
 s.data.Equipment.Armor = nil
 s.data.ForgeXP = 30
 s.data.Wildlands.HerbalXP = 20
@@ -1211,7 +1211,7 @@ check(
 	s.data.Inventory.MagnetismEssence == 1 and not s.data.Inventory.Storm_Common,
 	"nearby refinery produces Magnetism"
 )
-assert(Profile.add(s.data, "GrimhornFocus", 1) and Profile.add(s.data, "Iron", 1))
+assert(Profile.add(s.data, "GrimhornFocus", 1) and Profile.add(s.data, "IronIngot", 1))
 s.data.ForgeXP = 70
 assert(Profile.equip(s.data, "GrimhornFocus"))
 local beforeStormMagic = Journey.stats(s.data).Magic
@@ -1244,4 +1244,387 @@ check(s.swordStep == 3 and effects[#effects] == "Thrust", "server routes the thi
 now += 2
 request("Attack")
 check(s.swordStep == 1 and effects[#effects] == "Strike", "idle sword sequence resets to the first strike")
+do
+	root.Position = world.villageForge.Position
+	s.data.Inventory = { IronIngot = 6, Riverwood = 6, RiftHide = 1, Earth_Common = 1 }
+	s.data.Equipment = {}
+	s.data.Role, s.data.Race = "Warrior", "Barbarian"
+	s.data.ForgeXP = 30
+	request("Craft", "RoundShield")
+	request("Craft", "IronHatchet")
+	request("Craft", "GrimhornBattleaxe")
+	check(
+		s.data.Inventory.RoundShield == 1
+			and s.data.Inventory.IronHatchet == 1
+			and s.data.Inventory.GrimhornBattleaxe == 1,
+		"forge makes shield and both axe types"
+	)
+	request("Equip", "RoundShield")
+	check(not s.data.Equipment.Offhand, "server refuses shield without compatible weapon")
+	request("Equip", "IronHatchet")
+	request("Equip", "RoundShield")
+	check(s.data.Equipment.Offhand == "RoundShield", "server equips shield with one-handed axe")
+	request("Equip", "GrimhornBattleaxe")
+	check(
+		s.data.Equipment.Weapon == "GrimhornBattleaxe"
+			and not s.data.Equipment.Offhand
+			and s.data.Inventory.RoundShield == 1,
+		"server switches to heavy axe without losing shield"
+	)
+end
+do
+	local ore = {
+		part = { Position = root.Position, Transparency = 0 },
+		item = "Iron",
+		ready = 0,
+		safe = true,
+		personal = true,
+		gatherKind = "Ore",
+		cooldown = 35,
+	}
+	world.nodes.RegionalTestOre = ore
+	s.data.Inventory = {}
+	s.data.Equipment = {}
+	s.data.Arrived = true
+	s.gatherReady = nil
+	assert(Profile.ensureGathererKit(s.data))
+	assert(Profile.equip(s.data, "GathererKit"))
+	World.visible = function()
+		return true
+	end
+	request("Gather", "RegionalTestOre")
+	check(
+		not s.data.Inventory.Iron and (not s.gatherReady or not s.gatherReady.RegionalTestOre),
+		"regional ore refuses an unequipped gathering kit without cooldown"
+	)
+	assert(Profile.equip(s.data, "GathererKit"))
+	World.visible = function()
+		return false
+	end
+	request("Gather", "RegionalTestOre")
+	check(not s.data.Inventory.Iron, "regional resource cannot be gathered through a wall")
+	World.visible = function()
+		return true
+	end
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 1
+			and ore.ready == 0
+			and ore.part.Transparency == 0
+			and s.gatherReady.RegionalTestOre > now,
+		"regional ore uses personal depletion and stays visible to other players"
+	)
+	request("Gather", "RegionalTestOre")
+	check(s.data.Inventory.Iron == 1, "same player cannot bypass the personal resource cooldown")
+	s2.closing = false
+	g.data.sessions[p2] = s2
+
+	s2.data.Inventory = {}
+	s2.data.Equipment = {}
+	s2.data.Arrived = true
+	s2.gatherReady = nil
+	assert(Profile.ensureGathererKit(s2.data))
+	now += 1
+	g:handle(p2, "Gather", "RegionalTestOre")
+	check(
+		s2.data.Inventory.Iron == 1 and s.data.Inventory.Iron == 1,
+		"two players can mine the same ordinary seam independently"
+	)
+	now += 35
+	request("Gather", "RegionalTestOre")
+	check(s.data.Inventory.Iron == 2, "ordinary ore regenerates for each player")
+	assert(Profile.add(s.data, "MiningPick", 1))
+	assert(Profile.equip(s.data, "MiningPick"))
+	now += 35
+	request("Gather", "RegionalTestOre")
+	check(s.data.Inventory.Iron == 4, "server grants upgraded mining yield from owned equipped pick")
+	local wood = {
+		part = { Position = root.Position, Transparency = 0 },
+		item = "Riverwood",
+		ready = 0,
+		safe = true,
+		personal = true,
+		gatherKind = "Wood",
+		cooldown = 25,
+	}
+	world.nodes.RegionalTestWood = wood
+	request("Gather", "RegionalTestWood")
+	check(not s.data.Inventory.Riverwood, "mining pick cannot be used to chop trees")
+	assert(Profile.equip(s.data, "GathererKit"))
+	request("Gather", "RegionalTestWood")
+	check(
+		s.data.Inventory.Riverwood == 2 and effects[#effects] == "GatherWood",
+		"tree harvest awards timber and announces gathering movement"
+	)
+end
+do
+	g.participants = {}
+	s.data.Inventory, s.data.Equipment = {}, {}
+	s.data.Arrived, s.data.Race = true, "Dwarf"
+	s.data.ForgeXP = 29
+	assert(Profile.add(s.data, "Iron", 2))
+	root.Position = Vector3.new(100, 0, 0)
+	request("Craft", "SmeltIron")
+	check(
+		s.data.Inventory.Iron == 2 and not s.data.Inventory.IronIngot and s.data.ForgeXP == 29,
+		"remote smelting cannot spend ore or grant mastery"
+	)
+	root.Position = world.villageForge.Position
+	request("Craft", "SmeltIron")
+	check(
+		s.data.Inventory.Iron == 1 and s.data.Inventory.IronIngot == 1 and s.data.ForgeXP == 29,
+		"forge smelts exactly one ingot without Dwarf Blacksmith XP or unlocking rank one"
+	)
+	s.data.Race = "Barbarian"
+	request("Craft", "SmeltIron")
+	check(
+		not s.data.Inventory.Iron and s.data.Inventory.IronIngot == 2 and s.data.ForgeXP == 29,
+		"repeated smelting grants no Blacksmith XP for other ancestries"
+	)
+	request("Craft", "SmeltIron")
+	check(
+		s.data.Inventory.IronIngot == 2 and s.data.ForgeXP == 29,
+		"smelting without ore grants no item or XP"
+	)
+	s.data.Race = "Dwarf"
+	assert(Profile.add(s.data, "RiftHide", 1))
+	request("Craft", "IronBlade")
+	check(
+		s.data.Inventory.IronBlade == 1 and not s.data.Inventory.IronIngot and s.data.ForgeXP == 44,
+		"equipment forging with ingots still grants the Dwarf Blacksmith bonus"
+	)
+
+	local ore = world.nodes.RegionalTestOre
+	root.Position = ore.part.Position
+	s.data.Inventory, s.data.Equipment = {}, {}
+	assert(Profile.ensureGathererKit(s.data))
+	s.data.Wildlands.MiningXP, s.data.Wildlands.WoodcuttingXP, s.data.Wildlands.BotanyXP = 45, 0, 0
+	s.gatherReady = {}
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 1
+			and s.data.Wildlands.MiningXP == 50
+			and sent[#sent].MiningXP == 50
+			and sent[#sent].WoodcuttingXP == 0
+			and sent[#sent].BotanyXP == 0,
+		"accepted ore harvest awards 5 Mining XP and replicates all mastery counters"
+	)
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 1 and s.data.Wildlands.MiningXP == 50,
+		"personal cooldown blocks both resources and mastery XP"
+	)
+	now += 35
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 3 and s.data.Wildlands.MiningXP == 55,
+		"next harvest uses the newly unlocked Apprentice yield"
+	)
+	now += 35
+	World.visible = function()
+		return false
+	end
+	request("Gather", "RegionalTestOre")
+	check(s.data.Wildlands.MiningXP == 55, "blocked line of sight grants no mastery XP")
+	World.visible = function()
+		return true
+	end
+	s.data.Inventory = { GathererKit = 1, Iron = 60 }
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 60
+			and s.data.Wildlands.MiningXP == 55
+			and s.gatherReady.RegionalTestOre <= now,
+		"full pack grants no XP and does not deplete an available seam"
+	)
+	s.data.Inventory = { GathererKit = 1 }
+	assert(Profile.equip(s.data, "GathererKit"))
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Wildlands.MiningXP == 55 and not s.data.Inventory.Iron,
+		"unequipped tool grants no resources or mastery XP"
+	)
+	assert(Profile.equip(s.data, "GathererKit"))
+	s.data.Wildlands.MiningXP = 145
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 2 and s.data.Wildlands.MiningXP == 150,
+		"harvest crossing Journeyman threshold uses its starting rank"
+	)
+	now += 35
+	assert(Profile.add(s.data, "TemperedMiningPick", 1) and Profile.equip(s.data, "TemperedMiningPick"))
+	request("Gather", "RegionalTestOre")
+	check(
+		s.data.Inventory.Iron == 7 and s.data.Wildlands.MiningXP == 155,
+		"Journeyman with tempered pick mines five ore but gains only five XP"
+	)
+
+	local wood = world.nodes.RegionalTestWood
+	root.Position = wood.part.Position
+	assert(Profile.add(s.data, "ForesterHatchet", 1) and Profile.equip(s.data, "ForesterHatchet"))
+	s.gatherReady.RegionalTestWood = nil
+	request("Gather", "RegionalTestWood")
+	check(
+		s.data.Inventory.Riverwood == 3
+			and s.data.Wildlands.WoodcuttingXP == 5
+			and s.data.Wildlands.MiningXP == 155,
+		"specialist tree harvest advances only Woodcutting"
+	)
+	local herb = {
+		part = { Position = root.Position, Transparency = 0 },
+		item = "Nightleaf",
+		ready = 0,
+		safe = true,
+		personal = true,
+		gatherKind = "Herb",
+		cooldown = 25,
+	}
+	world.nodes.MasteryHerb = herb
+	assert(Profile.add(s.data, "HerbalistKnife", 1) and Profile.equip(s.data, "HerbalistKnife"))
+	local herbalBefore = s.data.Wildlands.HerbalXP
+	request("Gather", "MasteryHerb")
+	check(
+		s.data.Inventory.Nightleaf == 3
+			and s.data.Wildlands.BotanyXP == 5
+			and s.data.Wildlands.HerbalXP == herbalBefore,
+		"regional herb harvest trains Botany independently of Herbalism"
+	)
+	local crystal = {
+		part = { Position = root.Position, Transparency = 0 },
+		item = "Earth_Common",
+		ready = 0,
+		safe = true,
+		gatherKind = "Crystal",
+	}
+	world.nodes.MasteryCrystal = crystal
+	assert(Profile.equip(s.data, "TemperedMiningPick"))
+	request("Gather", "MasteryCrystal")
+	check(
+		s.data.Inventory.Earth_Common == 1 and s.data.Wildlands.MiningXP == 155,
+		"guarded-resource extraction grants no Mining mastery or bonus crystals"
+	)
+end
+
+do
+	g.participants = {}
+	s.data.Inventory, s.data.Equipment = {}, {}
+	s.data.Arrived, s.data.Race = true, "Dwarf"
+	s.data.ForgeXP, s.data.Wildlands.MiningXP = 69, 49
+	s.gatherReady = {}
+	assert(Profile.ensureGathererKit(s.data))
+	assert(Profile.add(s.data, "TemperedMiningPick", 1) and Profile.add(s.data, "MiningPick", 1))
+	root.Position = world.nodes.RegionalTestOre.part.Position
+	world.nodes.IrondeepMithril1 = {
+		part = { Position = root.Position, Transparency = 0 },
+		item = "MithrilOre",
+		ready = 0,
+		safe = true,
+		personal = true,
+		gatherKind = "Ore",
+		cooldown = 90,
+	}
+	assert(Profile.equip(s.data, "MiningPick"))
+	request("Gather", "IrondeepMithril1")
+	check(
+		not s.data.Inventory.MithrilOre
+			and not s.gatherReady.IrondeepMithril1
+			and s.data.Wildlands.MiningXP == 49
+			and sent[#sent].Message:find("Tempered Mining Pick", 1, true),
+		"owning an unequipped tempered pick cannot mine Mithril"
+	)
+	assert(Profile.equip(s.data, "TemperedMiningPick"))
+	request("Gather", "IrondeepMithril1")
+	check(
+		not s.data.Inventory.MithrilOre
+			and not s.gatherReady.IrondeepMithril1
+			and s.data.Wildlands.MiningXP == 49
+			and sent[#sent].Message:find("50 XP", 1, true),
+		"49 Mining XP cannot mine Mithril even with a tempered pick"
+	)
+	s.data.Wildlands.MiningXP = 50
+	request("Gather", "IrondeepMithril1")
+	check(
+		s.data.Inventory.MithrilOre == 1
+			and s.data.Wildlands.MiningXP == 55
+			and s.gatherReady.IrondeepMithril1 == now + 90
+			and world.nodes.IrondeepMithril1.ready == 0,
+		"Apprentice Mithril harvest yields one ore and five XP with a personal cooldown"
+	)
+	request("Gather", "IrondeepMithril1")
+	check(
+		s.data.Inventory.MithrilOre == 1 and s.data.Wildlands.MiningXP == 55,
+		"Mithril cooldown blocks repeat rewards"
+	)
+	s.data.Wildlands.MiningXP = 150
+	now += 90
+	request("Gather", "IrondeepMithril1")
+	check(
+		s.data.Inventory.MithrilOre == 2 and s.data.Wildlands.MiningXP == 155,
+		"Journeyman Mining preserves fixed Mithril yield after renewal"
+	)
+
+	root.Position = world.villageForge.Position
+	for _ = 1, 2 do
+		request("Craft", "SmeltMithril")
+	end
+	check(
+		s.data.Inventory.MithrilIngot == 2 and not s.data.Inventory.MithrilOre and s.data.ForgeXP == 69,
+		"Mithril smelting uses the forge and grants no Blacksmith XP"
+	)
+	assert(Profile.add(s.data, "WardCoat", 1) and Profile.equip(s.data, "WardCoat"))
+	request("Craft", "MithrilWardCoat")
+	check(
+		s.data.Inventory.MithrilIngot == 2 and s.data.Equipment.Armor == "WardCoat",
+		"locked Mithril coat recipe preserves the base coat and ingots"
+	)
+	s.data.ForgeXP = 70
+	local before = Journey.stats(s.data)
+	request("Craft", "MithrilWardCoat")
+	local after = sent[#sent].Stats
+	local restored = assert(Profile.decode(s.data))
+	check(
+		s.data.Equipment.Armor == "MithrilWardCoat"
+			and not s.data.Inventory.WardCoat
+			and not s.data.Inventory.MithrilIngot
+			and s.data.ForgeXP == 85
+			and after.Defense == before.Defense + 1
+			and after.Resistance == before.Resistance + 3
+			and restored.Equipment.Armor == "MithrilWardCoat",
+		"Mithril upgrade keeps armor equipped, applies stats, and survives reload"
+	)
+end
+
+do
+	g.participants = {}
+	s.data.Inventory, s.data.Equipment, s.data.Currency = { RiftHide = 1 }, {}, 1
+	s.data.Arrived = true
+	world.merchant = { Position = world.villageForge.Position }
+	root.Position = Vector3.new(100, 0, 0)
+	request("Trade", "SellHide")
+	check(s.data.Inventory.RiftHide == 1 and s.data.Currency == 1, "Mara refuses remote inventory trades")
+	root.Position = world.merchant.Position
+	request("Trade", "BuyRation")
+	check(not s.data.Inventory.Ration and s.data.Currency == 1, "Mara refuses a purchase without enough coin")
+	request("Trade", "SellHide")
+	check(
+		not s.data.Inventory.RiftHide and s.data.Currency == 2 and sent[#sent].Panel == "Merchant",
+		"Mara buys one hide for one coin and updates her menu"
+	)
+	request("Trade", "SellHide")
+	check(s.data.Currency == 2, "Mara awards no coin for an unowned hide")
+	assert(Profile.add(s.data, "Iron", 60))
+	request("Trade", "BuyRation")
+	check(s.data.Currency == 2 and not s.data.Inventory.Ration, "a full pack preserves coin at the merchant")
+	assert(Profile.remove(s.data, "Iron", 1))
+	request("Trade", "BuyRation")
+	check(
+		s.data.Inventory.Ration == 1 and s.data.Currency == 0 and sent[#sent].Currency == 0,
+		"Mara delivers one ration for exactly two coins"
+	)
+	check(
+		not Rules.validAction("Trade", "SetCurrency") and not Rules.validAction("Trade", 99),
+		"merchant accepts only the two explicit trade commands"
+	)
+end
+
 print(string.format("%d GameService checks passed (mock engine)", n))

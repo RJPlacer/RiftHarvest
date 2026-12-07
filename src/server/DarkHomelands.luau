@@ -10,7 +10,6 @@ local palettes = {
 		stone = Color3.fromRGB(79, 72, 90),
 		glow = Color3.fromRGB(187, 72, 109),
 		stoneId = "Crimson_Common",
-		herb = "Nightleaf",
 	},
 	Marsh = {
 		x = 650,
@@ -20,7 +19,6 @@ local palettes = {
 		stone = Color3.fromRGB(80, 105, 95),
 		glow = Color3.fromRGB(147, 104, 229),
 		stoneId = "Void_Common",
-		herb = "Bogreed",
 	},
 }
 
@@ -218,13 +216,7 @@ function Homelands.build(world, World)
 		for i, z in { -61, -65, -69 } do
 			node(if dusk then "Crimson deposit" else "Void deposit", (i - 2) * 5, z, theme.stoneId, false)
 		end
-		node(
-			if dusk then "Nightleaf patch" else "Silver bogreed patch",
-			if dusk then -18 else 13,
-			1,
-			theme.herb,
-			true
-		)
+		-- Regional herb beds are built by ResourceLandscape.
 		local route = World.part(
 			world.root,
 			if dusk then "Nocthar trail marker" else "Hollow Marshes trail marker",

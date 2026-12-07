@@ -12,7 +12,7 @@ if game:GetService("StudioTestService"):GetTestArgs() == "ward coat upgrade" the
 		assert(Profile.add(profile, "WardCoat", 1))
 		if player.Name == "Player1" then
 			profile.ForgeXP = 30
-			assert(Profile.add(profile, "GrowthEssence", 1) and Profile.add(profile, "Iron", 1))
+			assert(Profile.add(profile, "GrowthEssence", 1) and Profile.add(profile, "IronIngot", 1))
 			return gameService.world.highlands.refinery
 		end
 		profile.ForgeXP = 70

@@ -109,6 +109,51 @@ check(
 	"network save failure freezes and disconnects"
 )
 fail = false
+do
+	local oldProfile = Profile.new()
+	oldProfile.Version = 7
+	oldProfile.Race, oldProfile.Arrived = "Barbarian", true
+	oldProfile.Inventory = { Iron = 8, IronBlade = 1 }
+	oldProfile.Equipment = { Weapon = "IronBlade" }
+	oldProfile.ForgeXP, oldProfile.Wildlands.CookXP = 35, 42
+	oldProfile.Wildlands.MiningXP, oldProfile.Wildlands.WoodcuttingXP, oldProfile.Wildlands.BotanyXP =
+		nil, nil, nil
+	stored = { Data = oldProfile, Lock = nil }
+	local migratedService = DataService.new()
+	local veteranPlayer = player()
+	local veteranSession = assert(migratedService:load(veteranPlayer))
+	check(
+		veteranSession.data.Version == 8
+			and veteranSession.data.Inventory.Iron == 8
+			and veteranSession.data.Equipment.Weapon == "IronBlade"
+			and veteranSession.data.ForgeXP == 35
+			and veteranSession.data.Wildlands.CookXP == 42
+			and veteranSession.data.Wildlands.MiningXP == 0,
+		"DataService acquires a v7 record and migrates without losing inventory or progress"
+	)
+	veteranSession.data.Wildlands.MiningXP, veteranSession.data.Wildlands.WoodcuttingXP, veteranSession.data.Wildlands.BotanyXP =
+		155, 50, 15
+	migratedService:close(veteranPlayer)
+	local reopenedService = DataService.new()
+	local reopened = assert(reopenedService:load(player()))
+	check(
+		reopened.data.Wildlands.MiningXP == 155
+			and reopened.data.Wildlands.WoodcuttingXP == 50
+			and reopened.data.Wildlands.BotanyXP == 15
+			and reopened.data.Inventory.Iron == 8,
+		"DataService save release and reconnect preserve all three gathering professions"
+	)
+	stored = { Data = Profile.new(), Lock = nil }
+	stored.Data.Wildlands.BotanyXP = -5
+	local invalidRecord = stored
+	check(
+		DataService.new():load(player()) == nil
+			and stored == invalidRecord
+			and stored.Data.Wildlands.BotanyXP == -5,
+		"corrupt v8 gathering XP cannot be overwritten with a blank profile"
+	)
+end
+
 Settings.EnableCloudSaves = false
 local before = calls
 local localService = DataService.new()

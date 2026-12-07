@@ -60,7 +60,7 @@ Verify the rank gate, material consumption, station distance, full-health/full-m
 
 The Storm Scar north of the Old Watch contains a blue Storm mana stone alongside the Earth deposit. The existing Grimhorn Rift Stalker guards both. The server checks proximity, nearby monsters, pack capacity and the shared 20-second node cooldown before granting a stone. Storm cannot substitute for the First Fracture's original Nature/Earth offering.
 
-At the copper refinery, combine one Earth and one Storm mana stone to make one Magnetism Essence. At a forge, Blacksmith rank 2 (70 XP) unlocks the Magnetized Stormstaff: one Grimhorn Stormstaff, one Magnetism Essence and one Bog Iron. The upgraded Mage focus adds 8 magic power (three more than the original) and retains the Barbarian ancestry bonus. Upgrading an equipped staff replaces it in the same slot. Journal pack entries display elemental metadata where defined. Purity, energy and corruption are catalog properties, not a new dynamic instability simulation.
+At the copper refinery, combine one Earth and one Storm mana stone to make one Magnetism Essence. At a forge, Blacksmith rank 2 (70 XP) unlocks the Magnetized Stormstaff: one Grimhorn Stormstaff, one Magnetism Essence and one Iron Ingot. The upgraded Mage focus adds 8 magic power (three more than the original) and retains the Barbarian ancestry bonus. Upgrading an equipped staff replaces it in the same slot. Journal pack entries display elemental metadata where defined. Purity, energy and corruption are catalog properties, not a new dynamic instability simulation.
 
 This update adds seven core and five mock-engine checks. Run the full test suite and verify both guarded deposits, refinement, equipment and Journal presentation in an unassisted Studio playthrough before marking the feature complete. The existing profile schema and local-only saving remain unchanged.
 
@@ -70,7 +70,7 @@ Craft equipment and refine materials at a forge to gain Blacksmith XP. Rank 1 st
 
 | Upgrade | How to make it | What it does |
 |---|---|---|
-| **Briar Ward Coat** | At Blacksmith rank 1, combine one Growth Essence and one Bog Iron at the Grimhorn refinery to make Briar Inlay. Take the inlay and a Ward Coat to a forge. | Adds 6 Defense and reduces wetness gain in rain and storms by 35%. Elf, Dwarf, and Barbarian wearers gain 1 more Defense. |
+| **Briar Ward Coat** | At Blacksmith rank 1, combine one Growth Essence and one Iron Ingot at the Grimhorn refinery to make Briar Inlay. Take the inlay and a Ward Coat to a forge. | Adds 6 Defense and reduces wetness gain in rain and storms by 35%. Elf, Dwarf, and Barbarian wearers gain 1 more Defense. |
 | **Gloam Ward Coat** | At Herbalist rank 1, combine one common Crimson mana stone, one common Void mana stone, and one Refined Essence at either veil still. At Blacksmith rank 2, take the Gloam Inlay and a Ward Coat to a forge. | Adds 4 Defense and 5 magic Resistance. Vampire and Ghoul wearers gain 2 more Resistance. Natural mana recovery drops from 4 to 3 per second. |
 
 Each recipe consumes the coat and its inlay once. Upgrading a worn Ward Coat equips the result straight away. Both coats can be made over time using separate base coats, and the Journal displays which is worn. The coat details, ingredients, and rank requirements appear before crafting.
@@ -81,7 +81,7 @@ Cleric is a free combat role available at every ancestral homeland mentor. A new
 
 - Grace heals the caster and up to two wounded players within 18 studs. It prioritizes the allies with the lowest health percentage and requires a clear line of sight and the same rift status. A successful cast costs 24 mana and has a 12-second cooldown. With no eligible wounds, the spell spends no mana.
 - Grace restores up to 20 health plus Wisdom and 3 more health per role rank. Every 120 role XP grants one rank up to rank 4. Defeating monsters and clearing rifts grants role XP. The Journal shows the current healing amount.
-- At any forge, spend two iron and one Refined Essence on the Dawnbound Crozier. Equip it from the Journal for +5 magic power while keeping your ancestry's shape and +3 affinity bonus. Only Clerics can equip it.
+- At any forge, spend two Iron Ingots and one Refined Essence on the Dawnbound Crozier. Equip it from the Journal for +5 magic power while keeping your ancestry's shape and +3 affinity bonus. Only Clerics can equip it.
 - Your ancestry ability stays on **Q** or **Ancestry**. Existing characters keep their chosen role, so use a fresh local Play session to try Cleric.
 
 ## Assassin and Veil Step
@@ -90,7 +90,7 @@ Every homeland mentor offers Assassin as a free role. Every ancestry receives a 
 
 - Veil Step is a forward dodge that shares the standard 30-stamina cost, collision checks, and dodge recovery. It has its own nine-second cooldown. A blocked attempt leaves stamina and the role cooldown available.
 - Your first hit against a monster within four seconds deals 30% more damage, plus 5 percentage points per role rank to a maximum of 50%. The HUD shows the remaining window. Misses and hunting strikes leave the window intact. Leaving through a travel gate clears the bonus.
-- At a forge, spend one iron, one Refined Essence, and one Rift Hide to craft the **Gloamsteel Dirk**. Only Assassins can equip it. It adds 5 physical power and preserves your ancestry's dagger design and +3 affinity bonus.
+- At a forge, spend one Iron Ingot, one Refined Essence, and one Rift Hide to craft the **Gloamsteel Dirk**. Only Assassins can equip it. It adds 5 physical power and preserves your ancestry's dagger design and +3 affinity bonus.
 - Use a fresh local Play session to choose Assassin at a homeland mentor. Existing characters keep their chosen role.
 
 ## Starter loadout and affinity
@@ -148,3 +148,51 @@ Warriors cycle through a horizontal slash, overhead slash and thrust on accepted
 G retains the 12-stamina guard. Warriors gain a 0.20-second physical parry window within the existing 0.65-second guard; the first valid physical parry reduces post-defense damage to 15%, consumes the parry window, and shows feedback. Other guarded hits use the existing 35% multiplier. Direction-aware dodge poses include arm, torso, hip, knee and ankle movement where the rig has those joints; server distance, collision and evade duration are unchanged.
 
 Acceptance: test three consecutive strikes, idle reset, manual sheathe during windup, crafted weapon unequip fallback, Warrior parry timing and stamina, and dodge in four directions on R15 and R6. Inspect other roles, mounting, mobile controls, multiplayer replication and visual clipping. Shields, real unarmed inventory mode, axes/dual axes, tank role and authored animations remain separate work.
+
+### Equipment specialization — first pass
+
+Craft an Iron War Axe (2 Iron Ingots, 1 Riverwood), Ironbound Round Shield (1 Iron Ingot, 3 Riverwood, 1 Rift Hide), or Grimhorn Battleaxe (3 Iron Ingots, 2 Riverwood, 1 common Earth stone; Blacksmith rank 1) at a forge. Warrior can equip a shield with Iron Blade, Hardened Blade, Irondeep Runeblade, or Iron War Axe. Heavy axe or removing the main weapon automatically unequips the shield without deleting it. G uses a 12-stamina shield guard for the normal 0.65-second guard window, reducing physical damage by 80% after defense; magic retains ordinary guard and shields replace timed parry. Axe attacks reuse slash and overhead animations. Starter weapons remain automatic; actual starter item migration, dual wield, two-handed IK, shield bash and tank specializations remain planned. New equipment uses the existing profile slot map; old game versions do not understand these new items.
+
+### Renewable resources and gathering tools
+
+All five homelands have a signed local iron mine (8 exposed wall seams), a woodland (8 harvestable tree trunks) and 6 Wayleaf plants. Nocthar and Hollow Marshes additionally have 4 regional herbs apiece. Ore from each regional seam uses the existing Iron item ID, displayed as Iron Ore, so old inventories retain their ore; equipment recipes now require refining it into Iron Ingots. Riverwood is harvested from standing trees, not loose branches. Mines are walk-in procedural structures with roof, walls, exposed veins, wooden braces and lamps.
+
+On arrival or next snapshot, existing and new characters receive one bound Starter Gatherer Kit (not counted against the 60-item carrying limit), automatically equipped if the Tool slot was empty. Unequipping it persists. Before mastery bonuses, an equipped, owned kit permits wood (2), herbs (2), ore (1) and mana crystals (1); the existing crafted Mining Pick provides ore (2) and crystal (1) only. Fishing rods do not authorize gathering. Prompts use Chop/Mine/Cut/Extract and short holds; the server checks proximity, line of sight, tool ownership, cooldown, guard, capacity and rift participation. Ordinary wood/herb nodes replenish per player after 25 seconds and iron after 35 seconds; trees and seams remain visible to everyone. Guarded mana crystals retain shared depletion and existing guard requirements. Personal timers are server-session scoped, not persisted across reconnects; prompts are not a server-measured timed mini-game. Temporary visible tool models and gathering poses play on successful collection. Trees are renewable and do not physically fall yet.
+
+Grimhorn mine: (57, 639) X/Z, entrance south/positive Z near (57, 662). Grimhorn woodland: (-27, 592). Test terrain clearance, walking routes and prompt visibility in every homeland, particularly the darker regions; verify two simultaneous Studio players can independently gather one ordinary vein, and one player cannot repeatedly harvest it before the cooldown. These checks supplement the mock-engine tests; procedural geometry and animations need actual Studio playtesting.
+
+### Update 7 - gathering mastery and iron refinement
+
+Successful eligible ordinary-resource harvests award 5 XP in Mining (ore), Woodcutting (trees), or Botany (Wayleaf, Nightleaf and Bogreed). Failed requests, cooldowns, full packs, incompatible or unequipped tools, and blocked line of sight grant no XP. Mana crystals do not advance these professions and receive no mastery yield bonus. Botany is separate from remedy-making Herbalism. Rank 0 is Novice; 50 XP unlocks Apprentice (+1 yield), and 150 XP unlocks Journeyman (+2 yield). The harvest uses the rank held before that collection; the resulting XP benefits the next collection. Open **Mastery (K)** for each profession's XP, next threshold, rank title and yield bonus.
+
+At any existing forge, choose **Smelt Iron Ingot** to exchange 1 Iron Ore for 1 Iron Ingot. This is available at Blacksmith rank 0 and grants **no Blacksmith XP**, including for Dwarves. All recipes that previously consumed raw iron for equipment or the Briar Inlay now consume the same number of ingots. Existing equipment and ore remain owned; ore is not silently converted.
+
+| Specialist tool | Blacksmith rank | Recipe | Base harvest |
+| --- | --- | --- | --- |
+| Forester Hatchet | 1 (30 XP) | 2 Iron Ingots + 2 Riverwood | 3 wood |
+| Herbalist Knife | 1 (30 XP) | 1 Iron Ingot + 1 Riverwood | 3 herbs |
+| Tempered Mining Pick | 2 (70 XP) | 1 Mining Pick + 2 Iron Ingots + 1 Riverwood | 3 ore; 1 crystal |
+
+Equip specialists in **Bag > Tools**. Each works only on its supported resources; mastery adds to ordinary harvests. Upgrading an equipped Mining Pick keeps the tempered pick equipped. Specialist tools remain unique and serialize with their Tool slot.
+
+Profile schema 8 stores MiningXP, WoodcuttingXP and BotanyXP in Wildlands. Version 7 and earlier decode into version 8 with the three new counters at zero while preserving inventory, equipment, currency, farming, cooking, combat and other progress. Invalid version 8 gathering counters fail closed. Save/release/reload and corrupt-record handling are covered by the mocked DataService tests. Cloud saves remain disabled; local Studio mode does not persist characters across server restarts. Live DataStore behavior has not been tested for this update.
+
+Update 7 passed the local Studio engine probe (`scripts/studio_gathering_engine_smoke.luau`). It checks straight interior approaches to all 40 seams, blocked exterior wall reaches, ore collection and no-XP smelting in each homeland, plus harvesting with the Forester Hatchet and Herbalist Knife. The timber supports now sit between or beyond ore seams. A separate local server with two Roblox clients confirmed independent gathering from one seam, personal cooldowns, Mastery updates at 50 and 150 Mining XP, the smelting UI and no-XP transaction, and forging and equipping the Tempered Mining Pick. Character positioning, ingredients and XP were staged. Manual prompt use, R6/R15 posing, mobile controls and live DataStore persistence still need separate checks.
+
+### Update 8 - Irondeep Lower Gallery and Mithril
+
+Follow the Irondeep road north from the homeland forge. A sign points east to the ore gallery. The entrance is around (308, -15) in world X/Z, and the passage at the back of the iron gallery leads to two Mithril seams. Any ancestry can visit on foot. The ordinary iron seams remain available with starter tools.
+
+To mine Mithril, reach Apprentice Mining (50 XP) and equip a Tempered Mining Pick in **Bag > Tools**. Each seam yields one Mithril Ore and 5 Mining XP, with a 90-second cooldown per player. The two seams are enough to forge one coat on a single visit.
+
+At any forge, choose **Smelt Mithril Ingot** to exchange one ore for one ingot. Smelting awards no Blacksmith XP. At Blacksmith rank 2 (70 XP), combine two Mithril Ingots with a Ward Coat to make the **Mithril Ward Coat** (5 Defense and 3 Resistance). If the base coat is equipped, the upgrade stays equipped. The recipe is available to all roles and ancestries. Items use the existing version 8 inventory and equipment fields.
+
+The local Studio engine probe checks access from the trail to the chamber, obstruction from outside the gallery, both Mithril seams, smelting, and the equipped coat's appearance and save decoding. The probe stages the avatar and XP. Manual exploration, touch controls, and a new Mithril-specific two-client session still need playtesting.
+
+### Ashen Hollow opening
+
+New characters arrive on the old imperial road facing the Castle of Origins. Follow the stone road through the gatehouse to the Altar of Origins, beneath the Broken Seraph statue. Choose your ancestry and appearance at the altar, then take the Ancestral Gate on the east side of the courtyard. The cooler lighting in Ashen Hollow is local to the region.
+
+Lantern Market is east of the approach. After visiting your homeland, speak to Mara at the stall to buy a Trail Ration for two coins or sell a Rift Hide for one. These trades use the same in-game coins awarded by quests and encounters. The market house and the abandoned watch house both have usable staircases.
+
+The Chapel of the Last Light and its graveyard are west of the castle. The stone bridge crosses a real defensive ditch east of the ruins, with escape steps at its south end. Blackridge Cavern is a walk-in mountain chamber northwest of the chapel and has a survey inscription at the back.

@@ -11,6 +11,11 @@ local armorColors = {
 		trim = Color3.fromRGB(143, 113, 161),
 		gem = Color3.fromRGB(222, 94, 143),
 	},
+	Mithril = {
+		plate = Color3.fromRGB(58, 81, 102),
+		trim = Color3.fromRGB(174, 205, 219),
+		gem = Color3.fromRGB(128, 236, 240),
+	},
 }
 
 function Appearance.armor(character, equipped)
@@ -63,7 +68,7 @@ function Appearance.armor(character, equipped)
 		Enum.Material.Neon
 	)
 end
-function Appearance.apply(character, race, stats, style, role, equipped)
+function Appearance.apply(character, race, stats, style, role, equipped, shield)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")
 	if not humanoid or not stats then
@@ -156,7 +161,16 @@ function Appearance.apply(character, race, stats, style, role, equipped)
 			end
 		end
 	end
-	Weapons.mount(character, folder, race, role, if equipped and equipped.Role ~= role then nil else equipped)
+	Weapons.mount(
+		character,
+		folder,
+		race,
+		role,
+		if equipped and (equipped.Role == role or (not equipped.Role and role == "Warrior"))
+			then equipped
+			else nil,
+		shield
+	)
 	local height = humanoid:FindFirstChild("BodyHeightScale")
 	local width = humanoid:FindFirstChild("BodyWidthScale")
 	if height then

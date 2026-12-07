@@ -30,7 +30,8 @@ function Rules.guardMultiplier(
 	blockUntil: number,
 	parryUntil: number?,
 	now: number,
-	magical: boolean
+	magical: boolean,
+	shielded: boolean?
 ): (number, boolean)
 	if blockUntil <= now then
 		return 1, false
@@ -38,7 +39,7 @@ function Rules.guardMultiplier(
 	if not magical and parryUntil ~= nil and parryUntil > now then
 		return 0.15, true
 	end
-	return 0.35, false
+	return if shielded and not magical then 0.20 else 0.35, false
 end
 
 function Rules.validAction(action: any, arg: any): boolean
@@ -56,6 +57,9 @@ function Rules.validAction(action: any, arg: any): boolean
 	end
 	if action == "Stable" then
 		return arg == "Menu" or arg == "Fit" or arg == "Ride" or arg == "Dismount" or arg == "Feed"
+	end
+	if action == "Trade" then
+		return arg == "BuyRation" or arg == "SellHide"
 	end
 	if
 		action == "Style"

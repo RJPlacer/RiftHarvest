@@ -65,6 +65,80 @@ local function motes(cf, color, count, rise)
 		})
 	end
 end
+local function gatheringTool(character, kind)
+	if not character or not character.Parent then
+		return
+	end
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+	if not hand or not hand:IsA("BasePart") then
+		return
+	end
+	local old = character:FindFirstChild("LocalGatheringTool")
+	if old then
+		old:Destroy()
+	end
+	local model = Instance.new("Model")
+	model.Name = "LocalGatheringTool"
+	model.Parent = character
+	local base = hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.5, -0.18) * CFrame.Angles(-0.4, 0, -0.2)
+	local function held(name, size, offset, color, material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = base * offset
+		p.Color = color
+		p.Material = material
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Parent = model
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = hand
+		weld.Part1 = p
+		weld.Parent = p
+	end
+	local timber = Color3.fromRGB(107, 76, 46)
+	local metal = Color3.fromRGB(170, 177, 183)
+	local cut = kind == "GatherHerb"
+	held(
+		"Tool handle",
+		Vector3.new(0.2, if cut then 0.5 else 1.65, 0.2),
+		CFrame.new(0, if cut then 0.05 else 0.58, 0),
+		timber,
+		Enum.Material.Wood
+	)
+	if cut then
+		held(
+			"Herb knife blade",
+			Vector3.new(0.23, 0.65, 0.09),
+			CFrame.new(0, 0.55, 0),
+			metal,
+			Enum.Material.Metal
+		)
+	elseif kind == "GatherWood" then
+		held(
+			"Hatchet head",
+			Vector3.new(0.9, 0.65, 0.22),
+			CFrame.new(0.37, 1.33, 0),
+			metal,
+			Enum.Material.Metal
+		)
+	else
+		held("Pick head", Vector3.new(1.35, 0.23, 0.24), CFrame.new(0, 1.32, 0), metal, Enum.Material.Metal)
+		for _, side in { -1, 1 } do
+			held(
+				"Pick point",
+				Vector3.new(0.49, 0.18, 0.19),
+				CFrame.new(side * 0.75, 1.20, 0) * CFrame.Angles(0, 0, side * -0.58),
+				metal,
+				Enum.Material.Metal
+			)
+		end
+	end
+	Debris:AddItem(model, 0.62)
+end
+
 function Effects.play(kind, cf, character, destination)
 	local camera = workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position - cf.Position).Magnitude > 220 then
@@ -72,7 +146,19 @@ function Effects.play(kind, cf, character, destination)
 	end
 	local green = Color3.fromRGB(128, 228, 158)
 	local gold = Color3.fromRGB(239, 189, 103)
-	if kind == "Prepare" then
+	if kind == "GatherWood" or kind == "GatherOre" or kind == "GatherHerb" or kind == "GatherCrystal" then
+		gatheringTool(character, kind)
+		CombatPose.play(character, if kind == "GatherHerb" then "GatherCut" else "GatherSwing")
+		if typeof(destination) == "Vector3" then
+			local tint = if kind == "GatherWood"
+				then Color3.fromRGB(185, 139, 87)
+				elseif kind == "GatherHerb" then green
+				else Color3.fromRGB(190, 188, 172)
+			task.delay(0.20, function()
+				motes(CFrame.new(destination), tint, 5, 1.1)
+			end)
+		end
+	elseif kind == "Prepare" then
 		CombatPose.play(character, destination)
 	elseif kind == "Impact" and type(destination) == "number" and destination > 0 then
 		task.delay(destination, function()

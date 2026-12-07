@@ -44,7 +44,13 @@ function GameService.new(world, data, net)
 		local stats = Journey.stats(session.data)
 		local v = Journey.vitals(session, now)
 		local defense = if magical then stats.Resistance else stats.Defense
-		local multiplier, parried = Rules.guardMultiplier(v.BlockUntil, v.ParryUntil, now, magical)
+		local multiplier, parried = Rules.guardMultiplier(
+			v.BlockUntil,
+			v.ParryUntil,
+			now,
+			magical,
+			Profile.shield(session.data) ~= nil
+		)
 		if parried then
 			v.ParryUntil = nil
 			local root = self:body(player)
@@ -125,7 +131,7 @@ function GameService:drop(player, profile, id, root)
 		self:send(player, "Stand on level ground to drop an item.")
 		return
 	end
-	local equippedWeapon = profile.Equipment.Weapon == id
+	local equippedWeapon = profile.Equipment.Weapon == id or profile.Equipment.Offhand == id
 	local equippedArmor = profile.Equipment.Armor == id
 	if equippedArmor then
 		Journey.vitals(self.data.sessions[player], os.clock())
@@ -167,6 +173,10 @@ function GameService:send(player, message, choose, panel)
 		return
 	end
 	local p = session.data
+	if not session.closing and Profile.ensureGathererKit(p) and (not message or message == "") then
+		message = (message and message ~= "" and message .. " " or "")
+			.. "Starter Gatherer Kit issued. Equip it from Backpack > Tools to gather."
+	end
 	local stamina = self.dodge:state(player, p.Race, os.clock())
 	local unixTime = os.time()
 	local cropStage, cropSeconds = Profile.cropStatus(p, unixTime)
@@ -195,11 +205,15 @@ function GameService:send(player, message, choose, panel)
 		Role = p.Role,
 		VeilStrikeSeconds = math.max(0, math.ceil((session.veilStrikeUntil or 0) - os.clock())),
 		XP = p.XP,
+		Currency = p.Currency,
 		Inventory = p.Inventory,
 		Count = Profile.count(p),
 		RiftWins = p.RiftWins,
 		FarmerXP = p.Wildlands.FarmerXP,
 		CookXP = p.Wildlands.CookXP,
+		MiningXP = p.Wildlands.MiningXP,
+		WoodcuttingXP = p.Wildlands.WoodcuttingXP,
+		BotanyXP = p.Wildlands.BotanyXP,
 		FishingXP = p.Wildlands.FishingXP,
 		Region = if root then Region.keyAt(self, root.Position) else "",
 		Weather = sky,
@@ -235,7 +249,7 @@ function GameService:send(player, message, choose, panel)
 		Choose = choose == true,
 	})
 end
-function GameService:teleport(player, position)
+function GameService:teleport(player, position, facing)
 	Mount.dismount(self, player)
 	self.dodge:cancel(player)
 	local session = self.data.sessions[player]
@@ -252,8 +266,16 @@ function GameService:teleport(player, position)
 	end
 	if player.Character then
 		Weapons.stow(player.Character)
-		player.Character:PivotTo(CFrame.new(position))
+		local pose = if facing then CFrame.lookAt(position, position + facing) else CFrame.new(position)
+		player.Character:PivotTo(pose)
+		if facing and self.net.ArrivalView then
+			self.net.ArrivalView:FireClient(player, position, facing)
+		end
 	end
+end
+function GameService:arriveHome(player, race)
+	local facing = self.world.homeFacing
+	self:teleport(player, self.world.homes[race], facing and facing[race])
 end
 function GameService:rest(player, panel)
 	local s = self.data.sessions[player]
@@ -290,7 +312,8 @@ function GameService:applyAppearance(player, humanoid)
 		Catalog.Races[p.Race],
 		p.Appearance,
 		p.Role,
-		Profile.Items[p.Equipment.Weapon or ""]
+		Profile.Items[p.Equipment.Weapon or ""],
+		Profile.shield(p)
 	)
 	humanoid.Health = math.min(health, humanoid.MaxHealth)
 	self:applyArmor(player)
@@ -325,14 +348,15 @@ function GameService:character(player, character)
 			Catalog.Races[race],
 			session.data.Appearance,
 			session.data.Role,
-			Profile.Items[session.data.Equipment.Weapon or ""]
+			Profile.Items[session.data.Equipment.Weapon or ""],
+			Profile.shield(session.data)
 		)
 		self:applyArmor(player)
 	end
 	if session.data.Arrived and Catalog.Races[race] then
-		self:teleport(player, self.world.homes[race])
+		self:arriveHome(player, race)
 	else
-		self:teleport(player, Vector3.new(0, 5, 19))
+		self:teleport(player, self.world.awakeningSpawn or Vector3.new(0, 5, 19))
 	end
 	h.Died:Connect(function()
 		Mount.dismount(self, player)
@@ -603,7 +627,11 @@ function GameService:handle(player, action, arg)
 		if roleId == "Warrior" then
 			s.swordStep = Rules.nextSwordStep(s.swordStep, s.swordLast, now)
 			s.swordLast = now
-			strikePose = ({ "Strike", "Overhead", "Thrust" })[s.swordStep]
+			local weapon = Profile.Items[equipped or ""]
+			local axe = weapon and (weapon.WeaponStyle == "Battleaxe" or weapon.WeaponStyle == "Hatchet")
+			strikePose = if axe
+				then ({ "Strike", "Overhead", "Strike" })[s.swordStep]
+				else ({ "Strike", "Overhead", "Thrust" })[s.swordStep]
 		end
 		self:drawWeapon(player, p.Role == "Archer")
 		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, strikePose)
@@ -679,8 +707,18 @@ function GameService:handle(player, action, arg)
 		if not Rules.allow(times, "Gather", now, 0.7) then
 			return
 		end
-		if now < node.ready then
-			self:send(player, "This resource is replenishing.")
+		local personalReady: { [string]: number }? = nil
+		if node.personal then
+			s.gatherReady = s.gatherReady or {}
+			personalReady = s.gatherReady
+		end
+		local ready = if personalReady then personalReady[arg] or 0 else node.ready
+		if now < ready then
+			self:send(player, "This resource replenishes for you in " .. math.ceil(ready - now) .. "s.")
+			return
+		end
+		if node.gatherKind and not World.visible(player.Character, node.part, node.part.Position) then
+			self:send(player, "Move into reach of the exposed resource.")
 			return
 		end
 		if
@@ -692,7 +730,21 @@ function GameService:handle(player, action, arg)
 			self:send(player, "The stone is guarded. Defeat the nearby monster first.")
 			return
 		end
-		local amount = if node.item == "Iron" and p.Equipment.Tool == "MiningPick" then 2 else 1
+		-- Real landscape nodes require a compatible owned, equipped gathering tool.
+		local amount, requirement
+		if node.gatherKind then
+			amount, requirement = Profile.gatherYield(p, node.gatherKind, node.item)
+		else
+			amount = if node.item == "Iron" and p.Equipment.Tool == "MiningPick" then 2 else 1
+		end
+		if amount <= 0 then
+			self:send(
+				player,
+				requirement
+					or "Equip your Starter Gatherer Kit or a compatible specialist tool in Backpack > Tools."
+			)
+			return
+		end
 		if self.participants[player] and Profile.count(p) + amount > Catalog.Capacity - 2 then
 			self:send(player, "Leave two pack slots free for guardian rewards.")
 			return
@@ -701,9 +753,34 @@ function GameService:handle(player, action, arg)
 			self:send(player, "Your pack is full (60 items).")
 			return
 		end
-		node.ready = now + Catalog.NodeCooldown
-		node.part.Transparency = 0.75
-		self:send(player, "Harvested " .. amount .. " " .. Profile.Items[node.item].Name .. ".")
+		local profession = if node.gatherKind then Profile.awardGatherXP(p, node.gatherKind) else nil
+		if personalReady then
+			personalReady[arg] = now + (node.cooldown or Catalog.NodeCooldown)
+		else
+			node.ready = now + Catalog.NodeCooldown
+			node.part.Transparency = 0.75
+		end
+		if node.gatherKind then
+			-- Cancel any earlier attack windup before showing the tool.
+			s.attackEpoch = (s.attackEpoch or 0) + 1
+			s.swordStep, s.swordLast = nil, nil
+			Weapons.stow(player.Character)
+			self.net.Effect:FireAllClients(
+				"Gather" .. node.gatherKind,
+				root.CFrame,
+				player.Character,
+				node.part.Position
+			)
+		end
+		self:send(
+			player,
+			"Harvested "
+				.. amount
+				.. " "
+				.. Profile.Items[node.item].Name
+				.. "."
+				.. (if profession then " " .. profession .. " XP +" .. Profile.GatherXP .. "." else "")
+		)
 	elseif action == "EnterRift" then
 		if self.participants[player] or not self:near(player, self.world.portal) then
 			return
@@ -773,6 +850,19 @@ function GameService:bind()
 	World.prompt(self.world.originGate, "Cross to your homeland", function(p)
 		self:handle(p, "Homeland")
 	end)
+	if self.world.merchant then
+		World.prompt(self.world.merchant, "Speak with Mara", function(player)
+			local s = self.data.sessions[player]
+			if
+				s
+				and not s.closing
+				and not self.participants[player]
+				and self:near(player, self.world.merchant)
+			then
+				self:send(player, "Keep your voice low. Sound carries in these ruins.", false, "Merchant")
+			end
+		end)
+	end
 	for race, mentor in self.world.mentors do
 		World.prompt(mentor, "Speak to mentor", function(player)
 			local s = self.data.sessions[player]
@@ -812,10 +902,20 @@ function GameService:bind()
 		end)
 	end
 	for id, node in self.world.nodes do
-		local verb = if Profile.Items[node.item].Kind == "Mana Stone" then "Harvest " else "Gather "
-		World.prompt(node.part, verb .. Profile.Items[node.item].Name, function(p)
+		local verb = if node.gatherKind == "Wood"
+			then "Chop "
+			elseif node.gatherKind == "Ore" then "Mine "
+			elseif node.gatherKind == "Herb" then "Cut "
+			elseif node.gatherKind == "Crystal" then "Extract "
+			elseif Profile.Items[node.item].Kind == "Mana Stone" then "Harvest "
+			else "Gather "
+		local prompt = World.prompt(node.part, verb .. Profile.Items[node.item].Name, function(p)
 			self:handle(p, "Gather", id)
 		end)
+		if node.gatherKind then
+			prompt.HoldDuration = if node.gatherKind == "Herb" then 0.7 else 1.1
+			prompt.RequiresLineOfSight = true
+		end
 	end
 	for race, pad in self.world.returnPads do
 		if race == "Elf" or race == "Dwarf" then

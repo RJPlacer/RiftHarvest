@@ -1,6 +1,10 @@
 --!strict
 local Profile = {}
-local version = 7
+local version = 8
+Profile.GatherThresholds = table.freeze({ 50, 150 })
+Profile.GatherXP = 5
+local gatherProfessions: { [string]: string } = { Ore = "Mining", Wood = "Woodcutting", Herb = "Botany" }
+Profile.GatherProfessions = table.freeze(gatherProfessions)
 Profile.CookThresholds = table.freeze({ 30, 80 })
 Profile.BlacksmithThresholds = table.freeze({ 30, 70 })
 Profile.HerbalistThresholds = table.freeze({ 20 })
@@ -15,6 +19,8 @@ type Item = {
 	Energy: number?,
 	Corruption: number?,
 	Slot: string?,
+	WeaponStyle: string?,
+	ShieldCompatible: boolean?,
 	Power: number?,
 	Defense: number?,
 	Resistance: number?,
@@ -26,6 +32,7 @@ type Item = {
 	Bound: boolean?,
 	Ancestry: string?,
 	Role: string?,
+	Mining: { Tool: string, Rank: number }?,
 	Meal: { Hunger: number, Health: number, Warmth: number?, Mana: number? }?,
 }
 type Recipe = {
@@ -37,6 +44,7 @@ type Recipe = {
 	BlacksmithRank: number?,
 	HerbalistRank: number?,
 	Upgrades: string?,
+	Smelting: boolean?,
 }
 local items: { [string]: Item } = {
 	Nature_Common = {
@@ -93,10 +101,29 @@ local items: { [string]: Item } = {
 		Description = "Salvaged material for crafting.",
 	},
 	Iron = {
-		Name = "Bog Iron",
+		Name = "Iron Ore",
 		Kind = "Resource",
 		Quality = "Common",
-		Description = "Ore recovered along the old mining trails.",
+		Description = "Raw ore from local rock seams. Smelt one ore into one Iron Ingot at a forge before crafting equipment.",
+	},
+	IronIngot = {
+		Name = "Iron Ingot",
+		Kind = "Resource",
+		Quality = "Common",
+		Description = "Refined iron for equipment and tools. Smelt Iron Ore at any forge; smelting grants no Blacksmith XP.",
+	},
+	MithrilOre = {
+		Name = "Mithril Ore",
+		Kind = "Resource",
+		Quality = "Rare",
+		Mining = { Tool = "TemperedMiningPick", Rank = 1 },
+		Description = "Found in Irondeep's Lower Gallery. Requires Apprentice Mining and an equipped Tempered Mining Pick. Each seam yields one ore. Smelt it at a forge.",
+	},
+	MithrilIngot = {
+		Name = "Mithril Ingot",
+		Kind = "Resource",
+		Quality = "Rare",
+		Description = "Refined Mithril for a Mithril Ward Coat.",
 	},
 	Herbs = {
 		Name = "Wayleaf",
@@ -119,6 +146,7 @@ local items: { [string]: Item } = {
 	},
 	IronBlade = {
 		Name = "Iron Blade",
+		ShieldCompatible = true,
 		Kind = "Weapon",
 		Quality = "Uncommon",
 		Slot = "Weapon",
@@ -128,12 +156,46 @@ local items: { [string]: Item } = {
 	},
 	HardenedBlade = {
 		Name = "Hardened Blade",
+		ShieldCompatible = true,
 		Kind = "Weapon",
 		Quality = "Rare",
 		Slot = "Weapon",
 		Power = 9,
 		Unique = true,
 		Description = "An essence-forged improvement to the Iron Blade.",
+	},
+	GrimhornBattleaxe = {
+		Name = "Grimhorn Battleaxe",
+		Kind = "Weapon",
+		Quality = "Rare",
+		Slot = "Weapon",
+		WeaponStyle = "Battleaxe",
+		Role = "Warrior",
+		Ancestry = "Barbarian",
+		Power = 8,
+		Unique = true,
+		Description = "Heavy two-handed axe. Adds 8 physical power. Cannot pair with a shield.",
+	},
+	IronHatchet = {
+		Name = "Iron War Axe",
+		Kind = "Weapon",
+		Quality = "Uncommon",
+		Slot = "Weapon",
+		WeaponStyle = "Hatchet",
+		ShieldCompatible = true,
+		Role = "Warrior",
+		Power = 5,
+		Unique = true,
+		Description = "One-handed axe. Adds 5 physical power. Compatible with shields.",
+	},
+	RoundShield = {
+		Name = "Ironbound Round Shield",
+		Kind = "Armor",
+		Quality = "Uncommon",
+		Slot = "Offhand",
+		Role = "Warrior",
+		Unique = true,
+		Description = "Equip with a crafted one-handed sword or war axe. G raises a short guard reducing physical damage by 80% after defense; replaces timed parry.",
 	},
 	WardCoat = {
 		Name = "Ward Coat",
@@ -183,13 +245,57 @@ local items: { [string]: Item } = {
 		ManaRecovery = 0.75,
 		Description = "4 Defense and 5 Resistance. Vampires and Ghouls gain 2 extra Resistance. Natural mana recovery falls to 3 per second.",
 	},
+	MithrilWardCoat = {
+		Name = "Mithril Ward Coat",
+		Kind = "Armor",
+		Quality = "Rare",
+		Slot = "Armor",
+		Defense = 5,
+		Resistance = 3,
+		Unique = true,
+		ArmorStyle = "Mithril",
+		Description = "5 Defense and 3 Resistance. A silver blue coat lined with Irondeep Mithril.",
+	},
+	GathererKit = {
+		Name = "Starter Gatherer Kit",
+		Kind = "Tool",
+		Quality = "Common",
+		Slot = "Tool",
+		Unique = true,
+		Bound = true,
+		Description = "Bound starter hatchet, pick and herb knife. Equip to chop trees, mine ore, cut herbs and extract mana crystals. Uses no pack capacity.",
+	},
 	MiningPick = {
 		Name = "Mining Pick",
 		Kind = "Tool",
 		Quality = "Uncommon",
 		Slot = "Tool",
 		Unique = true,
-		Description = "Adds one ore to iron deposits while equipped.",
+		Description = "An improved mining tool. Mine two iron ore per deposit; also extracts mana crystals. Switch to the Gatherer Kit for trees and herbs.",
+	},
+	ForesterHatchet = {
+		Name = "Forester Hatchet",
+		Kind = "Tool",
+		Quality = "Uncommon",
+		Slot = "Tool",
+		Unique = true,
+		Description = "Equip to harvest 3 Riverwood before Woodcutting mastery bonuses. For trees only.",
+	},
+	HerbalistKnife = {
+		Name = "Herbalist Knife",
+		Kind = "Tool",
+		Quality = "Uncommon",
+		Slot = "Tool",
+		Unique = true,
+		Description = "Equip to harvest 3 herbs before Botany mastery bonuses. For herbs only.",
+	},
+	TemperedMiningPick = {
+		Name = "Tempered Mining Pick",
+		Kind = "Tool",
+		Quality = "Rare",
+		Slot = "Tool",
+		Unique = true,
+		Description = "Equip to mine 3 ore before Mining mastery bonuses. Also extracts one mana crystal; crystals grant no gathering XP.",
 	},
 	HighlandSeed = {
 		Name = "Highland Oat Seed",
@@ -254,6 +360,7 @@ local items: { [string]: Item } = {
 	},
 	IrondeepEdge = {
 		Name = "Irondeep Runeblade",
+		ShieldCompatible = true,
 		Kind = "Weapon",
 		Quality = "Uncommon",
 		Slot = "Weapon",
@@ -450,11 +557,38 @@ local items: { [string]: Item } = {
 }
 Profile.Items = table.freeze(items)
 local recipes: { [string]: Recipe } = {
+	SmeltIron = { Item = "IronIngot", Cost = { Iron = 1 }, Smelting = true },
+	SmeltMithril = { Item = "MithrilIngot", Cost = { MithrilOre = 1 }, Smelting = true },
+	MithrilWardCoat = {
+		Item = "MithrilWardCoat",
+		Cost = { WardCoat = 1, MithrilIngot = 2 },
+		BlacksmithRank = 2,
+		Upgrades = "WardCoat",
+	},
+	ForesterHatchet = {
+		Item = "ForesterHatchet",
+		Cost = { IronIngot = 2, Riverwood = 2 },
+		BlacksmithRank = 1,
+	},
+	HerbalistKnife = { Item = "HerbalistKnife", Cost = { IronIngot = 1, Riverwood = 1 }, BlacksmithRank = 1 },
+	TemperedMiningPick = {
+		Item = "TemperedMiningPick",
+		Cost = { MiningPick = 1, IronIngot = 2, Riverwood = 1 },
+		BlacksmithRank = 2,
+		Upgrades = "MiningPick",
+	},
 	RefineNature = { Item = "Essence", Cost = { Nature_Common = 2 } },
 	RefineEarth = { Item = "Essence", Cost = { Earth_Common = 2 } },
-	IronBlade = { Item = "IronBlade", Cost = { Iron = 2, RiftHide = 1 } },
+	IronBlade = { Item = "IronBlade", Cost = { IronIngot = 2, RiftHide = 1 } },
 	HardenedBlade = { Item = "HardenedBlade", Cost = { IronBlade = 1, Essence = 1 } },
-	WardCoat = { Item = "WardCoat", Cost = { RiftHide = 2, Iron = 1 } },
+	WardCoat = { Item = "WardCoat", Cost = { RiftHide = 2, IronIngot = 1 } },
+	GrimhornBattleaxe = {
+		Item = "GrimhornBattleaxe",
+		Cost = { IronIngot = 3, Riverwood = 2, Earth_Common = 1 },
+		BlacksmithRank = 1,
+	},
+	IronHatchet = { Item = "IronHatchet", Cost = { IronIngot = 2, Riverwood = 1 } },
+	RoundShield = { Item = "RoundShield", Cost = { IronIngot = 1, Riverwood = 3, RiftHide = 1 } },
 	BriarWardCoat = {
 		Item = "BriarWardCoat",
 		Cost = { WardCoat = 1, BriarInlay = 1 },
@@ -467,7 +601,7 @@ local recipes: { [string]: Recipe } = {
 		BlacksmithRank = 2,
 		Upgrades = "WardCoat",
 	},
-	MiningPick = { Item = "MiningPick", Cost = { Iron = 2 } },
+	MiningPick = { Item = "MiningPick", Cost = { IronIngot = 2 } },
 	Tonic = { Item = "Tonic", Cost = { Herbs = 2 } },
 	Ration = { Item = "Ration", Cost = { Herbs = 1 } },
 	Porridge = { Item = "OatPorridge", Cost = { HighlandOats = 2 }, Station = "Hearth", CookXP = 10 },
@@ -479,13 +613,13 @@ local recipes: { [string]: Recipe } = {
 	},
 	MagnetizedStormstaff = {
 		Item = "MagnetizedStormstaff",
-		Cost = { GrimhornFocus = 1, MagnetismEssence = 1, Iron = 1 },
+		Cost = { GrimhornFocus = 1, MagnetismEssence = 1, IronIngot = 1 },
 		BlacksmithRank = 2,
 		Upgrades = "GrimhornFocus",
 	},
 	BriarInlay = {
 		Item = "BriarInlay",
-		Cost = { GrowthEssence = 1, Iron = 1 },
+		Cost = { GrowthEssence = 1, IronIngot = 1 },
 		Station = "Refinery",
 		BlacksmithRank = 1,
 	},
@@ -495,11 +629,11 @@ local recipes: { [string]: Recipe } = {
 		Station = "VeilStill",
 		HerbalistRank = 1,
 	},
-	SylvarisRecurve = { Item = "SylvarisRecurve", Cost = { Iron = 1, Nature_Common = 1, RiftHide = 1 } },
-	IrondeepEdge = { Item = "IrondeepEdge", Cost = { Iron = 2, Earth_Common = 1 } },
-	GrimhornFocus = { Item = "GrimhornFocus", Cost = { Iron = 1, Earth_Common = 1, RiftHide = 1 } },
-	DawnboundCrozier = { Item = "DawnboundCrozier", Cost = { Iron = 2, Essence = 1 } },
-	GloamsteelDirk = { Item = "GloamsteelDirk", Cost = { Iron = 1, Essence = 1, RiftHide = 1 } },
+	SylvarisRecurve = { Item = "SylvarisRecurve", Cost = { IronIngot = 1, Nature_Common = 1, RiftHide = 1 } },
+	IrondeepEdge = { Item = "IrondeepEdge", Cost = { IronIngot = 2, Earth_Common = 1 } },
+	GrimhornFocus = { Item = "GrimhornFocus", Cost = { IronIngot = 1, Earth_Common = 1, RiftHide = 1 } },
+	DawnboundCrozier = { Item = "DawnboundCrozier", Cost = { IronIngot = 2, Essence = 1 } },
+	GloamsteelDirk = { Item = "GloamsteelDirk", Cost = { IronIngot = 1, Essence = 1, RiftHide = 1 } },
 	FishingRod = { Item = "FishingRod", Cost = { Riverwood = 2 }, Station = "Hearth" },
 	CampKit = { Item = "CampKit", Cost = { Riverwood = 3 }, Station = "Hearth" },
 	GrilledTrout = { Item = "GrilledFish", Cost = { HighlandTrout = 1 }, Station = "Hearth", CookXP = 10 },
@@ -551,6 +685,9 @@ Profile.Roles = table.freeze(roles)
 local races: { [string]: boolean } =
 	{ Elf = true, Dwarf = true, Barbarian = true, Vampire = true, Ghoul = true }
 export type Wildlands = {
+	MiningXP: number,
+	WoodcuttingXP: number,
+	BotanyXP: number,
 	FarmerXP: number,
 	CookXP: number,
 	FishingXP: number,
@@ -574,7 +711,7 @@ export type Data = {
 	XP: number,
 	RiftWins: number,
 	Inventory: { [string]: number },
-	Equipment: { [string]: string },
+	Equipment: { [string]: string? },
 	Appearance: string,
 	Arrived: boolean,
 	ForgeXP: number,
@@ -601,6 +738,9 @@ function Profile.new(): Data
 		Quest = 0,
 		Quiet = false,
 		Wildlands = {
+			MiningXP = 0,
+			WoodcuttingXP = 0,
+			BotanyXP = 0,
 			FarmerXP = 0,
 			CookXP = 0,
 			FishingXP = 0,
@@ -691,6 +831,9 @@ function Profile.decode(raw: any): Data?
 			out.Equipment[slot] = id
 		end
 	end
+	if out.Equipment.Offhand and not Profile.shield(out) then
+		return nil
+	end
 	if raw.Version >= 3 then
 		local data = raw.Wildlands
 		if
@@ -704,6 +847,10 @@ function Profile.decode(raw: any): Data?
 				2
 			) or not validCount(data.HerbalXP, 100000000) or type(data.AbyssKnown) ~= "boolean"))
 			or (raw.Version >= 7 and not validCount(data.CookXP, 100000000))
+			or (raw.Version >= 8 and (not validCount(data.MiningXP, 100000000) or not validCount(
+				data.WoodcuttingXP,
+				100000000
+			) or not validCount(data.BotanyXP, 100000000)))
 			or not validCount(data.WateredAt, 253402300799)
 			or type(data.Ridge) ~= "boolean"
 			or type(data.GrowthKnown) ~= "boolean"
@@ -714,6 +861,9 @@ function Profile.decode(raw: any): Data?
 			return nil
 		end
 		out.Wildlands = {
+			MiningXP = if raw.Version >= 8 then data.MiningXP else 0,
+			WoodcuttingXP = if raw.Version >= 8 then data.WoodcuttingXP else 0,
+			BotanyXP = if raw.Version >= 8 then data.BotanyXP else 0,
 			FarmerXP = data.FarmerXP,
 			CookXP = if raw.Version >= 7 then data.CookXP else 0,
 			FishingXP = if raw.Version >= 4 then data.FishingXP else 0,
@@ -780,8 +930,11 @@ function Profile.fitSaddle(data: Data): boolean
 end
 function Profile.count(data: Data): number
 	local count = 0
-	for _, amount in data.Inventory do
-		count += amount
+	for id, amount in data.Inventory do
+		-- A bound utility kit is not part of the ordinary carrying limit.
+		if id ~= "GathererKit" then
+			count += amount
+		end
 	end
 	return count
 end
@@ -795,15 +948,98 @@ function Profile.add(data: Data, item: string, amount: number): boolean
 		or amount % 1 ~= 0
 		or amount < 1
 		or amount > 60
-		or Profile.count(data) + amount > 60
+		or Profile.count(data) + (if item == "GathererKit" then 0 else amount) > 60
 	then
 		return false
 	end
 	data.Inventory[item] = (data.Inventory[item] or 0) + amount
 	return true
 end
+function Profile.ensureGathererKit(data: Data): boolean
+	if not data.Arrived or (data.Inventory.GathererKit or 0) > 0 then
+		return false
+	end
+	if not Profile.add(data, "GathererKit", 1) then
+		return false
+	end
+	-- Never replace an existing fishing rod or upgraded pick.
+	if not data.Equipment.Tool then
+		data.Equipment.Tool = "GathererKit"
+	end
+	return true
+end
+
+-- Ore, trees and herb plants advance gathering mastery.
+local function gatherXP(data: Data, kind: string): number
+	return if kind == "Ore"
+		then data.Wildlands.MiningXP
+		elseif kind == "Wood" then data.Wildlands.WoodcuttingXP
+		elseif kind == "Herb" then data.Wildlands.BotanyXP
+		else 0
+end
+function Profile.awardGatherXP(data: Data, kind: string): string?
+	local profession = Profile.GatherProfessions[kind]
+	local xp = math.min(100000000, gatherXP(data, kind) + Profile.GatherXP)
+	if kind == "Ore" then
+		data.Wildlands.MiningXP = xp
+	elseif kind == "Wood" then
+		data.Wildlands.WoodcuttingXP = xp
+	elseif kind == "Herb" then
+		data.Wildlands.BotanyXP = xp
+	end
+	return profession
+end
+
+function Profile.gatherYield(data: Data, kind: string, item: string?): (number, string?)
+	local tool = data.Equipment.Tool
+	local material = if item then Profile.Items[item] else nil
+	local mining = material and material.Mining
+	if material and mining then
+		if tool ~= mining.Tool or (data.Inventory[mining.Tool] or 0) < 1 then
+			return 0, "Equip a " .. Profile.Items[mining.Tool].Name .. " to mine " .. material.Name .. "."
+		end
+		local requiredXP = Profile.GatherThresholds[mining.Rank]
+		if data.Wildlands.MiningXP < requiredXP then
+			return 0,
+				material.Name .. " requires Mining rank " .. mining.Rank .. " (" .. requiredXP .. " XP)."
+		end
+		return 1, nil
+	end
+	if not tool or (data.Inventory[tool] or 0) < 1 then
+		return 0, nil
+	end
+	local base = 0
+	if tool == "GathererKit" then
+		if kind == "Wood" or kind == "Herb" then
+			base = 2
+		elseif kind == "Ore" or kind == "Crystal" then
+			base = 1
+		end
+	elseif tool == "MiningPick" or tool == "TemperedMiningPick" then
+		if kind == "Ore" then
+			base = if tool == "TemperedMiningPick" then 3 else 2
+		elseif kind == "Crystal" then
+			base = 1
+		end
+	elseif
+		(tool == "ForesterHatchet" and kind == "Wood") or (tool == "HerbalistKnife" and kind == "Herb")
+	then
+		base = 3
+	end
+	local profession = Profile.GatherProfessions[kind]
+	if base > 0 and profession then
+		base += Profile.rank(gatherXP(data, kind), Profile.GatherThresholds)
+	end
+	return base, nil
+end
+
 function Profile.remove(data: Data, id: string, amount: number): boolean
-	if not validCount(amount, 60) or amount == 0 or (data.Inventory[id] or 0) < amount then
+	if
+		id == "GathererKit"
+		or not validCount(amount, 60)
+		or amount == 0
+		or (data.Inventory[id] or 0) < amount
+	then
 		return false
 	end
 	local left = data.Inventory[id] - amount
@@ -815,8 +1051,28 @@ function Profile.remove(data: Data, id: string, amount: number): boolean
 	local item = Profile.Items[id]
 	if left == 0 and item and item.Slot and data.Equipment[item.Slot] == id then
 		data.Equipment[item.Slot] = nil
+		if item.Slot == "Weapon" then
+			data.Equipment.Offhand = nil
+		end
 	end
 	return true
+end
+function Profile.shield(data: Data): Item?
+	local weapon = Profile.Items[data.Equipment.Weapon or ""]
+	local shield = Profile.Items[data.Equipment.Offhand or ""]
+	if
+		data.Role == "Warrior"
+		and weapon
+		and weapon.ShieldCompatible
+		and (not weapon.Role or weapon.Role == data.Role)
+		and (data.Inventory[data.Equipment.Weapon or ""] or 0) > 0
+		and shield
+		and shield.Slot == "Offhand"
+		and (data.Inventory[data.Equipment.Offhand or ""] or 0) > 0
+	then
+		return shield
+	end
+	return nil
 end
 function Profile.equip(data: Data, id: string): boolean
 	local item = Profile.Items[id]
@@ -831,7 +1087,22 @@ function Profile.equip(data: Data, id: string): boolean
 	if data.Equipment[item.Slot] == id then
 		data.Equipment[item.Slot] = nil
 	else
+		if item.Slot == "Offhand" then
+			local weapon = Profile.Items[data.Equipment.Weapon or ""]
+			if
+				data.Role ~= "Warrior"
+				or not weapon
+				or not weapon.ShieldCompatible
+				or (weapon.Role and weapon.Role ~= data.Role)
+				or (data.Inventory[data.Equipment.Weapon or ""] or 0) < 1
+			then
+				return false
+			end
+		end
 		data.Equipment[item.Slot] = id
+	end
+	if item.Slot == "Weapon" and not Profile.shield(data) then
+		data.Equipment.Offhand = nil
 	end
 	return true
 end
@@ -895,12 +1166,19 @@ function Profile.craft(data: Data, id: string, station: string?): (boolean, stri
 			and data.Equipment[output.Slot] == recipe.Upgrades
 		then output.Slot
 		else nil
+	local previousOffhand = data.Equipment.Offhand
 	for material, amount in recipe.Cost do
 		Profile.remove(data, material, amount)
 	end
 	local made = Profile.add(data, recipe.Item, 1)
 	if made and inheritedSlot then
 		data.Equipment[inheritedSlot] = recipe.Item
+		if inheritedSlot == "Weapon" and previousOffhand and output.ShieldCompatible then
+			data.Equipment.Offhand = previousOffhand
+			if not Profile.shield(data) then
+				data.Equipment.Offhand = nil
+			end
+		end
 	end
 	if made and recipe.CookXP then
 		local progress = data.Wildlands

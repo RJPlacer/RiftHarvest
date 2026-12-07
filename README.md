@@ -14,7 +14,7 @@ To ride, choose a role and hunt a Windstep deer past the game trail sign. Dress 
 
 Choose **Vampire** or **Ghoul** at the Altar of Origins and use the Ancestral Gate to awaken in Nocthar Vale or the Hollow Marshes. Existing ancestries can visit either region from the trail markers south of Ashen Hollow after their first homeland arrival. Speak to the keeper for a local request and the mentor to choose a combat role. The veil still shows regional remedies, Crimson–Void fusion, and the mana-recovery tradeoff before you craft.
 
-Choose **Cleric** at your homeland mentor to use a back-stowed crozier. **Strike** casts Radiance, and **R**, gamepad **RB**, or **Grace** on touch casts healing on you and up to two nearby wounded allies. Forge a Dawnbound Crozier from two iron and one Refined Essence for more magic power.
+Choose **Cleric** at your homeland mentor to use a back-stowed crozier. **Strike** casts Radiance, and **R**, gamepad **RB**, or **Grace** on touch casts healing on you and up to two nearby wounded allies. Forge a Dawnbound Crozier from two Iron Ingots and one Refined Essence for more magic power.
 
 Choose **Assassin** for a fast dagger and **Veil Step**. Press **R**, gamepad **RB**, or tap **Veil Step** to evade forward using 30 stamina. Land a monster hit within four seconds to spend the damage bonus. At a forge, craft a Gloamsteel Dirk for more physical power.
 
@@ -22,13 +22,15 @@ Open **Journal → Professions** to see Cook ranks and other profession XP. Cook
 
 Craft to earn Blacksmith XP, then upgrade a Ward Coat with an elemental inlay. Make Briar Inlay at the Grimhorn refinery for physical defense and rain protection, or learn Gloam Inlay at a veil still for magic resistance with slower mana recovery. The Journal lists ingredients and rank requirements.
 
+Gather ore, timber and herbs to earn Mining, Woodcutting and Botany XP. **Mastery (K)** shows Apprentice at 50 XP (+1 yield) and Journeyman at 150 XP (+2 yield). Specialist tools are crafted at a forge and equipped in **Bag > Tools**; see [Update 7 details](docs/WILDLANDS.md#update-7---gathering-mastery-and-iron-refinement).
+
 ### The Awakening route
 
 1. Explore **Ashen Hollow** and use the **Altar of Origins** prompt (E, tap, or gamepad X). Choose Elf or Dwarf and optionally change your circlet finish.
 2. Use the **Ancestral Gate**, a stone arch beside the altar. The gate remains usable when you return to Ashen Hollow, including after a death. An Elf travels to **Sylvaris Forest** and a Dwarf travels to **Irondeep Mountains**. Speak to the homeland mentor to select Warrior, Archer, Mage, Cleric, or Assassin.
 3. Follow the homeland trail to the corrupted stones. Press **F** or **Strike** to attack a nearby visible foe. Your starter weapon is assigned when you choose a role. Warriors and Assassins draw their blades from the waist, Archers draw bows from the back, and Mages and Clerics draw their focuses from the back. Each ancestry has its own designs and gives +3 power when using a matching weapon. Weapons return to their mount after a short idle period.
 4. Move away when the monster telegraphs. **Shift/Ctrl** or **Dodge** costs 30 stamina. **G** or **Guard** costs 12 stamina. **Q** or **Ancestry** heals the Elf or briefly wards the Dwarf.
-5. Collect mana stones after defeating the guard. The Journal shows inventory, stats, equipment, recipes and consumables. Harvest iron twice and collect hide for the Iron Blade. Forge stations give Blacksmith experience. Rest at a hearth or use a trail ration before continuing.
+5. Collect mana stones after defeating the guard. The Journal shows inventory, stats, equipment, recipes and consumables. Equip the Starter Gatherer Kit, mine two Iron Ore and collect hide for the Iron Blade. Smelt the ore into ingots at a forge, then craft the blade. Equipment forging gives Blacksmith experience; smelting gives none. Rest at a hearth or use a trail ration before continuing.
 6. Return to Ashen Hollow through the homeland waystone and head north to the **First Fracture**. Offer three common stones. Finish before the shared timer expires and use the retreat portal if needed. Guardian victory awards a rare Void stone, Rift Core, experience and currency and returns enrolled survivors to Ashen Hollow.
 
 ### Local development

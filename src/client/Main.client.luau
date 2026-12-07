@@ -6,6 +6,7 @@ local player = Players.LocalPlayer
 local net = game:GetService("ReplicatedStorage"):WaitForChild("RiftNet")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local modules = script.Parent:WaitForChild("ClientModules")
+require(modules:WaitForChild("ArrivalCamera")).bind(player, net:WaitForChild("ArrivalView"))
 require(modules:WaitForChild("Effects")).start(net:WaitForChild("Effect"))
 local setQuiet = require(modules:WaitForChild("Ambient")).start()
 local setWeather = require(modules:WaitForChild("WeatherEffects")).start()
@@ -321,11 +322,15 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 			.. s.WarmSeconds
 			.. "s"
 		else s.Weather .. (if s.WeatherCovered then " | Sheltered" else "")
-	homelandTint.Enabled = s.Region == "Nocthar" or s.Region == "Marsh"
+	local ashenHollow = s.Region == "AshenHollow"
+	homelandTint.Enabled = ashenHollow or s.Region == "Nocthar" or s.Region == "Marsh"
 	homelandTint.TintColor = if s.Region == "Nocthar"
 		then Color3.fromRGB(220, 199, 231)
-		else Color3.fromRGB(197, 226, 209)
-	homelandTint.Contrast = if s.Region == "Nocthar" then 0.1 else 0.02
+		elseif s.Region == "Marsh" then Color3.fromRGB(197, 226, 209)
+		else Color3.fromRGB(218, 228, 238)
+	homelandTint.Contrast = if s.Region == "Nocthar" then 0.1 elseif ashenHollow then 0.067 else 0.02
+	homelandTint.Saturation = if ashenHollow then -0.22 else 0
+	homelandTint.Brightness = if ashenHollow then 0.035 else 0
 	awakened = s.Race ~= ""
 	if s.Mounted ~= mounted then
 		mounted = s.Mounted

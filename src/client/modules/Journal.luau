@@ -354,8 +354,26 @@ function Journal.new(gui, request, Profile, beforeOpen)
 				inlayRecipe("Magnetism", "Wildlands")
 				inlayRecipe("BriarInlay", "Wildlands")
 			end
+		elseif tab == "Merchant" then
+			label("Mara the Wayfarer | " .. snapshot.Currency .. " coins")
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			if snapshot.Arrived then
+				choose("Buy a Trail Ration | 2 coins", function()
+					request("Trade", "BuyRation")
+				end)
+				choose("Sell a Rift Hide | 1 coin", function()
+					request("Trade", "SellHide")
+				end)
+			else
+				label("Visit your homeland through the Ancestral Gate to begin trading.")
+			end
 		elseif tab == "Craft" then
 			label(blacksmithProgress())
+			label(
+				"Smelt 1 Iron Ore into 1 Iron Ingot here before forging equipment. Smelting grants no Blacksmith XP."
+			)
 			if snapshot.Message ~= "" then
 				label(snapshot.Message)
 			end
@@ -373,7 +391,7 @@ function Journal.new(gui, request, Profile, beforeOpen)
 				if locked then
 					label(item.Name .. " | " .. locked)
 				else
-					choose("Craft " .. item.Name, function()
+					choose((if recipe.Smelting then "Smelt " else "Craft ") .. item.Name, function()
 						request("Craft", id)
 					end)
 				end
@@ -387,6 +405,28 @@ function Journal.new(gui, request, Profile, beforeOpen)
 			choose("Back to journal", function()
 				open("Journal")
 			end)
+			for _, profession in { "Mining", "Woodcutting", "Botany" } do
+				local xp = snapshot[profession .. "XP"]
+				local rank = Profile.rank(xp, Profile.GatherThresholds)
+				local title = ({ "Novice", "Apprentice", "Journeyman" })[rank + 1]
+				label(
+					rankProgress(profession, xp, Profile.GatherThresholds)
+						.. " | "
+						.. title
+						.. "\n+"
+						.. rank
+						.. " yield per harvest. Successful eligible gathering grants 5 XP."
+				)
+			end
+			label(
+				"Equip specialist tools in Bag > Tools: Forester Hatchet for trees, Herbalist Knife for herbs, Tempered Mining Pick for ore. Each yields 3 before mastery. Crystals grant no mastery XP or bonus yield."
+			)
+			label(
+				"Botany trains by gathering plants. Herbalism trains separately by preparing remedies at a veil still."
+			)
+			label(
+				"Irondeep's Lower Gallery has Mithril. Bring an equipped Tempered Mining Pick and 50 Mining XP."
+			)
 			label(cookProgress())
 			label(
 				"Cook at the clan hearth or your campfire. Rank 1 unlocks Copperfin Chowder. Rank 2 unlocks Wayleaf Venison Stew."
@@ -477,7 +517,7 @@ function Journal.new(gui, request, Profile, beforeOpen)
 					.. (if snapshot.Role == "" then "Wayfarer" else snapshot.Role)
 			)
 			label("Role XP " .. snapshot.RoleXP)
-			for _, slot in { "Weapon", "Armor", "Tool" } do
+			for _, slot in { "Weapon", "Offhand", "Armor", "Tool" } do
 				local item = Profile.Items[snapshot.Equipment[slot] or ""]
 				if item then
 					label(slot .. ": " .. item.Name)
@@ -596,9 +636,13 @@ function Journal.new(gui, request, Profile, beforeOpen)
 				and previous
 				and (
 					previous.Count ~= s.Count
+					or (tab == "Merchant" and (previous.Currency ~= s.Currency or previous.Arrived ~= s.Arrived))
 					or previous.Role ~= s.Role
 					or previous.ForgeXP ~= s.ForgeXP
 					or previous.CookXP ~= s.CookXP
+					or previous.MiningXP ~= s.MiningXP
+					or previous.WoodcuttingXP ~= s.WoodcuttingXP
+					or previous.BotanyXP ~= s.BotanyXP
 					or previous.FarmerXP ~= s.FarmerXP
 					or previous.FishingXP ~= s.FishingXP
 					or previous.HunterXP ~= s.HunterXP

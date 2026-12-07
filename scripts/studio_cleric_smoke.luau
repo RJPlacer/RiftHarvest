@@ -92,7 +92,7 @@ assert(profile.Role == "Cleric" and messages[caster].Stats.WeaponName == "Dewlig
 local forge = world.forges.Elf
 caster.Character:PivotTo(CFrame.new(forge.Position + Vector3.new(0, 2, 6)))
 assert(service:near(caster, forge))
-assert(Profile.add(profile, "Iron", 2) and Profile.add(profile, "Essence", 1))
+assert(Profile.add(profile, "IronIngot", 2) and Profile.add(profile, "Essence", 1))
 action("Craft", "DawnboundCrozier")
 action("Equip", "DawnboundCrozier")
 assert(messages[caster].Stats.WeaponName == "Dawnbound Crozier")

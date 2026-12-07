@@ -89,7 +89,7 @@ local dry = session.wetness
 Weather.step(service, os.clock() + 1)
 assert(session.wetness > dry)
 local restored = assert(Profile.decode(p))
-assert(restored.Version == 7 and restored.Wildlands.CookXP == 100 and restored.Inventory.WayleafStew == 1)
+assert(restored.Version == 8 and restored.Wildlands.CookXP == 100 and restored.Inventory.WayleafStew == 1)
 service:remove(player)
 c:Destroy()
 world.root:Destroy()

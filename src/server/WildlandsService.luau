@@ -233,7 +233,7 @@ function Wildlands.action(g, player, session, action, now)
 		return
 	end
 	if action == "Travel" and g:near(player, w.gate) then
-		g:teleport(player, g.world.homes.Barbarian)
+		g:arriveHome(player, "Barbarian")
 		g:send(player, "Grimhorn Highlands. Gather oat seed and visit the terraces.")
 	elseif action == "Leave" and g:near(player, g.world.returnPads.Barbarian) then
 		g:teleport(player, Vector3.new(0, 5, 23))

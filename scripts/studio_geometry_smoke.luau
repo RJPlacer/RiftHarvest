@@ -206,13 +206,18 @@ local function run(race, role)
 		action("Gather", race .. i)
 	end
 	assert((p.Inventory.Nature_Common or 0) + (p.Inventory.Earth_Common or 0) == 3, "harvest failed")
-	for _ = 1, 2 do
-		local node = world.nodes[race .. "Iron"]
-		node.ready = 0
-		near(node.part)
-		action("Gather", race .. "Iron")
+	for i = 1, 2 do
+		local id = race .. "Ore" .. i
+		local node = assert(world.nodes[id], "regional ore seam missing")
+		-- Approach from the mine interior, rather than through its outer wall.
+		character:PivotTo(CFrame.new(node.part.Position + Vector3.new(6, 2, 0)))
+		action("Gather", id)
 	end
+	assert(p.Inventory.Iron == 2 and p.Wildlands.MiningXP == 10, "mining with starter kit failed")
 	near(world.forges[race])
+	for _ = 1, 2 do
+		action("Craft", "SmeltIron")
+	end
 	action("Craft", "IronBlade")
 	action("Equip", "IronBlade")
 	assert(p.Equipment.Weapon == "IronBlade" and p.ForgeXP > 0, "craft/equip failed")

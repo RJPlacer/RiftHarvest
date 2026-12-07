@@ -67,7 +67,7 @@ end
 
 local elf, briar, first, doBriar, nearBriar, briarVisual = smith("Elf", "Torso")
 briar.data.ForgeXP = 20
-assert(Profile.add(briar.data, "GrowthEssence", 1) and Profile.add(briar.data, "Iron", 2))
+assert(Profile.add(briar.data, "GrowthEssence", 1) and Profile.add(briar.data, "IronIngot", 2))
 assert(Profile.add(briar.data, "RiftHide", 2))
 nearBriar(world.highlands.refinery)
 doBriar("Wildlands", "BriarInlay")
