@@ -20,6 +20,8 @@ Choose **Assassin** for a fast dagger and **Veil Step**. Press **R**, gamepad **
 
 Open **Journal → Professions** to see Cook ranks and other profession XP. Cook three basic meals at Grimhorn's clan hearth or a pitched campfire to unlock Copperfin Chowder. The chowder restores hunger and keeps you dry in rain for a minute. At 30 Farmer XP, each harvest yields one extra oat.
 
+Craft to earn Blacksmith XP, then upgrade a Ward Coat with an elemental inlay. Make Briar Inlay at the Grimhorn refinery for physical defense and rain protection, or learn Gloam Inlay at a veil still for magic resistance with slower mana recovery. The Journal lists ingredients and rank requirements.
+
 ### The Awakening route
 
 1. Explore **Ashen Hollow** and use the **Altar of Origins** prompt (E, tap, or gamepad X). Choose Elf or Dwarf and optionally change your circlet finish.

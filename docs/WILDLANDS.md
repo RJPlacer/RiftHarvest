@@ -50,6 +50,17 @@ Open **Journal → Professions** to see Cook, Farmer, Fishing, Hunter, Blacksmit
 
 The hearth and camp menus show the ingredients, meal effects, and required rank. Ingredients and XP are personal. You can eat a finished meal from the pack. The HUD shows remaining meal warmth.
 
+## Elemental armor and smithing ranks
+
+Craft equipment and refine materials at a forge to gain Blacksmith XP. Rank 1 starts at 30 XP and rank 2 at 70 XP. To unlock Gloam Inlay, earn 20 Herbalist XP by preparing remedies or fusions at a veil still.
+
+| Upgrade | How to make it | What it does |
+|---|---|---|
+| **Briar Ward Coat** | At Blacksmith rank 1, combine one Growth Essence and one Bog Iron at the Grimhorn refinery to make Briar Inlay. Take the inlay and a Ward Coat to a forge. | Adds 6 Defense and reduces wetness gain in rain and storms by 35%. Elf, Dwarf, and Barbarian wearers gain 1 more Defense. |
+| **Gloam Ward Coat** | At Herbalist rank 1, combine one common Crimson mana stone, one common Void mana stone, and one Refined Essence at either veil still. At Blacksmith rank 2, take the Gloam Inlay and a Ward Coat to a forge. | Adds 4 Defense and 5 magic Resistance. Vampire and Ghoul wearers gain 2 more Resistance. Natural mana recovery drops from 4 to 3 per second. |
+
+Each recipe consumes the coat and its inlay once. Upgrading a worn Ward Coat equips the result straight away. Both coats can be made over time using separate base coats, and the Journal displays which is worn. The coat details, ingredients, and rank requirements appear before crafting.
+
 ## Cleric and the Dawnbound Crozier
 
 Cleric is a free combat role available at every ancestral homeland mentor. A new Cleric gets a back-stowed crozier with a lantern shaped by their homeland. **Strike** casts Radiance at visible monsters within 26 studs for 8 mana on a hit. **R**, gamepad **RB**, or **Grace** on touch casts Beacon of Grace.
@@ -88,7 +99,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 234 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 252 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
@@ -103,5 +114,7 @@ The isolated Cleric probe (`scripts/studio_cleric_smoke.luau`) verifies the ten 
 The isolated Assassin probe (`scripts/studio_assassin_smoke.luau`) tests both avatar rigs, the forge upgrade, and damage with a real wall. The live Assassin probe (`scripts/studio_assassin_client_smoke.luau`) uses Roblox physics and the normal remotes to test wall collision, Veil Step, the HUD timer, the first empowered hit, and weapon restowing.
 
 The isolated profession probe (`scripts/studio_professions_smoke.luau`) verifies the increased oat harvest, both recipe ranks, and meal warmth using real terrain and stations. The two-client profession probe (`scripts/studio_professions_clients_smoke.luau`) verifies separate Cook XP and the warmth HUD while both players stand in the same rain. It stages ingredients and weather time.
+
+The armor engine probe (`scripts/studio_armor_smoke.luau`) verifies locked ranks, stable and Gloam station routes, mounted armor pieces, rain exposure, and mana recovery. The two-client probe (`scripts/studio_armor_clients_smoke.luau`) verifies both inlays, ancestry bonuses, and equipping and removing the coats.
 
 Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, seasons, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

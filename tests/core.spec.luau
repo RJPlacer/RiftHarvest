@@ -423,4 +423,74 @@ check(
 		and veteran.Wildlands.FarmerXP == 40,
 	"mastery stacks with enrichment and still awards exactly one seed"
 )
+local tailor = Profile.new()
+assert(Profile.choose(tailor, "Elf"))
+assert(
+	Profile.add(tailor, "GrowthEssence", 1)
+		and Profile.add(tailor, "Iron", 1)
+		and Profile.add(tailor, "WardCoat", 1)
+)
+assert(Profile.equip(tailor, "WardCoat"))
+tailor.ForgeXP = 29
+local inlayMade, inlayReason = Profile.craft(tailor, "BriarInlay", "Refinery")
+check(
+	not inlayMade and inlayReason == "Requires Blacksmith rank 1." and tailor.Inventory.GrowthEssence == 1,
+	"Blacksmith rank gate preserves inlay materials"
+)
+tailor.ForgeXP = 30
+check(
+	not Profile.craft(tailor, "BriarInlay")
+		and Profile.craft(tailor, "BriarInlay", "Refinery")
+		and tailor.Inventory.BriarInlay == 1
+		and not tailor.Inventory.GrowthEssence
+		and not tailor.Inventory.Iron,
+	"Briar inlay consumes Growth Essence and iron only at the refinery"
+)
+assert(Profile.craft(tailor, "BriarWardCoat"))
+check(
+	not tailor.Inventory.WardCoat
+		and not tailor.Inventory.BriarInlay
+		and tailor.Inventory.BriarWardCoat == 1
+		and tailor.Equipment.Armor == "BriarWardCoat",
+	"upgrading a worn Ward Coat replaces it in the same armor slot"
+)
+assert(Profile.add(tailor, "WardCoat", 1) and Profile.add(tailor, "BriarInlay", 1))
+check(
+	not Profile.craft(tailor, "BriarWardCoat")
+		and tailor.Inventory.WardCoat == 1
+		and tailor.Inventory.BriarInlay == 1,
+	"duplicate unique armor preserves the spare coat and inlay"
+)
+assert(
+	Profile.add(tailor, "Crimson_Common", 1)
+		and Profile.add(tailor, "Void_Common", 1)
+		and Profile.add(tailor, "Essence", 1)
+)
+local gloamMade, herbalistReason = Profile.craft(tailor, "GloamInlay", "VeilStill")
+check(
+	not gloamMade and herbalistReason == "Requires Herbalist rank 1." and tailor.Inventory.Crimson_Common == 1,
+	"Herbalist rank gate protects the Crimson and Void inputs"
+)
+tailor.Wildlands.HerbalXP = 20
+assert(Profile.craft(tailor, "GloamInlay", "VeilStill"))
+local coatMade, forgeReason = Profile.craft(tailor, "GloamWardCoat")
+check(
+	not coatMade and forgeReason == "Requires Blacksmith rank 2." and tailor.Inventory.GloamInlay == 1,
+	"Gloam armor keeps its inlay until Blacksmith rank two"
+)
+tailor.ForgeXP = 70
+assert(Profile.craft(tailor, "GloamWardCoat"))
+check(
+	tailor.Equipment.Armor == "BriarWardCoat" and tailor.Inventory.GloamWardCoat == 1,
+	"upgrading a spare base coat leaves other worn armor equipped"
+)
+assert(Profile.equip(tailor, "GloamWardCoat"))
+local warded = assert(Profile.decode(tailor))
+check(
+	warded.Version == 7
+		and warded.Equipment.Armor == "GloamWardCoat"
+		and warded.ForgeXP == 70
+		and warded.Wildlands.HerbalXP == 20,
+	"the new gear and existing profession XP survive a profile round trip"
+)
 print(string.format("%d core checks passed", count))

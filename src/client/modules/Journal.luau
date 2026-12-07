@@ -79,11 +79,35 @@ function Journal.new(gui, request, Profile)
 		table.sort(cost)
 		return table.concat(cost, " + ")
 	end
+	local function rankProgress(name, xp, thresholds)
+		local rank = Profile.rank(xp, thresholds)
+		local nextRank = thresholds[rank + 1]
+		return name .. " rank " .. rank .. " | " .. xp .. (if nextRank then "/" .. nextRank else "") .. " XP"
+	end
 	local function cookProgress()
-		local xp = snapshot.CookXP
-		local rank = Profile.cookRank(xp)
-		local nextRank = Profile.CookThresholds[rank + 1]
-		return "Cook rank " .. rank .. " | " .. xp .. (if nextRank then "/" .. nextRank else "") .. " XP"
+		return rankProgress("Cook", snapshot.CookXP, Profile.CookThresholds)
+	end
+	local function blacksmithProgress()
+		return rankProgress("Blacksmith", snapshot.ForgeXP, Profile.BlacksmithThresholds)
+	end
+	local function herbalistProgress()
+		return rankProgress("Herbalist", snapshot.HerbalXP, Profile.HerbalistThresholds)
+	end
+	local function recipeLock(recipe)
+		return Profile.recipeLock(recipe, snapshot.ForgeXP, snapshot.HerbalXP, snapshot.CookXP)
+	end
+	local function inlayRecipe(id, namespace)
+		local recipe = Profile.Recipes[id]
+		local item = Profile.Items[recipe.Item]
+		local locked = recipeLock(recipe)
+		if locked then
+			label(item.Name .. " | " .. locked)
+		else
+			choose("Refine " .. item.Name, function()
+				request(namespace, id)
+			end)
+		end
+		label(costText(recipe) .. "\n" .. item.Description)
 	end
 	local function cookingMenu()
 		label(cookProgress())
@@ -211,7 +235,7 @@ function Journal.new(gui, request, Profile)
 				request("Wildlands", if idle then "Cast" else "Reel")
 			end)
 		elseif tab == "VeilStill" then
-			label("Veil still | Herbalism XP " .. snapshot.HerbalXP)
+			label(herbalistProgress())
 			if snapshot.Message ~= "" then
 				label(snapshot.Message)
 			end
@@ -225,6 +249,7 @@ function Journal.new(gui, request, Profile)
 			choose("Fuse Abyssal Blood", function()
 				request("Region", "FuseAbyss")
 			end)
+			inlayRecipe("GloamInlay", "Region")
 		elseif tab == "Stable" then
 			label("Grimhorn trail stable")
 			if snapshot.Message ~= "" then
@@ -305,9 +330,14 @@ function Journal.new(gui, request, Profile)
 				choose("Refine Growth Essence", function()
 					request("Wildlands", "Growth")
 				end)
+				label(blacksmithProgress())
+				inlayRecipe("BriarInlay", "Wildlands")
 			end
 		elseif tab == "Craft" then
-			label("Forge recipes  |  Blacksmith XP " .. snapshot.ForgeXP)
+			label(blacksmithProgress())
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
 			local ids = {}
 			for id, recipe in Profile.Recipes do
 				if not recipe.Station then
@@ -318,10 +348,19 @@ function Journal.new(gui, request, Profile)
 			for _, id in ids do
 				local recipe = Profile.Recipes[id]
 				local item = Profile.Items[recipe.Item]
-				label(costText(recipe) .. (if item.Role then " | " .. item.Role else ""))
-				choose("Craft " .. item.Name, function()
-					request("Craft", id)
-				end)
+				local locked = recipeLock(recipe)
+				if locked then
+					label(item.Name .. " | " .. locked)
+				else
+					choose("Craft " .. item.Name, function()
+						request("Craft", id)
+					end)
+				end
+				label(
+					costText(recipe)
+						.. (if item.Role then " | " .. item.Role else "")
+						.. (if recipe.Upgrades then "\n" .. item.Description else "")
+				)
 			end
 		elseif tab == "Professions" then
 			choose("Back to pack", function()
@@ -346,12 +385,11 @@ function Journal.new(gui, request, Profile)
 				)
 			)
 			label("Hunter XP " .. snapshot.HunterXP .. "\nDress eligible remains on the Windstep game trail.")
-			label("Blacksmith XP " .. snapshot.ForgeXP .. "\nCraft tools and equipment at a forge.")
 			label(
-				"Herbalism XP "
-					.. snapshot.HerbalXP
-					.. "\nPrepare remedies and elemental recipes at a veil still."
+				blacksmithProgress()
+					.. "\nCraft at a forge. Rank 1 unlocks Briar armor. Rank 2 unlocks Gloam armor."
 			)
+			label(herbalistProgress() .. "\nPrepare remedies at a veil still. Rank 1 unlocks Gloam Inlay.")
 		else
 			label("Travel journal")
 			choose("Professions", function()
@@ -439,6 +477,12 @@ function Journal.new(gui, request, Profile)
 									.. (if Catalog.Roles[snapshot.Role].Magic then " magic" else " physical")
 								else ""
 						)
+				)
+			end
+			if a.ArmorName then
+				label(
+					a.ArmorName
+						.. (if a.ArmorAffinity then " | Ancestral armor bonus " .. a.ArmorAffinity else "")
 				)
 			end
 			if a.Strength then

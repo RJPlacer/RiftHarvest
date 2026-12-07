@@ -1,5 +1,68 @@
 local Weapons = require(script.Parent.Weapons)
 local Appearance = {}
+local armorColors = {
+	Briar = {
+		plate = Color3.fromRGB(66, 88, 64),
+		trim = Color3.fromRGB(180, 148, 75),
+		gem = Color3.fromRGB(148, 224, 140),
+	},
+	Gloam = {
+		plate = Color3.fromRGB(60, 47, 74),
+		trim = Color3.fromRGB(143, 113, 161),
+		gem = Color3.fromRGB(222, 94, 143),
+	},
+}
+
+function Appearance.armor(character, equipped)
+	local old = character:FindFirstChild("ArmorFeatures")
+	if old then
+		old:Destroy()
+	end
+	local colors = equipped and armorColors[equipped.ArmorStyle]
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if not colors or not torso or not torso:IsA("BasePart") then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "ArmorFeatures"
+	folder:SetAttribute("ArmorName", equipped.Name)
+	folder.Parent = character
+	local function mount(name, size, offset, color, material)
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.CFrame, part.Color, part.Material =
+			name, size, torso.CFrame * offset, color, material
+		part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow, part.Massless =
+			false, false, false, false, true
+		part.Parent = folder
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = torso, part, part
+	end
+	local chest = torso.Size
+	local front = -chest.Z / 2 - 0.09
+	for _, side in { -1, 1 } do
+		mount(
+			"Ward coat panel",
+			Vector3.new(chest.X * 0.36, chest.Y * 0.58, 0.16),
+			CFrame.new(side * chest.X * 0.2, -chest.Y * 0.04, front) * CFrame.Angles(0, 0, side * 0.12),
+			colors.plate,
+			Enum.Material.Fabric
+		)
+		mount(
+			"Ward coat trim",
+			Vector3.new(0.12, chest.Y * 0.62, 0.18),
+			CFrame.new(side * chest.X * 0.4, -chest.Y * 0.04, front) * CFrame.Angles(0, 0, side * 0.14),
+			colors.trim,
+			Enum.Material.Metal
+		)
+	end
+	mount(
+		"Ward coat inlay",
+		Vector3.new(0.25, 0.25, 0.12),
+		CFrame.new(0, chest.Y * 0.16, front - 0.10) * CFrame.Angles(0, 0, math.pi / 4),
+		colors.gem,
+		Enum.Material.Neon
+	)
+end
 function Appearance.apply(character, race, stats, style, role, equipped)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")

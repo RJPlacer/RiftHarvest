@@ -118,6 +118,10 @@ function GameService:drop(player, profile, id, root)
 		return
 	end
 	local equippedWeapon = profile.Equipment.Weapon == id
+	local equippedArmor = profile.Equipment.Armor == id
+	if equippedArmor then
+		Journey.vitals(self.data.sessions[player], os.clock())
+	end
 	if not Profile.remove(profile, id, 1) then
 		return
 	end
@@ -144,6 +148,8 @@ function GameService:drop(player, profile, id, root)
 		if humanoid then
 			self:applyAppearance(player, humanoid)
 		end
+	elseif equippedArmor then
+		self:applyArmor(player)
 	end
 	self:send(player, "Dropped " .. item.Name .. ". You can recover it for 90 seconds.")
 end
@@ -257,6 +263,10 @@ end
 function GameService:drawWeapon(player, nocked)
 	Weapons.draw(player.Character, nocked)
 end
+function GameService:applyArmor(player)
+	local p = self.data.sessions[player].data
+	Appearance.armor(player.Character, Profile.armor(p))
+end
 function GameService:applyAppearance(player, humanoid)
 	local p = self.data.sessions[player].data
 	local health = humanoid.Health
@@ -269,6 +279,7 @@ function GameService:applyAppearance(player, humanoid)
 		Profile.Items[p.Equipment.Weapon or ""]
 	)
 	humanoid.Health = math.min(health, humanoid.MaxHealth)
+	self:applyArmor(player)
 end
 function GameService:character(player, character)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
@@ -300,6 +311,7 @@ function GameService:character(player, character)
 			session.data.Role,
 			Profile.Items[session.data.Equipment.Weapon or ""]
 		)
+		self:applyArmor(player)
 	end
 	if session.data.Arrived and Catalog.Races[race] then
 		self:teleport(player, self.world.homes[race])

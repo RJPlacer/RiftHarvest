@@ -26,7 +26,11 @@ function Journey.stats(p)
 	if weapon and weapon.Role and weapon.Role ~= p.Role then
 		weapon = nil
 	end
-	local armor = Profile.Items[p.Equipment.Armor or ""]
+	local armor = Profile.armor(p)
+	local armorAffinity = armor and armor.ArmorAffinity
+	local matchingArmor = armorAffinity ~= nil and armorAffinity.Races[p.Race] == true
+	local bonusDefense = if matchingArmor and armorAffinity then armorAffinity.Defense or 0 else 0
+	local bonusResistance = if matchingArmor and armorAffinity then armorAffinity.Resistance or 0 else 0
 	local mastery = math.min(4, math.floor(p.RoleXP / 120))
 	local role = Catalog.Roles[p.Role]
 	local usesMagic = role and role.Magic
@@ -64,8 +68,15 @@ function Journey.stats(p)
 			else nil,
 		WeaponName = if weapon and (weapon.Ancestry or weapon.Role) then weapon.Name else starter,
 		WeaponSynergy = synergy,
-		Defense = math.floor(race.Vitality / 5) + (if armor then armor.Defense or 0 else 0),
-		Resistance = math.floor(race.Wisdom / 3),
+		ArmorName = armor and armor.Name,
+		ArmorAffinity = if bonusDefense > 0
+			then "+" .. bonusDefense .. " Defense"
+			elseif bonusResistance > 0 then "+" .. bonusResistance .. " Resistance"
+			else nil,
+		Defense = math.floor(race.Vitality / 5) + (if armor then armor.Defense or 0 else 0) + bonusDefense,
+		Resistance = math.floor(race.Wisdom / 3)
+			+ (if armor then armor.Resistance or 0 else 0)
+			+ bonusResistance,
 		Speed = race.Speed,
 		Critical = math.min(20, math.floor((race.Dexterity + race.Luck) / 4)),
 		Capacity = Catalog.Capacity,
@@ -83,7 +94,9 @@ function Journey.vitals(s, now)
 	local dt = math.clamp(now - v.Updated, 0, 5)
 	v.Updated = now
 	local recoveryTime = math.min(dt, math.max(0, now - (v.BacklashUntil or 0)))
-	v.Mana = math.min(maxMana, v.Mana + recoveryTime * 4)
+	local armor = Profile.armor(p)
+	local recoveryRate = if armor and armor.ManaRecovery then 4 * armor.ManaRecovery else 4
+	v.Mana = math.min(maxMana, v.Mana + recoveryTime * recoveryRate)
 	if p.Arrived then
 		local loss = if p.Race == "Barbarian" then 0.06 else 0.075
 		if (s.wetness or 0) >= Weather.DrenchedAt then
@@ -143,24 +156,31 @@ function Journey.action(g, player, s, h, action, arg, now)
 		if Profile.equip(p, arg) then
 			if item.Slot == "Weapon" then
 				g:applyAppearance(player, h)
+			elseif item.Slot == "Armor" then
+				g:applyArmor(player)
 			end
 			say("Equipment updated.")
 		elseif item and item.Role then
 			say("This weapon requires the " .. item.Role .. " role.")
 		end
 	elseif action == "Craft" then
-		local equippedWeapon = p.Equipment.Weapon
 		if g.participants[player] or not atForge(g, player) then
 			say("Use a forge to craft.")
-		elseif Profile.craft(p, arg) then
-			p.ForgeXP += if p.Race == "Dwarf" then 15 else 10
-			if p.Equipment.Weapon ~= equippedWeapon then
-				g:applyAppearance(player, h)
-			end
-			say("Forged " .. Profile.Items[Profile.Recipes[arg].Item].Name .. ".", "Craft")
-		else
-			say("Recipe unavailable. Check materials and equipment ownership.", "Craft")
+			return
 		end
+		local equippedWeapon, equippedArmor = p.Equipment.Weapon, p.Equipment.Armor
+		local made, reason = Profile.craft(p, arg)
+		if not made then
+			say(reason or "Recipe unavailable. Check materials and equipment ownership.", "Craft")
+			return
+		end
+		p.ForgeXP = math.min(100000000, p.ForgeXP + (if p.Race == "Dwarf" then 15 else 10))
+		if p.Equipment.Weapon ~= equippedWeapon then
+			g:applyAppearance(player, h)
+		elseif p.Equipment.Armor ~= equippedArmor then
+			g:applyArmor(player)
+		end
+		say("Forged " .. Profile.Items[Profile.Recipes[arg].Item].Name .. ".", "Craft")
 	elseif action == "Use" and (meal or arg == "Tonic" or arg == "VeilTonic" or arg == "AbyssalBlood") then
 		if not Rules.allow(g.times[player], "Use", now, 1) or not Profile.remove(p, arg, 1) then
 			return

@@ -2,6 +2,8 @@
 local Profile = {}
 local version = 7
 Profile.CookThresholds = table.freeze({ 30, 80 })
+Profile.BlacksmithThresholds = table.freeze({ 30, 70 })
+Profile.HerbalistThresholds = table.freeze({ 20 })
 Profile.FarmerBonusXP = 30
 type Item = {
 	Name: string,
@@ -15,14 +17,27 @@ type Item = {
 	Slot: string?,
 	Power: number?,
 	Defense: number?,
+	Resistance: number?,
+	ArmorStyle: string?,
+	ArmorAffinity: { Races: { [string]: boolean }, Defense: number?, Resistance: number? }?,
+	RainExposure: number?,
+	ManaRecovery: number?,
 	Unique: boolean?,
 	Bound: boolean?,
 	Ancestry: string?,
 	Role: string?,
 	Meal: { Hunger: number, Health: number, Warmth: number? }?,
 }
-type Recipe =
-	{ Item: string, Cost: { [string]: number }, Station: string?, CookXP: number?, CookRank: number? }
+type Recipe = {
+	Item: string,
+	Cost: { [string]: number },
+	Station: string?,
+	CookXP: number?,
+	CookRank: number?,
+	BlacksmithRank: number?,
+	HerbalistRank: number?,
+	Upgrades: string?,
+}
 local items: { [string]: Item } = {
 	Nature_Common = {
 		Name = "Nature Mana Stone",
@@ -128,6 +143,45 @@ local items: { [string]: Item } = {
 		Defense = 4,
 		Unique = true,
 		Description = "Reduces incoming damage.",
+	},
+	BriarInlay = {
+		Name = "Briar Inlay",
+		Kind = "Armor Inlay",
+		Quality = "Uncommon",
+		Element = "Nature / Earth",
+		Description = "A stable inlay for a Briar Ward Coat.",
+	},
+	GloamInlay = {
+		Name = "Gloam Inlay",
+		Kind = "Armor Inlay",
+		Quality = "Uncommon",
+		Element = "Crimson / Void",
+		Description = "A concentrated inlay for a Gloam Ward Coat. The finished coat slows natural mana recovery.",
+	},
+	BriarWardCoat = {
+		Name = "Briar Ward Coat",
+		Kind = "Armor",
+		Quality = "Rare",
+		Slot = "Armor",
+		Defense = 6,
+		Unique = true,
+		ArmorStyle = "Briar",
+		ArmorAffinity = { Races = { Elf = true, Dwarf = true, Barbarian = true }, Defense = 1 },
+		RainExposure = 0.65,
+		Description = "6 Defense and 35% slower soaking in rain. Elves, Dwarves, and Barbarians gain 1 extra Defense.",
+	},
+	GloamWardCoat = {
+		Name = "Gloam Ward Coat",
+		Kind = "Armor",
+		Quality = "Rare",
+		Slot = "Armor",
+		Defense = 4,
+		Resistance = 5,
+		Unique = true,
+		ArmorStyle = "Gloam",
+		ArmorAffinity = { Races = { Vampire = true, Ghoul = true }, Resistance = 2 },
+		ManaRecovery = 0.75,
+		Description = "4 Defense and 5 Resistance. Vampires and Ghouls gain 2 extra Resistance. Natural mana recovery falls to 3 per second.",
 	},
 	MiningPick = {
 		Name = "Mining Pick",
@@ -355,11 +409,35 @@ local recipes: { [string]: Recipe } = {
 	IronBlade = { Item = "IronBlade", Cost = { Iron = 2, RiftHide = 1 } },
 	HardenedBlade = { Item = "HardenedBlade", Cost = { IronBlade = 1, Essence = 1 } },
 	WardCoat = { Item = "WardCoat", Cost = { RiftHide = 2, Iron = 1 } },
+	BriarWardCoat = {
+		Item = "BriarWardCoat",
+		Cost = { WardCoat = 1, BriarInlay = 1 },
+		BlacksmithRank = 1,
+		Upgrades = "WardCoat",
+	},
+	GloamWardCoat = {
+		Item = "GloamWardCoat",
+		Cost = { WardCoat = 1, GloamInlay = 1 },
+		BlacksmithRank = 2,
+		Upgrades = "WardCoat",
+	},
 	MiningPick = { Item = "MiningPick", Cost = { Iron = 2 } },
 	Tonic = { Item = "Tonic", Cost = { Herbs = 2 } },
 	Ration = { Item = "Ration", Cost = { Herbs = 1 } },
 	Porridge = { Item = "OatPorridge", Cost = { HighlandOats = 2 }, Station = "Hearth", CookXP = 10 },
 	Growth = { Item = "GrowthEssence", Cost = { Nature_Common = 1, Earth_Common = 1 }, Station = "Refinery" },
+	BriarInlay = {
+		Item = "BriarInlay",
+		Cost = { GrowthEssence = 1, Iron = 1 },
+		Station = "Refinery",
+		BlacksmithRank = 1,
+	},
+	GloamInlay = {
+		Item = "GloamInlay",
+		Cost = { Crimson_Common = 1, Void_Common = 1, Essence = 1 },
+		Station = "VeilStill",
+		HerbalistRank = 1,
+	},
 	SylvarisRecurve = { Item = "SylvarisRecurve", Cost = { Iron = 1, Nature_Common = 1, RiftHide = 1 } },
 	IrondeepEdge = { Item = "IrondeepEdge", Cost = { Iron = 2, Earth_Common = 1 } },
 	GrimhornFocus = { Item = "GrimhornFocus", Cost = { Iron = 1, Earth_Common = 1, RiftHide = 1 } },
@@ -693,15 +771,39 @@ function Profile.equip(data: Data, id: string): boolean
 	end
 	return true
 end
-function Profile.cookRank(xp: number): number
+function Profile.rank(xp: number, thresholds: { number }): number
 	local rank = 0
-	for _, threshold in Profile.CookThresholds do
+	for _, threshold in thresholds do
 		if xp < threshold then
 			break
 		end
 		rank += 1
 	end
 	return rank
+end
+function Profile.cookRank(xp: number): number
+	return Profile.rank(xp, Profile.CookThresholds)
+end
+function Profile.armor(data: Data): Item?
+	return Profile.Items[data.Equipment.Armor or ""]
+end
+function Profile.recipeLock(recipe: Recipe, forgeXP: number, herbalXP: number, cookXP: number): string?
+	if recipe.CookRank and Profile.cookRank(cookXP) < recipe.CookRank then
+		return "Requires Cook rank " .. recipe.CookRank .. "."
+	end
+	if
+		recipe.BlacksmithRank
+		and Profile.rank(forgeXP, Profile.BlacksmithThresholds) < recipe.BlacksmithRank
+	then
+		return "Requires Blacksmith rank " .. recipe.BlacksmithRank .. "."
+	end
+	if
+		recipe.HerbalistRank
+		and Profile.rank(herbalXP, Profile.HerbalistThresholds) < recipe.HerbalistRank
+	then
+		return "Requires Herbalist rank " .. recipe.HerbalistRank .. "."
+	end
+	return nil
 end
 function Profile.perchChance(xp: number): number
 	return 20 + math.min(20, math.floor(xp / 25))
@@ -711,10 +813,12 @@ function Profile.craft(data: Data, id: string, station: string?): (boolean, stri
 	if not recipe or recipe.Station ~= station then
 		return false, nil
 	end
-	if recipe.CookRank and Profile.cookRank(data.Wildlands.CookXP) < recipe.CookRank then
-		return false, "Requires Cook rank " .. recipe.CookRank .. "."
+	local locked = Profile.recipeLock(recipe, data.ForgeXP, data.Wildlands.HerbalXP, data.Wildlands.CookXP)
+	if locked then
+		return false, locked
 	end
-	if Profile.Items[recipe.Item].Unique and (data.Inventory[recipe.Item] or 0) > 0 then
+	local output = Profile.Items[recipe.Item]
+	if output.Unique and (data.Inventory[recipe.Item] or 0) > 0 then
 		return false, nil
 	end
 	for material, amount in recipe.Cost do
@@ -722,10 +826,18 @@ function Profile.craft(data: Data, id: string, station: string?): (boolean, stri
 			return false, nil
 		end
 	end
+	local inheritedSlot = if output.Slot
+			and recipe.Upgrades
+			and data.Equipment[output.Slot] == recipe.Upgrades
+		then output.Slot
+		else nil
 	for material, amount in recipe.Cost do
 		Profile.remove(data, material, amount)
 	end
 	local made = Profile.add(data, recipe.Item, 1)
+	if made and inheritedSlot then
+		data.Equipment[inheritedSlot] = recipe.Item
+	end
 	if made and recipe.CookXP then
 		local progress = data.Wildlands
 		progress.CookXP = math.min(100000000, progress.CookXP + recipe.CookXP)

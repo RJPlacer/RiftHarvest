@@ -96,7 +96,7 @@ local Wildlife = {
 		}
 	end,
 }
-local Appearance = { apply = function() end }
+local Appearance = { apply = function() end, armor = function() end }
 local Weapons = { stow = function() end, draw = function() end, nock = function() end }
 local Highlands = {
 	buildCamp = function()
@@ -1093,4 +1093,89 @@ local priorWetness = s.wetness
 now += 1
 Weather.step(g, now)
 check(s.wetness > priorWetness, "rain can soak the player once meal warmth expires")
+s.data.Inventory =
+	{ WardCoat = 1, GrowthEssence = 1, Iron = 1, Crimson_Common = 1, Void_Common = 1, Essence = 1 }
+s.data.Equipment.Armor = nil
+s.data.ForgeXP = 30
+s.data.Wildlands.HerbalXP = 20
+local wornVisual
+Appearance.armor = function(_, item)
+	wornVisual = item and item.ArmorStyle
+end
+request("Equip", "WardCoat")
+root.Position = village
+request("Wildlands", "BriarInlay")
+check(
+	not s.data.Inventory.BriarInlay and s.data.Inventory.GrowthEssence == 1,
+	"refinery crafting cannot be requested remotely"
+)
+root.Position = world.highlands.refinery.Position
+request("Wildlands", "BriarInlay")
+request("Craft", "BriarWardCoat")
+check(
+	s.data.Inventory.BriarInlay == 1
+		and not s.data.Inventory.BriarWardCoat
+		and s.data.Equipment.Armor == "WardCoat",
+	"the refinery supplies the inlay and the forge supplies the coat"
+)
+root.Position = world.villageForge.Position
+request("Craft", "BriarWardCoat")
+check(
+	wornVisual == "Briar"
+		and s.data.Equipment.Armor == "BriarWardCoat"
+		and s.data.ForgeXP == 40
+		and sent[#sent].Stats.Defense == 8
+		and sent[#sent].Stats.ArmorAffinity == "+1 Defense",
+	"forging worn armor applies the Briar visual and matched ancestry bonus"
+)
+root.Position = valley
+g.weatherStarted = now - 120
+g.lastWeatherTick = now - 1
+s.wetness = 0
+Weather.step(g, now)
+check(
+	math.abs(s.wetness - 6.5) < 0.001 and not s.weatherCovered,
+	"Briar armor slows soaking without granting shelter"
+)
+request("Equip", "BriarWardCoat")
+check(
+	not wornVisual and not s.data.Equipment.Armor and sent[#sent].Stats.Defense == 1,
+	"unequipping removes the visual, defense, and ancestry bonus"
+)
+Weather.step(g, now)
+check(math.abs(s.wetness - 16.5) < 0.001, "rain exposure returns to normal when Briar armor is removed")
+
+root.Position = world.darkHomelands.Marsh.still.Position
+request("Region", "GloamInlay")
+check(
+	s.data.Inventory.GloamInlay == 1 and s.data.Wildlands.HerbalXP == 30,
+	"a Gloam inlay grants Herbalist XP at the veil still"
+)
+s.data.ForgeXP = 70
+assert(Profile.add(s.data, "WardCoat", 1))
+request("Equip", "WardCoat")
+root.Position = world.villageForge.Position
+request("Craft", "GloamWardCoat")
+local elfStats = sent[#sent].Stats
+check(
+	wornVisual == "Gloam" and elfStats.Resistance == 9 and not elfStats.ArmorAffinity,
+	"Gloam has base magic resistance on an outside ancestry"
+)
+s.data.Race = "Ghoul"
+s.vitals.Mana, s.vitals.Updated, s.vitals.BacklashUntil = 20, now, nil
+now += 1
+g:send(player)
+check(
+	sent[#sent].Stats.Resistance == 10
+		and sent[#sent].Stats.ArmorAffinity == "+2 Resistance"
+		and s.vitals.Mana == 23,
+	"Ghoul Gloam affinity and 3 mana per second are applied together"
+)
+request("Equip", "GloamWardCoat")
+now += 1
+g:send(player)
+check(
+	s.vitals.Mana == 30 and not sent[#sent].Stats.ArmorName,
+	"removing Gloam settles elapsed recovery before restoring normal regeneration"
+)
 print(string.format("%d GameService checks passed (mock engine)", n))

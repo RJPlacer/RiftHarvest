@@ -11,7 +11,7 @@ local requests = {
 	NoctharLore = { key = "Nocthar", kind = "Lore" },
 	MarshLore = { key = "Marsh", kind = "Lore" },
 }
-local recipes = { BrewVeil = "VeilTonic", FuseAbyss = "AbyssalBlood" }
+local recipes = { BrewVeil = "VeilTonic", FuseAbyss = "AbyssalBlood", GloamInlay = "GloamInlay" }
 
 function Region.keyAt(g, position)
 	for id, realm in g.world.darkHomelands or {} do
@@ -62,7 +62,10 @@ function Region.action(g, player, session, arg)
 		if g:near(player, realm.still) then
 			if arg == "Still" then
 				g:send(player, "Prepare a remedy or combine Crimson and Void.", false, "VeilStill")
-			elseif Profile.craft(p, recipes[arg], "VeilStill") then
+				return
+			end
+			local made, reason = Profile.craft(p, recipes[arg], "VeilStill")
+			if made then
 				p.Wildlands.HerbalXP = math.min(100000000, p.Wildlands.HerbalXP + 10)
 				if arg == "FuseAbyss" then
 					p.Wildlands.AbyssKnown = true
@@ -74,7 +77,7 @@ function Region.action(g, player, session, arg)
 					"VeilStill"
 				)
 			else
-				g:send(player, "Bring the required ingredients to this still.", false, "VeilStill")
+				g:send(player, reason or "Bring the required ingredients to this still.", false, "VeilStill")
 			end
 			return
 		end

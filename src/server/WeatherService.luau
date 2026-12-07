@@ -65,8 +65,9 @@ local function shelterAt(g, position)
 	return workspace:Raycast(position, Vector3.new(0, 28, 0), params) ~= nil
 end
 
-function Weather.exposure(wetness, sky, drying, seconds)
-	local change = if drying then -25 else precipitation[sky] or -12
+function Weather.exposure(wetness, sky, drying, seconds, rainExposure)
+	local rain = precipitation[sky]
+	local change = if drying then -25 elseif rain then rain * (rainExposure or 1) else -12
 	return math.clamp(wetness + change * seconds, 0, 100)
 end
 
@@ -97,7 +98,9 @@ function Weather.step(g, now)
 		local covered = (precipitation[sky] ~= nil or wetness > 0) and shelterAt(g, root.Position)
 		session.weatherCovered = covered
 		local warm = (session.mealWarmUntil or 0) > now
-		session.wetness = Weather.exposure(wetness, sky, covered or warm, seconds)
+		local armor = Profile.armor(p)
+		session.wetness =
+			Weather.exposure(wetness, sky, covered or warm, seconds, armor and armor.RainExposure)
 	end
 end
 
