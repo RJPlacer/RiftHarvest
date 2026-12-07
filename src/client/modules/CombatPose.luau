@@ -159,6 +159,39 @@ local tracks = {
 		{ 0.57, { right = angles(97, 5, 24), left = angles(68, 0, -29), grip = angles(-39, 0, -16) } },
 		{ 0.87, {} },
 	},
+	Dagger = {
+		{ 0, {} },
+		{
+			0.10,
+			{
+				right = angles(34, 16, -33),
+				rightElbow = angles(54, 0, 0),
+				left = angles(25, 0, -31),
+				core = angles(3, 21, 0),
+				grip = angles(-36, 0, 12),
+			},
+		},
+		{
+			0.18,
+			{
+				right = angles(108, -26, 4),
+				rightElbow = angles(8, 0, 0),
+				left = angles(47, 9, -23),
+				core = angles(17, -26, 0),
+				grip = angles(-70, 4, -17),
+			},
+		},
+		{
+			0.34,
+			{
+				right = angles(68, -11, 10),
+				left = angles(26, 4, -29),
+				core = angles(6, -16, 0),
+				grip = angles(-43, 0, -11),
+			},
+		},
+		{ 0.52, {} },
+	},
 	Guard = {
 		{ 0, {} },
 		{

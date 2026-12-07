@@ -9,6 +9,8 @@ local styles = {
 		trim = Color3.fromRGB(182, 211, 137),
 		edge = Color3.fromRGB(215, 233, 222),
 		blade = Vector3.new(0.27, 2.65, 0.12),
+		daggerLength = 1.34,
+		daggerTip = 0.12,
 		bow = 1.16,
 		stem = 3.15,
 		lanternSides = 7,
@@ -20,6 +22,8 @@ local styles = {
 		trim = Color3.fromRGB(211, 148, 68),
 		edge = Color3.fromRGB(157, 174, 184),
 		blade = Vector3.new(0.59, 1.91, 0.19),
+		daggerLength = 1.09,
+		daggerTip = 0,
 		bow = 0.84,
 		stem = 2.49,
 		lanternSides = 4,
@@ -31,6 +35,8 @@ local styles = {
 		trim = Color3.fromRGB(204, 170, 123),
 		edge = Color3.fromRGB(168, 177, 191),
 		blade = Vector3.new(0.47, 2.79, 0.17),
+		daggerLength = 1.62,
+		daggerTip = -0.13,
 		bow = 1.22,
 		stem = 3.57,
 		lanternSides = 6,
@@ -42,6 +48,8 @@ local styles = {
 		trim = Color3.fromRGB(171, 69, 100),
 		edge = Color3.fromRGB(173, 164, 189),
 		blade = Vector3.new(0.32, 2.41, 0.14),
+		daggerLength = 1.51,
+		daggerTip = 0,
 		bow = 1.11,
 		stem = 3.32,
 		lanternSides = 3,
@@ -53,6 +61,8 @@ local styles = {
 		trim = Color3.fromRGB(143, 174, 125),
 		edge = Color3.fromRGB(154, 181, 166),
 		blade = Vector3.new(0.51, 2.03, 0.17),
+		daggerLength = 1.21,
+		daggerTip = 0.23,
 		bow = 0.93,
 		stem = 2.86,
 		lanternSides = 5,
@@ -74,6 +84,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 		then "Bow"
 		elseif role == "Mage" then "Staff"
 		elseif role == "Cleric" then "Crozier"
+		elseif role == "Assassin" then "Dagger"
 		elseif role == "Warrior" then "Sword"
 		else ""
 	if kind == "" then
@@ -82,7 +93,8 @@ function Weapons.mount(character, folder, race, role, equipped)
 	local side = if kind == "Bow" then "Left" else "Right"
 	local hand = character:FindFirstChild(side .. "Hand") or character:FindFirstChild(side .. " Arm")
 	local upper = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-	local torso = if kind == "Sword" then character:FindFirstChild("LowerTorso") or upper else upper
+	local waistWeapon = kind == "Sword" or kind == "Dagger"
+	local torso = if waistWeapon then character:FindFirstChild("LowerTorso") or upper else upper
 	if not hand or not hand:IsA("BasePart") or not torso or not torso:IsA("BasePart") then
 		return
 	end
@@ -93,7 +105,7 @@ function Weapons.mount(character, folder, race, role, equipped)
 	local oak, bronze, silver = style.timber, style.trim, style.edge
 	folder:SetAttribute(
 		"WeaponName",
-		if equipped and (equipped.Ancestry or kind == "Crozier" and equipped.Role == "Cleric")
+		if equipped and (equipped.Ancestry or equipped.Role)
 			then equipped.Name
 			else Catalog.StarterGear[race][role]
 	)
@@ -119,10 +131,12 @@ function Weapons.mount(character, folder, race, role, equipped)
 	if kind == "Sword" then
 		-- The blade extends above and forward of the hand.
 		offset *= CFrame.Angles(-0.48, 0, -0.26)
+	elseif kind == "Dagger" then
+		offset *= CFrame.Angles(-0.32, 0, -0.12)
 	elseif kind == "Staff" or kind == "Crozier" then
 		offset *= CFrame.Angles(-0.22, 0, -0.18)
 	end
-	local stowOffset = if kind == "Sword"
+	local stowOffset = if waistWeapon
 		then CFrame.new(0.5 * torso.Size.X + 0.16, 0.24, 0.10) * CFrame.Angles(math.rad(150), 0, -0.20)
 		else CFrame.new(0.10, 0.08, 0.5 * torso.Size.Z + 0.26) * CFrame.Angles(
 			0,
@@ -180,6 +194,35 @@ function Weapons.mount(character, folder, race, role, equipped)
 				)
 			end
 		end
+	elseif kind == "Dagger" then
+		local length = style.daggerLength
+		local width = style.blade.X * 0.56 + 0.14
+		local trim = if equipped and equipped.Role == "Assassin"
+			then Color3.fromRGB(161, 134, 224)
+			else bronze
+		local bevel = if race == "Vampire" or race == "Ghoul" then style.focus else silver
+		fitted("Dagger guard", Vector3.new(width + 0.19, 0.11, 0.19), CFrame.new(0, 0.33, 0), trim, metal)
+		fitted("Dagger pommel", Vector3.new(0.23, 0.14, 0.23), CFrame.new(0, -0.32, 0), trim, metal)
+		fitted(
+			"Dagger blade",
+			Vector3.new(width, length * 0.78, 0.14),
+			CFrame.new(0, 0.36 + length * 0.39, 0),
+			silver,
+			metal
+		)
+		local tip = Vector3.new(style.daggerTip, 0.36 + length, 0)
+		for _, sign in { -1, 1 } do
+			local shoulder = Vector3.new(sign * width / 2, 0.36 + length * 0.72, 0)
+			strip("Dagger bevel", shoulder, tip, 0.07, bevel, metal)
+		end
+		strip(
+			"Dagger fuller",
+			Vector3.new(0, 0.45, -0.08),
+			Vector3.new(0, 0.33 + length * 0.74, -0.08),
+			0.05,
+			trim,
+			metal
+		)
 	elseif kind == "Bow" then
 		for _, sign in { -1, 1 } do
 			local inner = Vector3.new(0, sign * 0.32, 0)

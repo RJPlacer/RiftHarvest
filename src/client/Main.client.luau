@@ -59,6 +59,7 @@ text(hud, "RIFTHARVEST  /  THE AWAKENING", 26)
 local identity = text(hud, "An unawakened traveler", 24)
 local health = text(hud, "Health --", 22)
 local staminaText = text(hud, "Stamina -- / -- | Shift: dodge", 20)
+staminaText.Name = "StaminaStatus"
 local staminaTrack = Instance.new("Frame")
 staminaTrack.Size = UDim2.new(1, -24, 0, 5)
 staminaTrack.BackgroundColor3 = Color3.fromRGB(53, 64, 54)
@@ -174,7 +175,11 @@ close.Activated:Connect(function()
 end)
 local awakened = false
 local mounted = false
-local graceBound = false
+local roleSkills = {
+	Cleric = { action = "Grace", title = "Grace" },
+	Assassin = { action = "VeilStep", title = "Veil Step" },
+}
+local boundSkill
 local function dismount(_, state)
 	if state == Enum.UserInputState.Begin then
 		net.Request:FireServer("Stable", "Dismount")
@@ -204,8 +209,8 @@ local function action(name, state)
 			if name == "Strike"
 				then "Attack"
 				elseif name == "Guard" then "Block"
-				elseif name == "Grace" then "Grace"
-				else "Ability"
+				elseif name == "Ancestry" then "Ability"
+				else name
 		)
 	end
 	return Enum.ContextActionResult.Sink
@@ -274,15 +279,16 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 			ContextActionService:UnbindAction("Dismount")
 		end
 	end
-	local canCastGrace = s.Role == "Cleric" and not s.Mounted
-	if canCastGrace ~= graceBound then
-		graceBound = canCastGrace
-		if graceBound then
-			ContextActionService:BindAction("Grace", action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonR1)
-			ContextActionService:SetTitle("Grace", "Grace")
-			ContextActionService:SetPosition("Grace", UDim2.new(1, -200, 1, -345))
-		else
-			ContextActionService:UnbindAction("Grace")
+	local skill = if s.Mounted then nil else roleSkills[s.Role]
+	if skill ~= boundSkill then
+		if boundSkill then
+			ContextActionService:UnbindAction(boundSkill.action)
+		end
+		boundSkill = skill
+		if skill then
+			ContextActionService:BindAction(skill.action, action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonR1)
+			ContextActionService:SetTitle(skill.action, skill.title)
+			ContextActionService:SetPosition(skill.action, UDim2.new(1, -200, 1, -345))
 		end
 	end
 	journal.update(s)
@@ -306,6 +312,12 @@ net.Snapshot.OnClientEvent:Connect(function(s)
 	end
 	staminaText.Text = if mounted
 		then string.format("Ram stamina %d/100 | X: dismount", math.floor(value))
+		elseif s.VeilStrikeSeconds > 0 then string.format(
+			"Stamina %d/%d | Veil strike %ds",
+			math.floor(value),
+			maximum,
+			s.VeilStrikeSeconds
+		)
 		else string.format("Stamina %d/%d | Dodge 30", math.floor(value), maximum)
 	staminaFill.Size = UDim2.fromScale(math.clamp(value / maximum, 0, 1), 1)
 	staminaFill.BackgroundColor3 = if value >= 30

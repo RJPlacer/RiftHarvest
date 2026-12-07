@@ -59,7 +59,10 @@ function Journey.stats(p)
 		GracePower = if p.Role == "Cleric"
 			then Catalog.Grace.BaseHealing + race.Wisdom + mastery * Catalog.Grace.HealingPerRank
 			else nil,
-		WeaponName = if weapon and (weapon.Ancestry or weapon.Role == "Cleric") then weapon.Name else starter,
+		VeilStrikeBonus = if p.Role == "Assassin"
+			then Catalog.VeilStep.BaseBonus + mastery * Catalog.VeilStep.BonusPerRank
+			else nil,
+		WeaponName = if weapon and (weapon.Ancestry or weapon.Role) then weapon.Name else starter,
 		WeaponSynergy = synergy,
 		Defense = math.floor(race.Vitality / 5) + (if armor then armor.Defense or 0 else 0),
 		Resistance = math.floor(race.Wisdom / 3),
@@ -130,6 +133,7 @@ function Journey.action(g, player, s, h, action, arg, now)
 		say(
 			if arg == "Cleric"
 				then "Cleric selected. Use Strike for radiance and R or Grace to heal."
+				elseif arg == "Assassin" then "Assassin selected. Use R or Veil Step, then Strike a monster."
 				else arg .. " selected. Follow the trail to the corrupted stones."
 		)
 	elseif action == "Equip" then

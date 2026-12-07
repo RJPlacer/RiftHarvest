@@ -14,6 +14,7 @@ local Mount = require(script.Parent.MountService)
 local Region = require(script.Parent.RegionService)
 local Weather = require(script.Parent.WeatherService)
 local Cleric = require(script.Parent.ClericService)
+local Assassin = require(script.Parent.AssassinService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -178,6 +179,7 @@ function GameService:send(player, message, choose, panel)
 		MaxStamina = stamina.Maximum,
 		DodgeReady = math.max(0, stamina.Ready - os.clock()),
 		Role = p.Role,
+		VeilStrikeSeconds = math.max(0, math.ceil((session.veilStrikeUntil or 0) - os.clock())),
 		XP = p.XP,
 		Inventory = p.Inventory,
 		Count = Profile.count(p),
@@ -224,6 +226,7 @@ function GameService:teleport(player, position)
 	if session then
 		session.fishing = nil
 		session.weatherCovered = nil
+		session.veilStrikeUntil = nil
 	end
 	if player.Character then
 		Weapons.stow(player.Character)
@@ -303,6 +306,7 @@ function GameService:character(player, character)
 	h.Died:Connect(function()
 		Mount.dismount(self, player)
 		Weapons.stow(character)
+		session.veilStrikeUntil = nil
 		local wasInRift = self.participants[player] ~= nil
 		self.dodge:reset(player)
 		self.participants[player] = nil
@@ -400,15 +404,22 @@ function GameService:releaseAttack(player, s, root, role)
 		and (not m.boss or self.participants[player])
 		and World.visible(player.Character, m.model, m.part.Position)
 	then
-		self.net.Effect:FireAllClients("Impact", m.part.CFrame, nil, if p.Role == "Warrior" then 0 else 0.14)
+		local impactDelay = if p.Role == "Warrior" or p.Role == "Assassin" then 0 else 0.14
+		self.net.Effect:FireAllClients("Impact", m.part.CFrame, nil, impactDelay)
 		v.Mana -= role.Mana
 		local stats = Journey.stats(p)
 		local base = if role.Magic then stats.Magic else stats.Physical
 		local rage = if not role.Magic and (player:GetAttribute("RageUntil") or 0) > now then 1.25 else 1
 		local daylight = Region.attackPower(player, root, p.Race)
+		local veil = stats.VeilStrikeBonus ~= nil and not m.hunt and (s.veilStrikeUntil or 0) > now
+		local bonus = if veil then 1 + stats.VeilStrikeBonus / 100 else 1
+		if veil then
+			s.veilStrikeUntil = nil
+			self.net.Effect:FireAllClients("VeilStrike", m.part.CFrame)
+		end
 		local damage = math.max(
 			1,
-			math.floor(base * role.Power * rage * daylight * (if v.Hunger <= 0 then 0.8 else 1) + 0.5)
+			math.floor(base * role.Power * rage * daylight * bonus * (if v.Hunger <= 0 then 0.8 else 1) + 0.5)
 		)
 		local critical = self.random:NextInteger(1, 100) <= stats.Critical
 		if critical then
@@ -430,7 +441,8 @@ function GameService:releaseAttack(player, s, root, role)
 		if not m.dead then
 			self:send(
 				player,
-				(if critical then "Critical " else "Hit ")
+				(if veil then "Veil " else "")
+					.. (if critical then "Critical " else "Hit ")
 					.. damage
 					.. " | "
 					.. m.model.Name
@@ -493,6 +505,7 @@ function GameService:handle(player, action, arg)
 	if action == "Stable" then
 		Mount.action(self, player, s, root, h, arg, now)
 		if arg == "Ride" and Mount.get(self, player) then
+			s.veilStrikeUntil = nil
 			Weapons.stow(player.Character)
 		end
 		return
@@ -539,6 +552,7 @@ function GameService:handle(player, action, arg)
 		end
 		local origin, roleId, character = root.Position, p.Role, player.Character
 		local inRift = self.participants[player]
+		local veilReady = s.veilReady
 		self:drawWeapon(player, p.Role == "Archer")
 		self.net.Effect:FireAllClients("Prepare", root.CFrame, character, role.Effect)
 		task.delay(role.Release, function()
@@ -550,6 +564,7 @@ function GameService:handle(player, action, arg)
 				or self.data.sessions[player] ~= s
 				or s.closing
 				or s.data.Role ~= roleId
+				or s.veilReady ~= veilReady
 				or self.dodge.active[player]
 				or Mount.get(self, player)
 				or self.participants[player] ~= inRift
@@ -559,6 +574,8 @@ function GameService:handle(player, action, arg)
 			end
 			self:releaseAttack(player, s, current, role)
 		end)
+	elseif action == "VeilStep" then
+		Assassin.step(self, player, s, root, now)
 	elseif action == "Grace" then
 		Cleric.cast(self, player, s, root, h, now)
 	elseif action == "Ability" then

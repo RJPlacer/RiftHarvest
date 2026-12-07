@@ -38,7 +38,7 @@ Combat uses derived stats for physical damage, magic, mitigation and critical hi
 
 ## Roles and professions
 
-Chapter I offers **Warrior, Archer and Mage** at the homeland mentors and **Blacksmith** training at forges. Chapter II adds **Cleric** for ranged radiant damage and co-op healing. **Assassin** remains a planned standard role. Future free professions include **Farmer and Fisherman**. Premium role concepts include **Berserker, Summoner, Gunner, Esper, Witch, Architect**. Combat roles and professions remain separate so an Elf archer can farm and a Dwarf warrior can smith. Architect can specialize in advanced construction while basic homes remain accessible to free characters.
+Chapter I offers **Warrior, Archer and Mage** at the homeland mentors and **Blacksmith** training at forges. Chapter II adds **Cleric** for radiant damage and co-op healing, and **Assassin** for close dagger combat and stamina-based Veil Step. Future free professions include **Farmer and Fisherman**. Premium role concepts include **Berserker, Summoner, Gunner, Esper, Witch, Architect**. Combat roles and professions remain separate so an Elf archer can farm and a Dwarf warrior can smith. Architect can specialize in advanced construction while basic homes remain accessible to free characters.
 
 ## Mana stones and elemental synergies
 

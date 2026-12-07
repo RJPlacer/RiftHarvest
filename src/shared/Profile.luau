@@ -203,6 +203,16 @@ local items: { [string]: Item } = {
 		Power = 5,
 		Description = "A Cleric focus that adds 5 magic power and retains your ancestry's design and affinity.",
 	},
+	GloamsteelDirk = {
+		Name = "Gloamsteel Dirk",
+		Kind = "Weapon",
+		Quality = "Uncommon",
+		Slot = "Weapon",
+		Unique = true,
+		Role = "Assassin",
+		Power = 5,
+		Description = "An Assassin blade. Adds 5 physical power and keeps your ancestry's design and affinity.",
+	},
 	Riverwood = {
 		Name = "Riverwood",
 		Kind = "Resource",
@@ -331,6 +341,7 @@ local recipes: { [string]: Recipe } = {
 	IrondeepEdge = { Item = "IrondeepEdge", Cost = { Iron = 2, Earth_Common = 1 } },
 	GrimhornFocus = { Item = "GrimhornFocus", Cost = { Iron = 1, Earth_Common = 1, RiftHide = 1 } },
 	DawnboundCrozier = { Item = "DawnboundCrozier", Cost = { Iron = 2, Essence = 1 } },
+	GloamsteelDirk = { Item = "GloamsteelDirk", Cost = { Iron = 1, Essence = 1, RiftHide = 1 } },
 	FishingRod = { Item = "FishingRod", Cost = { Riverwood = 2 }, Station = "Hearth" },
 	CampKit = { Item = "CampKit", Cost = { Riverwood = 3 }, Station = "Hearth" },
 	GrilledTrout = { Item = "GrilledFish", Cost = { HighlandTrout = 1 }, Station = "Hearth" },
@@ -346,7 +357,8 @@ local recipes: { [string]: Recipe } = {
 }
 Profile.Recipes = table.freeze(recipes)
 local styles: { [string]: boolean } = { Ash = true, Moss = true, Copper = true }
-local roles: { [string]: boolean } = { Warrior = true, Archer = true, Mage = true, Cleric = true }
+local roles: { [string]: boolean } =
+	{ Warrior = true, Archer = true, Mage = true, Cleric = true, Assassin = true }
 Profile.Styles = table.freeze(styles)
 Profile.Roles = table.freeze(roles)
 local races: { [string]: boolean } =

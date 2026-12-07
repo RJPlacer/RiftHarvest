@@ -158,6 +158,9 @@ end)()
 local Cleric = (function()
 	--[[CLERIC]]
 end)()
+local Assassin = (function()
+	--[[ASSASSIN]]
+end)()
 local GameService = (function()
 	--[[SOURCE]]
 end)()
@@ -899,4 +902,138 @@ injured.Health, wounded.Health, mild.Health = 100, 100, 100
 local ready = s.graceReady
 request("Grace")
 check(s.graceReady == ready and s.vitals.Mana == 36, "an empty heal keeps both mana and cooldown")
+s.vitals.BacklashUntil = nil
+local spell = Catalog.VeilStep
+request("VeilStep")
+check(not s.veilReady, "Cleric cannot use the Assassin skill")
+s.data.Role = ""
+root.Position = world.mentors.Elf.Position
+request("Role", "Assassin")
+check(
+	s.data.Role == "Assassin" and Journey.stats(s.data).WeaponName == "Thornleaf Dirk",
+	"mentor issues a racial Assassin starter"
+)
+s.data.RoleXP = 240
+local baseAssassin = Journey.stats(s.data)
+assert(Profile.add(s.data, "GloamsteelDirk", 1))
+request("Equip", "GloamsteelDirk")
+local assassinStats = Journey.stats(s.data)
+check(
+	assassinStats.Physical == baseAssassin.Physical + 5
+		and assassinStats.WeaponSynergy == 3
+		and assassinStats.WeaponName == "Gloamsteel Dirk"
+		and assassinStats.VeilStrikeBonus == 40,
+	"role rank boosts Veil strikes and the forged dagger adds physical power"
+)
+local stam = g.dodge:state(player, s.data.Race, now)
+stam.Value, stam.LastSpend = 15, now
+request("VeilStep")
+check(
+	not s.veilReady and not s.veilStrikeUntil and stam.Value == 15,
+	"low stamina refuses Veil Step without spending a cooldown"
+)
+
+stam.Value = stam.Maximum
+local dodgeStart = g.dodge.start
+g.dodge.start = function()
+	return false, "Blocked"
+end
+request("VeilStep")
+check(
+	not s.veilReady and not s.veilStrikeUntil and stam.Value == stam.Maximum,
+	"blocked Veil Step preserves stamina and cooldown"
+)
+g.dodge.start = dodgeStart
+g:handle(player, "VeilStep", "Back")
+check(not s.veilReady, "client cannot pick an unsupported Veil Step direction")
+
+request("Dodge", "Back")
+s.veilReady = nil
+now += 0.16
+g:handle(player, "VeilStep")
+check(
+	not s.veilReady and stam.Value == stam.Maximum - Stamina.Cost,
+	"Veil Step shares the normal dodge recovery"
+)
+stam.Value = stam.Maximum
+request("VeilStep")
+check(
+	s.veilReady == now + spell.Cooldown
+		and s.veilStrikeUntil == now + spell.Window
+		and stam.Value == stam.Maximum - Stamina.Cost
+		and effects[#effects] == "VeilStep",
+	"accepted Veil Step uses normal stamina and opens one timed bonus"
+)
+local window = s.veilStrikeUntil
+local attack = Catalog.Roles.Assassin
+s.vitals.Hunger = 90
+local normalDamage = math.floor(assassinStats.Physical * attack.Power + 0.5)
+local expectedVeilDamage = math.floor(assassinStats.Physical * attack.Power * 1.4 + 0.5)
+
+local previousAttack = damages
+World.visible = function()
+	return false
+end
+request("Attack")
+check(
+	s.veilStrikeUntil == window and damages == previousAttack,
+	"a wall or miss does not consume the empowered strike"
+)
+World.visible = function()
+	return true
+end
+m.hunt = true
+request("Attack")
+check(
+	s.veilStrikeUntil == window and damages - previousAttack == normalDamage,
+	"hunting ignores the bonus and leaves the window intact"
+)
+m.hunt = false
+previousAttack = damages
+request("Attack")
+check(
+	not s.veilStrikeUntil and damages - previousAttack == expectedVeilDamage,
+	"only the first valid monster hit consumes the bonus"
+)
+previousAttack = damages
+request("Attack")
+check(damages - previousAttack == normalDamage, "follow-up attacks use normal dagger damage")
+
+local cooldown = s.veilReady
+request("VeilStep")
+check(
+	s.veilReady == cooldown and not s.veilStrikeUntil,
+	"the role cooldown prevents repeated Veil Step even after a hit"
+)
+now += spell.Cooldown
+request("VeilStep")
+now += spell.Window
+previousAttack = damages
+request("Attack")
+check(
+	damages - previousAttack == normalDamage and sent[#sent].VeilStrikeSeconds == 0,
+	"the expired window no longer empowers hits or the HUD"
+)
+
+now += spell.Cooldown
+request("VeilStep")
+local activeCooldown = s.veilReady
+g:teleport(player, world.homes.Elf)
+check(
+	not s.veilStrikeUntil and s.veilReady == activeCooldown,
+	"travel clears the hit bonus but keeps the cooldown"
+)
+
+now += spell.Cooldown
+holdAttack = true
+request("Attack")
+local oldStrike = pendingAttack
+request("VeilStep")
+previousAttack = damages
+oldStrike()
+check(
+	damages == previousAttack and s.veilStrikeUntil > now,
+	"an older attack windup cannot take a newly primed Veil strike"
+)
+holdAttack = false
 print(string.format("%d GameService checks passed (mock engine)", n))

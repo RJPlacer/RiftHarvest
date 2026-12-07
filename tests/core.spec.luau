@@ -307,4 +307,34 @@ check(
 	Rules.validAction("Grace", nil) and not Rules.validAction("Grace", 1234),
 	"heal requests cannot name a target"
 )
+local assassin = Profile.new()
+assert(Profile.choose(assassin, "Ghoul"))
+assassin.Role, assassin.Arrived, assassin.RoleXP = "Assassin", true, 240
+assert(
+	Profile.add(assassin, "Iron", 2)
+		and Profile.add(assassin, "Essence", 1)
+		and Profile.add(assassin, "RiftHide", 1)
+)
+check(
+	Profile.craft(assassin, "GloamsteelDirk")
+		and not Profile.craft(assassin, "GloamsteelDirk")
+		and assassin.Inventory.Iron == 1
+		and not assassin.Inventory.Essence
+		and not assassin.Inventory.RiftHide,
+	"an Assassin upgrade uses the exact recipe once"
+)
+assert(Profile.equip(assassin, "GloamsteelDirk"))
+local reloadedAssassin = assert(Profile.decode(assassin))
+check(
+	reloadedAssassin.Role == "Assassin"
+		and reloadedAssassin.RoleXP == 240
+		and reloadedAssassin.Equipment.Weapon == "GloamsteelDirk",
+	"Assassin, rank progress and worn blade survive profile decoding"
+)
+assassin.Role = "Warrior"
+check(not Profile.equip(assassin, "GloamsteelDirk"), "a Warrior cannot equip an Assassin blade")
+check(
+	Rules.validAction("VeilStep", nil) and not Rules.validAction("VeilStep", { Distance = 100 }),
+	"Veil Step does not take user-supplied movement"
+)
 print(string.format("%d core checks passed", count))

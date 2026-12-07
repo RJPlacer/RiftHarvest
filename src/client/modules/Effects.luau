@@ -78,15 +78,18 @@ function Effects.play(kind, cf, character, destination)
 		task.delay(destination, function()
 			Effects.play("Impact", cf)
 		end)
-	elseif kind == "Strike" then
+	elseif kind == "Strike" or kind == "Dagger" then
+		local dagger = kind == "Dagger"
+		local radius = if dagger then 2.8 else 4.2
+		local tint = if dagger then Color3.fromRGB(211, 192, 248) else Color3.fromRGB(239, 230, 188)
 		for i = 1, 12 do
 			local a = -1.25 + i * 0.21
-			local localCF = CFrame.new(math.sin(a) * 4.2, 0.6 + math.cos(a) * 0.4, -math.cos(a) * 4.2)
+			local localCF = CFrame.new(math.sin(a) * radius, 0.6 + math.cos(a) * 0.4, -math.cos(a) * radius)
 			local p = piece(
-				"Sword crescent",
+				if dagger then "Dagger crescent" else "Sword crescent",
 				Vector3.new(0.14, 0.12, 0.95),
 				cf * localCF * CFrame.Angles(0, -a + math.pi / 2, 0),
-				Color3.fromRGB(239, 230, 188),
+				tint,
 				0.24
 			)
 			if p then
@@ -190,8 +193,12 @@ function Effects.play(kind, cf, character, destination)
 			end)
 		end
 		motes(cf, gold, 12, 2)
-	elseif kind == "Dodge" then
+	elseif kind == "VeilStrike" then
+		motes(cf, Color3.fromRGB(197, 153, 243), 10, 2.7)
+	elseif kind == "Dodge" or kind == "VeilStep" then
 		CombatPose.play(character, "Dodge")
+		local veil = kind == "VeilStep"
+		local color = if veil then Color3.fromRGB(136, 95, 188) else Color3.fromRGB(164, 199, 205)
 		for i = 1, 3 do
 			task.delay(i * 0.055, function()
 				local r = character and character:FindFirstChild("HumanoidRootPart")
@@ -199,10 +206,10 @@ function Effects.play(kind, cf, character, destination)
 					return
 				end
 				local ghost = piece(
-					"Dodge afterimage",
+					if veil then "Veil afterimage" else "Dodge afterimage",
 					Vector3.new(2, 3.8, 1),
 					r.CFrame,
-					Color3.fromRGB(164, 199, 205),
+					color,
 					0.3
 				)
 				if ghost then

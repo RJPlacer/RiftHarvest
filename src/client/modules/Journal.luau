@@ -105,6 +105,7 @@ function Journal.new(gui, request, Profile)
 					},
 					{ "Mage", "Ranged spells that use mana" },
 					{ "Cleric", "Ranged radiance and group healing" },
+					{ "Assassin", "Fast dagger strikes and stamina-based movement" },
 				}
 			do
 				local starters = Catalog.StarterGear[snapshot.Race]
@@ -115,6 +116,7 @@ function Journal.new(gui, request, Profile)
 				end)
 			end
 			label("Cleric casts radiance and heals nearby allies with Beacon of Grace.")
+			label("Assassin uses a dagger and Veil Step for an empowered follow-up strike.")
 			label("A starter suited to your ancestry grants +3 power in its role.")
 			label("Train as a Blacksmith alongside your combat role by crafting at a forge.")
 		elseif tab == "Appearance" then
@@ -355,6 +357,18 @@ function Journal.new(gui, request, Profile)
 						a.GracePower,
 						spell.Mana,
 						spell.Cooldown
+					)
+				)
+			end
+			if a.VeilStrikeBonus then
+				local step = Catalog.VeilStep
+				label(
+					string.format(
+						"Veil Step | Rank %d/4\nR / Veil Step evades forward for 30 stamina. Your next monster hit gains %d%% damage within %ds. %ds cooldown.",
+						a.RoleRank,
+						a.VeilStrikeBonus,
+						step.Window,
+						step.Cooldown
 					)
 				)
 			end

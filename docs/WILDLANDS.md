@@ -45,11 +45,20 @@ Cleric is a free combat role available at every ancestral homeland mentor. A new
 - At any forge, spend two iron and one Refined Essence on the Dawnbound Crozier. Equip it from the Journal for +5 magic power while keeping your ancestry's shape and +3 affinity bonus. Only Clerics can equip it.
 - Your ancestry ability stays on **Q** or **Ancestry**. Existing characters keep their chosen role, so use a fresh local Play session to try Cleric.
 
+## Assassin and Veil Step
+
+Every homeland mentor offers Assassin as a free role. Every ancestry receives a distinct waist-stowed dagger after role selection. **Strike** draws the dagger for a fast physical attack within 8 studs. **R**, gamepad **RB**, or the **Veil Step** touch button activates the role skill.
+
+- Veil Step is a forward dodge that shares the standard 30-stamina cost, collision checks, and dodge recovery. It has its own nine-second cooldown. A blocked attempt leaves stamina and the role cooldown available.
+- Your first hit against a monster within four seconds deals 30% more damage, plus 5 percentage points per role rank to a maximum of 50%. The HUD shows the remaining window. Misses and hunting strikes leave the window intact. Leaving through a travel gate clears the bonus.
+- At a forge, spend one iron, one Refined Essence, and one Rift Hide to craft the **Gloamsteel Dirk**. Only Assassins can equip it. It adds 5 physical power and preserves your ancestry's dagger design and +3 affinity bonus.
+- Use a fresh local Play session to choose Assassin at a homeland mentor. Existing characters keep their chosen role.
+
 ## Starter loadout and affinity
 
-Players arrive unarmed and get a bound starter when they choose a combat role. The 20 starters cover Elf, Dwarf, Barbarian, Vampire, and Ghoul across Warrior, Archer, Mage, and Cleric. Swords rest at the waist. Bows, staves, and croziers ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity. Beacon of Grace draws the crozier for its casting pose.
+Players arrive unarmed and get a bound starter when they choose a combat role. The 25 starters cover Elf, Dwarf, Barbarian, Vampire, and Ghoul across Warrior, Archer, Mage, Cleric, and Assassin. Swords and daggers rest at the waist. Bows, staves, and croziers ride on the back. An Archer has a quiver and visibly nocks an arrow before releasing it. A weapon draws on attack or guard and stows after 2.8 seconds of inactivity. Beacon of Grace draws the crozier for its casting pose.
 
-Matching a weapon to its ancestry gives +3 physical power for Warriors and Archers or +3 magic power for Mages and Clerics. Forge upgrades include the Silverleaf Recurve, Irondeep Runeblade, and Grimhorn Stormstaff. A compatible role can equip a crafted weapon from another ancestry and receive its base power. The Journal shows the currently active affinity bonus. There is no ammunition consumption in this build.
+Matching a weapon to its ancestry gives +3 physical power for Warriors, Archers, and Assassins or +3 magic power for Mages and Clerics. Forge upgrades include the Silverleaf Recurve, Irondeep Runeblade, and Grimhorn Stormstaff. A compatible role can equip a crafted weapon from another ancestry and receive its base power. The Journal shows the currently active affinity bonus. There is no ammunition consumption in this build.
 
 One native crag goat wanders a small sheltered area and flees nearby players. Its server update runs four times per second and moves the goat only when a player is within 90 studs. The runtime uses native parts and authored colors for the longhouse, rock escarpments, river, plots, and workshop. The two Blender props in `assets/grimhorn/` have ground-center pivots and separate FBX exports for a later import check.
 
@@ -65,7 +74,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 195 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 215 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
@@ -76,5 +85,7 @@ The `scripts/studio_hunt_ride_smoke.luau` probe passed. It stages a visiting Elf
 The isolated weather probe (`scripts/studio_weather_smoke.luau`) advances the rain clock and tests crop watering and shelter against the real longhouse and camp geometry. The two-client weather probe (`scripts/studio_weather_clients_smoke.luau`) stages a Grimhorn storm, checks the local rain and fog, and confirms that the other client in Ashen Hollow stays dry. Phone controls and particle performance need a device playthrough.
 
 The isolated Cleric probe (`scripts/studio_cleric_smoke.luau`) verifies the ten ancestry and avatar-rig combinations, the forge upgrade, and healing with real obstructions. The two-client probe (`scripts/studio_cleric_clients_smoke.luau`) uses a Cleric and Warrior to verify Radiance's pose, weapon restowing, and ally healing through normal remotes.
+
+The isolated Assassin probe (`scripts/studio_assassin_smoke.luau`) tests both avatar rigs, the forge upgrade, and damage with a real wall. The live Assassin probe (`scripts/studio_assassin_client_smoke.luau`) uses Roblox physics and the normal remotes to test wall collision, Veil Step, the HUD timer, the first empowered hit, and weapon restowing.
 
 Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, seasons, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

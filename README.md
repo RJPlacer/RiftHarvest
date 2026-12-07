@@ -16,11 +16,13 @@ Choose **Vampire** or **Ghoul** at the Altar of Origins and use the Ancestral Ga
 
 Choose **Cleric** at your homeland mentor to use a back-stowed crozier. **Strike** casts Radiance, and **R**, gamepad **RB**, or **Grace** on touch casts healing on you and up to two nearby wounded allies. Forge a Dawnbound Crozier from two iron and one Refined Essence for more magic power.
 
+Choose **Assassin** for a fast dagger and **Veil Step**. Press **R**, gamepad **RB**, or tap **Veil Step** to evade forward using 30 stamina. Land a monster hit within four seconds to spend the damage bonus. At a forge, craft a Gloamsteel Dirk for more physical power.
+
 ### The Awakening route
 
 1. Explore **Ashen Hollow** and use the **Altar of Origins** prompt (E, tap, or gamepad X). Choose Elf or Dwarf and optionally change your circlet finish.
-2. Use the **Ancestral Gate**, a stone arch beside the altar. The gate remains usable when you return to Ashen Hollow, including after a death. An Elf travels to **Sylvaris Forest** and a Dwarf travels to **Irondeep Mountains**. Speak to the homeland mentor to select Warrior, Archer, Mage, or Cleric.
-3. Follow the homeland trail to the corrupted stones. Press **F** or **Strike** to attack a nearby visible foe. Your starter weapon is assigned when you choose a role. Warriors draw swords from the waist, Archers draw bows from the back, and Mages and Clerics draw their focuses from the back. Each ancestry has its own designs and gives +3 power when using a matching weapon. Weapons return to their mount after a short idle period.
+2. Use the **Ancestral Gate**, a stone arch beside the altar. The gate remains usable when you return to Ashen Hollow, including after a death. An Elf travels to **Sylvaris Forest** and a Dwarf travels to **Irondeep Mountains**. Speak to the homeland mentor to select Warrior, Archer, Mage, Cleric, or Assassin.
+3. Follow the homeland trail to the corrupted stones. Press **F** or **Strike** to attack a nearby visible foe. Your starter weapon is assigned when you choose a role. Warriors and Assassins draw their blades from the waist, Archers draw bows from the back, and Mages and Clerics draw their focuses from the back. Each ancestry has its own designs and gives +3 power when using a matching weapon. Weapons return to their mount after a short idle period.
 4. Move away when the monster telegraphs. **Shift/Ctrl** or **Dodge** costs 30 stamina. **G** or **Guard** costs 12 stamina. **Q** or **Ancestry** heals the Elf or briefly wards the Dwarf.
 5. Collect mana stones after defeating the guard. The Journal shows inventory, stats, equipment, recipes and consumables. Harvest iron twice and collect hide for the Iron Blade. Forge stations give Blacksmith experience. Rest at a hearth or use a trail ration before continuing.
 6. Return to Ashen Hollow through the homeland waystone and head north to the **First Fracture**. Offer three common stones. Finish before the shared timer expires and use the retreat portal if needed. Guardian victory awards a rare Void stone, Rift Core, experience and currency and returns enrolled survivors to Ashen Hollow.
