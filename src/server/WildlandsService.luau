@@ -2,6 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Profile = require(Shared.Profile)
 local World = require(script.Parent.World)
 local Highlands = require(script.Parent.Highlands)
+local Weather = require(script.Parent.WeatherService)
 local Wildlands = {}
 
 local farmActions = { Plant = true, Water = true, Enrich = true, Harvest = true }
@@ -146,7 +147,8 @@ local function actAtCamp(g, player, session, action)
 			g:send(player, "Make a Trail Camp Kit at the clan hearth.", false, "Camp")
 			return
 		end
-		local newCamp = { site = site, model = Highlands.buildCamp(g.world.root, site, World) }
+		local model, warmth = Highlands.buildCamp(g.world.root, site, World)
+		local newCamp = { site = site, model = model, warmth = warmth }
 		g.camps[player] = newCamp
 		task.delay(180, function()
 			if g.camps[player] == newCamp then
@@ -186,10 +188,12 @@ local function fish(g, player, session, action, now)
 		if state ~= "Idle" or now < (session.fishingCooldown or 0) then
 			return
 		end
+		local storm = Weather.at(g, g.world.highlands.dock.Position, now) == "Storm"
 		local biteAt = now + g.random:NextInteger(22, 36) / 10
-		session.fishing = { BiteAt = biteAt, Expires = biteAt + 1.65 }
+		session.fishing = { BiteAt = biteAt, Expires = biteAt + 1.65, InStorm = storm }
 		g:send(player, "Line cast. Watch your float.", false, "Fishing")
 	elseif session.fishing then
+		local cast = session.fishing
 		session.fishing = nil
 		session.fishingCooldown = now + 1
 		if state ~= "Bite" then
@@ -202,6 +206,9 @@ local function fish(g, player, session, action, now)
 			return
 		end
 		local rareChance = 20 + math.min(20, math.floor(p.Wildlands.FishingXP / 25))
+		if cast.InStorm then
+			rareChance += 15
+		end
 		local item = if g.random:NextInteger(1, 100) <= rareChance then "RiverPerch" else "HighlandTrout"
 		if Profile.add(p, item, 1) then
 			p.Wildlands.FishingXP = math.min(100000000, p.Wildlands.FishingXP + 10)

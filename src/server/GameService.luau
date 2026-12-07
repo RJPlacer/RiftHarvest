@@ -12,6 +12,7 @@ local Wildlands = require(script.Parent.WildlandsService)
 local Hunting = require(script.Parent.HuntingService)
 local Mount = require(script.Parent.MountService)
 local Region = require(script.Parent.RegionService)
+local Weather = require(script.Parent.WeatherService)
 local GameService = {}
 GameService.__index = GameService
 function GameService.new(world, data, net)
@@ -27,6 +28,7 @@ function GameService.new(world, data, net)
 		riftUntil = 0,
 		cooldown = 0,
 		boss = nil,
+		weatherStarted = os.clock(),
 	}, GameService)
 	self.monsters = MonsterService.new(world, function(m, killer)
 		self:onMonsterDeath(m, killer)
@@ -155,6 +157,10 @@ function GameService:send(player, message, choose, panel)
 	local pet = self.companions and self.companions[player]
 	local mount = Mount.get(self, player)
 	local root = self:body(player)
+	local sky, skySeconds = "Clear", 0
+	if root and not self.participants[player] then
+		sky, skySeconds = Weather.at(self, root.Position, os.clock())
+	end
 	self.net.Snapshot:FireClient(player, {
 		Race = p.Race,
 		Panel = panel,
@@ -178,6 +184,10 @@ function GameService:send(player, message, choose, panel)
 		FarmerXP = p.Wildlands.FarmerXP,
 		FishingXP = p.Wildlands.FishingXP,
 		Region = if root then Region.keyAt(self, root.Position) else "",
+		Weather = sky,
+		WeatherSeconds = skySeconds,
+		WeatherCovered = session.weatherCovered == true,
+		Drenched = (session.wetness or 0) >= Weather.DrenchedAt,
 		NoctharQuest = p.Wildlands.NoctharQuest,
 		MarshQuest = p.Wildlands.MarshQuest,
 		HerbalXP = p.Wildlands.HerbalXP,
@@ -189,6 +199,7 @@ function GameService:send(player, message, choose, panel)
 		GoatTrust = p.Wildlands.GoatTrust,
 		GoatState = if not pet then "At post" elseif pet.following then "Following" else "Staying",
 		FishingState = Wildlands.fishingState(session, os.clock()),
+		StormFishing = if session.fishing then session.fishing.InStorm else sky == "Storm",
 		CampHere = self.camps ~= nil
 			and self.camps[player] ~= nil
 			and self.camps[player].site == session.campSite,
@@ -211,6 +222,7 @@ function GameService:teleport(player, position)
 	local session = self.data.sessions[player]
 	if session then
 		session.fishing = nil
+		session.weatherCovered = nil
 	end
 	if player.Character then
 		Weapons.stow(player.Character)
@@ -271,6 +283,7 @@ function GameService:character(player, character)
 	player:SetAttribute("Awakened", race ~= "")
 	session.vitals = nil
 	session.miasmaWardUntil = nil
+	session.wetness = nil
 	if Catalog.Races[race] then
 		Appearance.apply(
 			character,
@@ -763,6 +776,7 @@ function GameService:bind()
 			if now >= nextRegionTick then
 				nextRegionTick = now + 1
 				Region.step(self, now)
+				Weather.step(self, now)
 			end
 			self.monsters:step(math.min(dt, 0.25), now)
 			Mount.step(self, math.min(dt, 0.25))

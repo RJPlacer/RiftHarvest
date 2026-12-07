@@ -7,6 +7,7 @@ local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Share
 local modules = script.Parent:WaitForChild("ClientModules")
 require(modules:WaitForChild("Effects")).start(net:WaitForChild("Effect"))
 local setQuiet = require(modules:WaitForChild("Ambient")).start()
+local setWeather = require(modules:WaitForChild("WeatherEffects")).start()
 local homelandTint = Instance.new("ColorCorrectionEffect")
 homelandTint.Name = "Local homeland colors"
 homelandTint.Enabled = false
@@ -36,8 +37,9 @@ local function text(parent, content, height)
 	l.Parent = parent
 	return l
 end
+local hudHeight = 285
 local hud = Instance.new("Frame")
-hud.Size = UDim2.new(0.34, 0, 0, 285)
+hud.Size = UDim2.new(0.34, 0, 0, hudHeight)
 hud.Position = UDim2.fromOffset(12, 10)
 hud.BackgroundColor3 = ink
 hud.BackgroundTransparency = 0.12
@@ -70,6 +72,11 @@ staminaFill.Parent = staminaTrack
 local objective = text(hud, "Approach the altar and awaken your ancestry.", 52)
 local pack = text(hud, "Mana stones 0 / 60", 38)
 local survival = text(hud, "Mana -- | Hunger --", 20)
+local weather = text(hud, "", 18)
+weather.Name = "WeatherStatus"
+weather.TextSize = 14
+weather.TextColor3 = Color3.fromRGB(183, 211, 230)
+weather.Visible = false
 local mode = text(hud, "Session only - resets on exit", 20)
 mode.TextColor3 = Color3.fromRGB(186, 183, 166)
 mode.TextSize = 13
@@ -234,6 +241,18 @@ if player.Character then
 end
 net.Snapshot.OnClientEvent:Connect(function(s)
 	setQuiet(s.Quiet)
+	setWeather(s.Weather, s.WeatherCovered)
+	local showWeather = s.WeatherSeconds > 0 or s.Drenched
+	if weather.Visible ~= showWeather then
+		weather.Visible = showWeather
+		local height = if showWeather then hudHeight + 22 else hudHeight
+		hud.Size = UDim2.new(0.34, 0, 0, height)
+		limit.MinSize = Vector2.new(190, height)
+		limit.MaxSize = Vector2.new(320, height)
+	end
+	weather.Text = if s.Drenched
+		then (if s.WeatherCovered then "Drenched | Drying" else "Drenched | Hunger rises")
+		else s.Weather .. (if s.WeatherCovered then " | Sheltered" else "")
 	homelandTint.Enabled = s.Region == "Nocthar" or s.Region == "Marsh"
 	homelandTint.TintColor = if s.Region == "Nocthar"
 		then Color3.fromRGB(220, 199, 231)

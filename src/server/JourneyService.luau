@@ -2,6 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Catalog = require(Shared.Catalog)
 local Profile = require(Shared.Profile)
 local Rules = require(Shared.Rules)
+local Weather = require(script.Parent.WeatherService)
 local Journey = {}
 
 local function atForge(g, player)
@@ -75,7 +76,11 @@ function Journey.vitals(s, now)
 	local recoveryTime = math.min(dt, math.max(0, now - (v.BacklashUntil or 0)))
 	v.Mana = math.min(maxMana, v.Mana + recoveryTime * 4)
 	if p.Arrived then
-		v.Hunger = math.max(0, v.Hunger - dt * (if p.Race == "Barbarian" then 0.06 else 0.075))
+		local loss = if p.Race == "Barbarian" then 0.06 else 0.075
+		if (s.wetness or 0) >= Weather.DrenchedAt then
+			loss += 0.16
+		end
+		v.Hunger = math.max(0, v.Hunger - dt * loss)
 	end
 	return v
 end

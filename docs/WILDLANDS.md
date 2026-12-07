@@ -10,6 +10,15 @@
 
 Use either homeland's waystone to return to Ashen Hollow. Arrived characters of any ancestry can visit the new lands from the south road. Finishing a keeper request consumes one local stone, grants 50 XP and 6 coin, and records the completion in the Journal. The other homeland's request remains independent.
 
+## Weather and shelter
+
+Grimhorn cycles through clear skies, rain, and storms. The Hollow Marshes have their own clear, mist, and rain cycle. Ashen Hollow and the other homelands keep their existing weather. These are local server cycles. Each player's HUD and weather effects follow their current region.
+
+- When rain or a storm starts in Grimhorn, it waters any dry planted oat plots for connected, awakened players. Add Growth Essence before the rain to keep its faster growth and larger harvest. Oats planted during an ongoing shower can still be watered by hand.
+- Cast from the dock during a storm for a 15-percentage-point boost to copperfin perch odds. The server records the weather when the line is cast, so a change before reeling does not change that catch's odds.
+- Standing in rain builds exposure. A drenched traveler uses food faster. Dry off under a roof, at the clan hearth, beside any pitched campfire, or by leaving the rain. The HUD shows when a player is drenched or drying. There is no separate exposure meter.
+- Mist reduces visibility in the Hollow Marshes. The raised reedwalk and Veil Tonic still protect against miasma.
+
 ## Grimhorn playable slice
 
 The entrance is Ashen Hollow's Grimhorn trail marker on the south road near the old well. An awakened Elf or Dwarf can travel from it after reaching their homeland. A new Barbarian reaches Grimhorn through the Ancestral Gate. The return waystone works for all visiting ancestries. The forest, mountain and First Fracture routes share the same place and profile.
@@ -47,7 +56,7 @@ One native crag goat wanders a small sheltered area and flees nearby players. It
 
 ## Verification and remaining work
 
-Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 166 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
+Run `python scripts/rtk.py test python scripts/check.py` from the RiftHarvest project. The build has 178 automated checks including previous routes and new migration, homeland access, one-time quest rewards, racial abilities, miasma resistance, fusion, and backlash. The isolated Studio gameplay probes stage avatar positions and selected resources while using real Roblox geometry and server modules.
 
 For Studio smoke testing, point the RunScript task at `build/RiftHarvest-Wildlands.rbxlx` and use `scripts/studio_geometry_smoke.luau` for the isolated engine route or `scripts/studio_wildlands_smoke.luau` for the two-client farm check. See [Studio acceptance](TESTING.md). Phone controls, unassisted exploration and real cloud save and rejoin need separate acceptance. The untouched Chapter I cloud gate also applies here.
 
@@ -55,4 +64,6 @@ The combat and travel probe in `scripts/studio_combat_travel_smoke.luau` verifie
 
 The `scripts/studio_hunt_ride_smoke.luau` probe passed. It stages a visiting Elf Archer at each stop, then uses the live client and gameplay remotes to hunt, harvest, gather riverwood, craft at the Grimhorn forge, register the ram, ride, and dismount. The probe verified movement, stamina drain and restoration of normal avatar controls.
 
-Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, dynamic weather, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).
+The isolated weather probe (`scripts/studio_weather_smoke.luau`) advances the rain clock and tests crop watering and shelter against the real longhouse and camp geometry. The two-client weather probe (`scripts/studio_weather_clients_smoke.luau`) stages a Grimhorn storm, checks the local rain and fog, and confirms that the other client in Ashen Hollow stays dry. Phone controls and particle performance need a device playthrough.
+
+Nocthar and the Hollow Marshes have their first playable routes. Regional art polish, more huntable species and mounts, expanded professions and roles, the optional Human homeland, seasons, and more elemental recipes remain Chapter II milestones. Chapter III's rift escalation, Chapter IV's civilization and economy, and Chapter V's advanced races and endgame remain on the [roadmap](DESIGN.md).

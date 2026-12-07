@@ -145,11 +145,15 @@ function Journal.new(gui, request, Profile)
 					farm("Enrich with one Growth Essence", "Enrich")
 				end
 				farm("Water the oats", "Water")
+				label("The start of a rain spell also waters planted oats.")
 			elseif stage == "Ready" then
 				farm("Harvest oats and seed", "Harvest")
 			end
 		elseif tab == "Fishing" then
 			label("Grimhorn river dock | Fishing XP " .. snapshot.FishingXP)
+			if snapshot.StormFishing then
+				label("Copperfin perch bite more often in storms.")
+			end
 			if snapshot.FishingState == "Bite" then
 				label("BITE! Reel now.")
 			elseif snapshot.FishingState == "Waiting" then
@@ -468,7 +472,7 @@ function Journal.new(gui, request, Profile)
 					or previous.CropStage ~= s.CropStage
 					or previous.Ridge ~= s.Ridge
 					or previous.GrowthKnown ~= s.GrowthKnown
-					or (tab == "Fishing" and previous.FishingState ~= s.FishingState)
+					or (tab == "Fishing" and (previous.FishingState ~= s.FishingState or previous.StormFishing ~= s.StormFishing))
 					or (tab == "Camp" and previous.CampHere ~= s.CampHere)
 					or (tab == "Companion" and previous.GoatState ~= s.GoatState)
 					or (tab == "Pack" and s.Message == "Equipment updated.")

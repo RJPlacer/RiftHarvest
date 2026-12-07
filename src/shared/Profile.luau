@@ -658,6 +658,14 @@ function Profile.cropStatus(data: Data, now: number): (string, number)
 	local remaining = math.clamp(plot.WateredAt + duration - now, 0, duration)
 	return if remaining > 0 then "Growing" else "Ready", remaining
 end
+function Profile.waterCrop(data: Data, now: number): boolean
+	local plot = data.Wildlands
+	if not plot.Planted or plot.WateredAt ~= 0 or not validCount(now, 253402300799) or now <= 0 then
+		return false
+	end
+	plot.WateredAt = now
+	return true
+end
 function Profile.farm(data: Data, action: string, now: number): string
 	local plot = data.Wildlands
 	local stage = Profile.cropStatus(data, now)
@@ -673,8 +681,7 @@ function Profile.farm(data: Data, action: string, now: number): string
 		end
 		plot.Enriched = true
 		return "Soil enriched. Water it to start growth."
-	elseif action == "Water" and stage == "Needs water" and validCount(now, 253402300799) and now > 0 then
-		plot.WateredAt = now
+	elseif action == "Water" and Profile.waterCrop(data, now) then
 		return "Watered. Your oats will grow even while you are away."
 	elseif action == "Harvest" and stage == "Ready" then
 		local yield = if plot.Enriched then 4 else 3

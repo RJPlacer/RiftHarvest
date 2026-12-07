@@ -271,7 +271,7 @@ function Highlands.buildCamp(root, site, World)
 	light.Color = wheat
 	light.Range = 11
 	light.Parent = embers
-	return model
+	return model, embers.Position
 end
 
 function Highlands.moveGoat(region, elapsed, now)

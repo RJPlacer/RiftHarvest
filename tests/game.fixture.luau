@@ -73,6 +73,18 @@ local World = {
 	prompt = function() end,
 }
 local Enum = { Material = { Fabric = "Fabric" }, HumanoidRigType = { R6 = "R6" } }
+Enum.RaycastFilterType = { Include = "Include" }
+local RaycastParams = {
+	new = function()
+		return {}
+	end,
+}
+local hasRoof = false
+local workspace = {
+	Raycast = function()
+		return if hasRoof then {} else nil
+	end,
+}
 local Color3 = { fromRGB = function() end }
 local CollectionService = { AddTag = function() end, RemoveTag = function() end }
 local Wildlife = {
@@ -92,7 +104,7 @@ local Highlands = {
 			Destroy = function(self)
 				self.Removed = true
 			end,
-		}
+		}, Vector3.new(0, 0, 0)
 	end,
 }
 local MonsterService = {
@@ -124,6 +136,13 @@ end
 function dodge:start(p, race, _, time)
 	return Stamina.spend(self:state(p, race, time), time)
 end
+local Lighting = { ClockTime = 21 }
+local Region = (function()
+	--[[REGION]]
+end)()
+local Weather = (function()
+	--[[WEATHER]]
+end)()
 local Journey = (function()
 	--[[JOURNEY]]
 end)()
@@ -135,10 +154,6 @@ local Hunting = (function()
 end)()
 local Mount = (function()
 	--[[MOUNT]]
-end)()
-local Lighting = { ClockTime = 21 }
-local Region = (function()
-	--[[REGION]]
 end)()
 local GameService = (function()
 	--[[SOURCE]]
@@ -225,6 +240,7 @@ local g = setmetatable({
 	participants = {},
 	monsters = monsters,
 	riftUntil = 0,
+	weatherStarted = now,
 	cooldown = 0,
 }, GameService)
 local function request(action, arg)
@@ -691,5 +707,82 @@ request("Ability")
 check(
 	human.Health == 65 and not s.data.Inventory.Essence,
 	"Ghoul consumes essence and heals without a failed-use cooldown"
+)
+local valley = Vector3.new(0, 3, 610)
+local marsh = Vector3.new(650, 3, 40)
+local village = Vector3.new(0, 3, 0)
+now = math.ceil(now)
+g.weatherStarted = now
+local sky, seconds = Weather.at(g, valley, now)
+check(
+	sky == "Clear"
+		and seconds == 100
+		and Weather.at(g, marsh, now) == "Mist"
+		and Weather.at(g, village, now) == "Clear",
+	"weather schedule resolves independently for valley, marsh and village"
+)
+check(
+	Weather.at(g, valley, now + 100) == "Rain"
+		and Weather.at(g, valley, now + 240) == "Storm"
+		and Weather.at(g, valley, now + 295) == "Clear",
+	"weather changes phases at the boundary and wraps"
+)
+s.data.Wildlands.Planted = true
+s.data.Wildlands.Enriched = true
+s2.data.Wildlands.Planted = true
+s2.closing = true
+root.Position = valley
+now += 100
+Weather.step(g, now)
+local rainWateredAt = s.data.Wildlands.WateredAt
+check(
+	rainWateredAt == os.time() and s.data.Wildlands.Enriched and s2.data.Wildlands.WateredAt == 0,
+	"rain waters planted oats and preserves enrichment; closed sessions are untouched"
+)
+for _ = 1, 4 do
+	now += 1
+	Weather.step(g, now)
+end
+check(
+	s.wetness == 60 and not s.weatherCovered and s.data.Wildlands.WateredAt == rainWateredAt,
+	"the same shower builds exposure without restarting the crop timer"
+)
+local hungerBefore = Journey.vitals(s, now).Hunger
+check(hungerBefore - Journey.vitals(s, now + 1).Hunger > 0.2, "drenched players lose more hunger")
+hasRoof = true
+now += 1
+Weather.step(g, now)
+check(s.wetness == 35 and s.weatherCovered, "overhead cover dries exposure")
+hasRoof = false
+g.camps = { [p2] = { warmth = valley, model = { Parent = true } } }
+now += 1
+Weather.step(g, now)
+check(s.wetness == 10 and s.weatherCovered, "a shared campfire shelters nearby players")
+g.camps = {}
+root.Position = village
+now += 1
+Weather.step(g, now)
+check(s.wetness == 0 and not s.weatherCovered, "exposure wears off away from rainy regions")
+
+highlands.dock.Position = valley
+root.Position = valley
+g.random.NextInteger = function(_, min)
+	return if min == 22 then 22 else 30
+end
+g.weatherStarted = now - 290
+local beforePerch = s.data.Inventory.RiverPerch or 0
+request("Wildlands", "Cast")
+check(s.fishing and s.fishing.InStorm, "cast remembers a storm on the dock")
+g.weatherStarted = now -- clear by the time the player reels
+now = s.fishing.BiteAt
+request("Wildlands", "Reel")
+check((s.data.Inventory.RiverPerch or 0) == beforePerch + 1, "storm catch bonus lasts through the same cast")
+request("Wildlands", "Cast")
+check(s.fishing and not s.fishing.InStorm, "a later clear-weather cast gets normal odds")
+now = s.fishing.BiteAt
+request("Wildlands", "Reel")
+check(
+	(s.data.Inventory.RiverPerch or 0) == beforePerch + 1,
+	"normal odds do not award a perch at the storm-only roll"
 )
 print(string.format("%d GameService checks passed (mock engine)", n))
