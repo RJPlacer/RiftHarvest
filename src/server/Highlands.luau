@@ -1,5 +1,7 @@
 local Players = game:GetService("Players")
 local Scenery = require(script.Parent.Scenery)
+local Settlement = require(script.Parent.GrimhornSettlement)
+local Clansfolk = require(script.Parent.GrimhornClansfolk)
 local Highlands = {}
 
 local stone = Color3.fromRGB(97, 96, 100)
@@ -76,80 +78,11 @@ function Highlands.build(world, World)
 			)
 		end
 	end
-	-- Open-sided clan longhouse. Stations and the path stay accessible from both ends.
-	block("Longhouse foundation", 24, 0.2, 555, 34, 0.4, 27, stone, Enum.Material.Cobblestone)
-	for _, x in { 8, 40 } do
-		for _, z in { 543, 555, 567 } do
-			block("Longhouse post", x, 4, z, 1.45, 8, 1.45, timber, Enum.Material.Wood)
-		end
-		local roof = block(
-			"Split-log roof",
-			if x == 8 then 16 else 32,
-			9,
-			555,
-			18.6,
-			1,
-			31,
-			timber,
-			Enum.Material.WoodPlanks
-		)
-		roof.CFrame *= CFrame.Angles(0, 0, if x == 8 then 0.38 else -0.38)
-	end
-	block("Longhouse ridge beam", 24, 12.3, 555, 1.5, 1.25, 31, timber, Enum.Material.Wood)
-	for _, x in { 11, 37 } do
-		block("Clan pennant", x, 5.6, 541, 2, 3.2, 0.18, Color3.fromRGB(68, 91, 105), Enum.Material.Fabric)
-		block("Lantern", x, 4.4, 542, 0.55, 0.85, 0.55, wheat, Enum.Material.Neon).CanCollide = false
-	end
-	local hearth = marker("Clan hearth", 16, 1.6, 556, "CLAN HEARTH\nCook a meal")
-	block("Covered coals", 16, 3.2, 556, 1.1, 0.22, 1, wheat, Enum.Material.Neon).CanQuery = false
-	local refinery = marker("Copper refinery", 34, 1.6, 556, "MANA REFINERY")
-	local vessel = block(
-		"Refinement vessel",
-		34,
-		3.75,
-		556,
-		1.45,
-		1.4,
-		1.45,
-		Color3.fromRGB(124, 198, 147),
-		Enum.Material.Glass
-	)
-	vessel.Shape = Enum.PartType.Ball
-	vessel.CanCollide = false
-	vessel.CanQuery = false
 
-	for i = 1, 3 do
-		local x = -17 - i * 7
-		block("Terrace retaining wall", x, 0.25, 555, 0.8, 0.75, 23, stone, Enum.Material.Cobblestone)
-		block(
-			"Oat terrace",
-			x + 3,
-			0.22,
-			555,
-			5.8,
-			0.45,
-			22,
-			Color3.fromRGB(88, 65, 47),
-			Enum.Material.Ground
-		)
-		for j = 1, 10 do
-			local stalk = block(
-				"Seed oats",
-				x + 1.8 + (j % 3),
-				0.95,
-				545 + j * 1.9,
-				0.18,
-				1.2,
-				0.18,
-				wheat,
-				Enum.Material.Grass
-			)
-			stalk.CanCollide = false
-			stalk.CanQuery = false
-		end
-	end
-	local field = marker("Personal terrace plots", -20, 1.65, 555, "OAT TERRACES\nPlant, tend, or harvest")
-	local seed = marker("Clan seed rack", -19, 1.55, 540, "HIGHLAND OAT SEED")
+	-- Nordic settlement: shared interactive stations, separate visual furniture.
+	local settlement = Settlement.build(region, World)
+	local hearth, refinery = settlement.hearth, settlement.refinery
+	local field, seed = settlement.field, settlement.seed
 	local watch = marker("Weathered watch cairn", -8, 1.55, 644, "THE OLD WATCH")
 	local dock = marker("Grimhorn fishing dock", -49, 1.55, 585, "RIVER FISHING")
 	local trough = marker("Crag goat feeding post", 28, 1.55, 590, "CRAG GOATS\nTaming and companion care")
@@ -170,12 +103,8 @@ function Highlands.build(world, World)
 		block("Pasture rail", 42, height, 623, 30, 0.23, 0.25, timber, Enum.Material.Wood)
 	end
 	local stable = marker("Grimhorn trail stable", 48, 1.6, 576, "TRAIL STABLE\nFit saddles and ride")
-	block("Stable canopy", 58, 5.25, 568, 21, 0.55, 12, timber, Enum.Material.WoodPlanks)
-	for _, x in { 49, 58, 67 } do
-		for _, z in { 563, 573 } do
-			block("Split timber stable post", x, 2.5, z, 0.7, 5, 0.7, timber, Enum.Material.Wood)
-		end
-	end
+
+	Settlement.stable(region)
 	block("Feed manger", 64, 1, 565, 5.4, 2, 1.8, wheat, Enum.Material.WoodPlanks)
 	table.insert(world.clues, {
 		part = marker("Windstep game trail", 19, 1.55, 627, "WINDSTEP GAME TRAIL"),
@@ -262,7 +191,7 @@ function Highlands.build(world, World)
 		table.insert(world.guards, { position = at, kind = "Windstep deer", hunt = true })
 	end
 
-	world.homes.Barbarian = Vector3.new(0, 5, 534)
+	world.homes.Barbarian = Vector3.new(0, 5, 536)
 	world.homeFacing.Barbarian = Vector3.new(9, 0, 16).Unit
 	world.returnPads.Barbarian = marker("Grimhorn waystone", -7, 1.55, 526, "RETURN TO ASHEN HOLLOW")
 	world.mentors.Barbarian = marker("Clansworn mentor", 7, 1.55, 539, "CHOOSE YOUR ROLE")
@@ -275,8 +204,9 @@ function Highlands.build(world, World)
 		glow.Color, glow.Brightness, glow.Range, glow.Parent =
 			Color3.fromRGB(255, 183, 105), 1.85, 19, lantern
 	end
-	world.forges.Barbarian = marker("Clan forge", 23, 1.55, 566, "CLAN FORGE")
-	table.insert(world.rests, marker("Clansworn rest bench", -6, 1.55, 545, "REST BENCH"))
+
+	world.forges.Barbarian = settlement.forge
+	table.insert(world.rests, settlement.rest)
 	-- Offset the travel stone from existing village lanes and interaction prompts.
 	local gate = World.part(
 		world.root,
@@ -316,6 +246,16 @@ function Highlands.build(world, World)
 			animalPart("Leg", Vector3.new(sign * 0.52, 0.65, z), Vector3.new(0.32, 1.35, 0.38), dark)
 		end
 	end
+	-- Existing gameplay anchors stay registered; the clansfolk are presentation only.
+	Clansfolk.build(region, {
+		mentor = world.mentors.Barbarian,
+		forge = world.forges.Barbarian,
+		hearth = hearth,
+		refinery = refinery,
+		seed = seed,
+		stable = stable,
+		trough = trough,
+	})
 	return {
 		gate = gate,
 		field = field,

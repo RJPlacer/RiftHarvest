@@ -1648,4 +1648,79 @@ do
 	)
 end
 
+do
+	g.participants = {}
+	s.data.Arrived = true
+	s.data.Inventory, s.data.Equipment, s.data.Currency = {}, {}, 10
+	world.clanMarkets = { MarketGeneral = at(400), MarketFood = at(440), MarketGear = at(480) }
+	World.visible = function()
+		return true
+	end
+	root.Position = world.clanMarkets.MarketGeneral.Position
+	request("ClanTrade", "OpenMarketGeneral")
+	check(sent[#sent].Panel == "MarketGeneral", "market counter opens its own panel")
+	request("ClanTrade", "BuyRation")
+	check(s.data.Currency == 10 and not s.data.Inventory.Ration, "wrong shop cannot execute food purchase")
+	request("ClanTrade", "BuyOre")
+	check(
+		s.data.Currency == 7 and s.data.Inventory.Iron == 1 and sent[#sent].Panel == "MarketGeneral",
+		"local market trades at server price"
+	)
+	World.visible = function()
+		return false
+	end
+	request("ClanTrade", "SellOre")
+	check(s.data.Currency == 7 and s.data.Inventory.Iron == 1, "market rejects blocked line of sight")
+	World.visible = function()
+		return true
+	end
+	root.Position = world.clanMarkets.MarketFood.Position
+	request("ClanTrade", "BuyRation")
+	check(s.data.Currency == 5 and s.data.Inventory.Ration == 1, "food vendor sells one ration")
+	g.participants[player] = true
+	request("ClanTrade", "BuyRation")
+	check(s.data.Currency == 5 and s.data.Inventory.Ration == 1, "active rift blocks trade")
+	g.participants = {}
+	root.Position = at(800).Position
+	request("ClanTrade", "BuyPick")
+	check(s.data.Currency == 5 and not s.data.Inventory.MiningPick, "remote counter cannot trade")
+end
+do
+	g.participants = {}
+	s.data = Profile.new()
+	assert(Profile.choose(s.data, "Barbarian"))
+	s.data.Arrived, s.data.Role = true, "Warrior"
+	assert(Profile.add(s.data, "HighlandOats", 4))
+	world.highlands.seed = at(200)
+	root.Position = at(800).Position
+	request("ClanQuest", "Accept:ClanAstrid")
+	check(not s.data.ClanQuestProgress.ClanAstrid, "remote quest request blocked")
+	root.Position = world.highlands.seed.Position
+	World.visible = function()
+		return true
+	end
+	request("ClanQuest", "Open:ClanAstrid")
+	check(sent[#sent].Panel == "ClanAstrid", "local commission opens panel")
+	request("ClanQuest", "Accept:ClanAstrid")
+	check(s.data.ClanQuestProgress.ClanAstrid == 1, "local quest accepted")
+	World.visible = function()
+		return false
+	end
+	request("ClanQuest", "Complete:ClanAstrid")
+	check(s.data.Currency == 0 and s.data.Inventory.HighlandOats == 4, "blocked sight rejects quest delivery")
+	World.visible = function()
+		return true
+	end
+	g.participants[player] = true
+	request("ClanQuest", "Complete:ClanAstrid")
+	check(s.data.Currency == 0, "active rift rejects commission")
+	g.participants = {}
+	request("ClanQuest", "Complete:ClanAstrid")
+	check(
+		s.data.Currency == 8 and s.data.ClanQuestProgress.ClanAstrid == 2,
+		"local accepted commission pays reward"
+	)
+	request("ClanQuest", "Complete:ClanAstrid")
+	check(s.data.Currency == 8, "duplicate network completion cannot pay twice")
+end
 print(string.format("%d GameService checks passed (mock engine)", n))

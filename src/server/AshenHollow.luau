@@ -1,5 +1,6 @@
 local Scenery = require(script.Parent.Scenery)
 local OriginsChurch = require(script.Parent.OriginsChurch)
+local Sanctuary = require(script.Parent.OriginsSanctuary)
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Hollow = {}
@@ -61,14 +62,6 @@ function Hollow.ground(root)
 			{ -8, 8, -192, 132 },
 			{ -144, -92, -152, -92 },
 			{ -232, -204, -72, -24 },
-			{ -72, -32, -76, -32 },
-			{ 32, 68, -88, -44 },
-			{ -96, -52, 24, 68 },
-			{ 36, 80, -4, 40 },
-			{ -76, -32, 56, 96 },
-			{ 32, 76, 56, 96 },
-			{ -116, -76, 128, 172 },
-			{ 72, 116, 140, 180 },
 			{ 292, 324, -108, -16 },
 			{ 0, 56, 112, 128 },
 			{ 32, 56, 108, 132 },
@@ -276,169 +269,14 @@ end
 
 local function court(root, world)
 	local ruins = group(root, "Castle of Origins")
-	piece(ruins, "Castle courtyard floor", 0, 0.12, 6, 61, 0.22, 68, slate, Enum.Material.Slate, true)
-	paving(ruins, Vector3.new(0, 0.62, 84), Vector3.new(0, 0.62, 6), 15, 72)
-	arch(ruins, "Fallen great gate", 0, 36, 12, 11, 5, 3.2)
-	plaque(ruins, 0, 23.5, 38.65, "CASTLE OF ORIGINS")
-	for _, side in { -1, 1 } do
-		local x = side * 24
-		local height = if side < 0 then 37 else 30
-		piece(ruins, "Gatehouse tower", x, height / 2, 36, 18, height, 17, slate, nil, true)
-		piece(ruins, "Tower footing course", x, 1.45, 36, 19.4, 2.9, 18.3, ash, nil, true)
-		piece(ruins, "Tower parapet course", x, height - 1.8, 36, 19.2, 1.2, 18.1, ash, nil, true)
-		for i = 0, (if side < 0 then 3 else 2) do
-			piece(
-				ruins,
-				"Broken battlement",
-				x - 6.7 + i * 4.35,
-				height + 1.15 - i % 2 * 0.5,
-				43.5,
-				2.8,
-				3.3 - i % 2,
-				2.35,
-				ash,
-				nil,
-				true
-			)
-		end
-		for i = 1, 3 do
-			piece(
-				ruins,
-				"Narrow arrow slit",
-				x + side * (i % 2 * 1.1),
-				6.5 + i * 6,
-				44.54,
-				0.7,
-				3.2,
-				0.16,
-				Color3.fromRGB(32, 35, 38),
-				Enum.Material.Slate
-			)
-		end
-		for course = 1, 9 do
-			local t = (course % 2) * 1.75
-			piece(
-				ruins,
-				"Raised ashlar course",
-				x + side * (2.2 + t),
-				2.3 + course * 2.6,
-				44.58,
-				4.1 + course % 3,
-				1.5,
-				0.52,
-				ash:Lerp(slate, (course % 4) * 0.15),
-				nil
-			)
-		end
-		seam(ruins, "Jagged tower crack", {
-			Vector3.new(x - side * 3.5, height - 1, 45.02),
-			Vector3.new(x - side * 4.7, height - 7, 45.02),
-			Vector3.new(x - side * 2.8, height - 11, 45.02),
-			Vector3.new(x - side * 4.3, height - 15, 45.02),
-			Vector3.new(x - side * 2.7, height - 21, 45.02),
-		}, 0.23, Color3.fromRGB(29, 33, 36))
-		local banner = piece(
-			ruins,
-			"Tattered gatehouse banner",
-			x + side * 3.2,
-			12.8,
-			44.97,
-			3,
-			8.95,
-			0.16,
-			Color3.fromRGB(71, 44, 53),
-			Enum.Material.Fabric,
-			false,
-			0,
-			0,
-			side * 0.09
-		)
-		piece(
-			ruins,
-			"Banner crossbar",
-			banner.Position.X,
-			17.3,
-			44.96,
-			4,
-			0.22,
-			0.35,
-			gold,
-			Enum.Material.Metal
-		)
-		piece(ruins, "Ruined nave wall", side * 30, 8, -3, 4.5, 16, 23, slate, nil, true)
-		piece(ruins, "Ruined nave wall", side * 30, 12, -23, 4.5, 24, 16, ash, nil, true)
-		for j = 1, 3 do
-			local z = -8 - j * 6.4
-			piece(ruins, "Nave buttress", side * 27.6, 5.6, z, 3.1, 11.2 + j, 2.5, pale, nil, true)
-		end
-		lamp(ruins, side * 9.2, 3, 30, Color3.fromRGB(255, 166, 88), 20)
-		lamp(ruins, side * 9.2, 2.6, -3.5, rift, 22)
-	end
-	for _, side in { -1, 1 } do
-		local x, z = side * 34.5, -28
-		local height = if side < 0 then 25.5 else 32
-		piece(
-			ruins,
-			"Round curtain-wall tower",
-			x,
-			height / 2,
-			z,
-			height,
-			13.4,
-			13.4,
-			slate,
-			nil,
-			true,
-			0,
-			0,
-			math.pi / 2,
-			Enum.PartType.Cylinder
-		)
-		piece(
-			ruins,
-			"Round parapet collar",
-			x,
-			height - 0.55,
-			z,
-			1.3,
-			14.25,
-			14.25,
-			ash,
-			nil,
-			true,
-			0,
-			0,
-			math.pi / 2,
-			Enum.PartType.Cylinder
-		)
-		for i = 0, 7 do
-			if not (side < 0 and i % 3 == 2) then
-				local a = i * math.pi / 4
-				piece(
-					ruins,
-					"Round-tower battlement",
-					x + math.cos(a) * 6.23,
-					height + 0.9,
-					z + math.sin(a) * 6.23,
-					1.05,
-					2.25,
-					2.6,
-					ash,
-					nil,
-					true,
-					0,
-					-a,
-					0
-				)
-			end
-		end
-	end
+	paving(ruins, Vector3.new(0, 0.40, 84), Vector3.new(0, 0.40, 26.3), 15, 72)
 	local church = OriginsChurch.build(ruins)
-	Scenery.disk(church, "Split altar mosaic", Vector3.new(0, 0.62, 0), 14, 11, ash, Enum.Material.Slate)
+	local sanctuary = group(church, "Awakening sanctuary")
+	Scenery.disk(sanctuary, "Split altar mosaic", Vector3.new(0, 0.62, 0), 14, 11, ash, Enum.Material.Slate)
 	for i = 0, 11 do
 		local rad = math.pi * i / 6
 		piece(
-			church,
+			sanctuary,
 			"Mosaic rim tessera",
 			math.cos(rad) * 12,
 			0.72,
@@ -454,12 +292,25 @@ local function court(root, world)
 			0
 		)
 	end
-	piece(church, "Altar stone pedestal", 0, 1.9, 0, 8.5, 2.6, 5, slate, Enum.Material.Marble, true)
+	piece(sanctuary, "Altar stone pedestal", 0, 1.9, 0, 8.5, 2.6, 5, slate, Enum.Material.Marble, true)
 	-- Put the prompt and server raycast target in the aisle, not inside solid masonry.
-	world.altar = piece(church, "Altar of Origins", 0, 2.8, 4.65, 1, 1, 1, slate, Enum.Material.Marble, false)
+	world.altar =
+		piece(sanctuary, "Altar of Origins", 0, 2.8, 4.65, 1, 1, 1, slate, Enum.Material.Marble, false)
 	world.altar.Transparency = 1
-	piece(church, "Altar reliquary slab", 0, 3.32, -0.2, 11.3, 0.63, 6.45, pale, Enum.Material.Marble, true)
-	seam(church, "Split mosaic", {
+	piece(
+		sanctuary,
+		"Altar reliquary slab",
+		0,
+		3.32,
+		-0.2,
+		11.3,
+		0.63,
+		6.45,
+		pale,
+		Enum.Material.Marble,
+		true
+	)
+	seam(sanctuary, "Split mosaic", {
 		Vector3.new(5, 0.77, 6),
 		Vector3.new(3.8, 0.77, 4.7),
 		Vector3.new(5.3, 0.77, 3.5),
@@ -467,7 +318,7 @@ local function court(root, world)
 	}, 0.12, slate)
 	for i = 1, 3 do
 		local shard = piece(
-			church,
+			sanctuary,
 			"Suspended altar shard",
 			(i - 2) * 1.8,
 			4.55 + (i % 2) * 0.55,
@@ -487,10 +338,18 @@ local function court(root, world)
 			light.Color, light.Range, light.Brightness, light.Parent = rift, 13, 1.05, shard
 		end
 	end
-	plaque(church, 0, 2.27, 2.63, "ALTAR OF ORIGINS")
+	plaque(sanctuary, 0, 2.27, 2.63, "ALTAR OF ORIGINS")
 	-- Elevate the complete Gothic nave, including altar, statue, windows and prompt.
+	-- Relocate the whole altar composition and its non-colliding trigger.
+	for _, child in sanctuary:GetDescendants() do
+		if child:IsA("BasePart") then
+			child.CFrame += Vector3.new(0, 2.4, -38)
+		end
+	end
 	raiseParts(church, 3.2)
-	foundationAndStairs(ruins, 0, -6.8, 30.1, 46.4, 16.4, 9.1, 3.65, 10)
+	foundationAndStairs(ruins, 0, -20.5, 51, 74, 16.5, 10.6, 3.65, 10)
+	Sanctuary.garden(ruins)
+	print("[Origins17.2.1] Church garden, sanctuary and bourdon generated")
 end
 
 local function bridge(root)
@@ -878,10 +737,24 @@ end
 
 local function market(root, world)
 	local street = group(root, "Lantern Market")
-	townHouse(street, "Mara's two-story house", 54, 52, false)
+	townHouse(street, "Mara's two-story house", 62, 57, false)
 	townHouse(street, "Abandoned two-story watch house", 112, -46, true)
 	paving(street, Vector3.new(4, 0.46, 48), Vector3.new(44, 0.46, 48), 7.2, 881)
 	local name, x, z = "Mara the Wayfarer", 37, 42
+	piece(
+		street,
+		"Market masonry foundation",
+		x,
+		0.18,
+		z,
+		10.6,
+		0.84,
+		8,
+		slate,
+		Enum.Material.Cobblestone,
+		true
+	)
+	piece(street, "Market entry stair", x, 0.18, z + 4.55, 7, 0.36, 1.25, ash, Enum.Material.Slate, true)
 	for _, dx in { -4.25, 4.25 } do
 		for _, dz in { -2.5, 2.5 } do
 			piece(
@@ -933,12 +806,12 @@ local function market(root, world)
 	local merchant = Instance.new("Model")
 	merchant.Name, merchant.Parent = name, street
 	local wool = Color3.fromRGB(73, 76, 98)
-	piece(merchant, "Traveler coat", x, 2.19, z - 0.15, 1.68, 2.15, 0.72, wool, Enum.Material.Fabric)
+	piece(merchant, "Traveler coat", x, 2.79, z - 0.15, 1.68, 2.15, 0.72, wool, Enum.Material.Fabric)
 	local face = piece(
 		merchant,
 		"Face",
 		x,
-		3.67,
+		4.27,
 		z - 0.06,
 		1.03,
 		1.12,
@@ -955,7 +828,7 @@ local function market(root, world)
 		merchant,
 		"Wayfarer hood",
 		x,
-		4,
+		4.6,
 		z - 0.33,
 		1.3,
 		1.08,
@@ -980,7 +853,7 @@ local function market(root, world)
 			merchant,
 			"Boot",
 			x + side * 0.36,
-			0.62,
+			1.22,
 			z - 0.1,
 			0.58,
 			1.24,
@@ -992,7 +865,7 @@ local function market(root, world)
 			merchant,
 			"Coat sleeve",
 			x + side * 0.99,
-			2.14,
+			2.74,
 			z + 0.14,
 			0.53,
 			1.65,
@@ -1003,7 +876,7 @@ local function market(root, world)
 			-0.33
 		)
 	end
-	world.merchant = piece(root, name, x, 3.05, z + 3.5, 1.25, 1, 0.5, timber, Enum.Material.Wood)
+	world.merchant = piece(root, name, x, 3.65, z + 3.5, 1.25, 1, 0.5, timber, Enum.Material.Wood)
 	world.merchant.Transparency = 1
 	plaque(street, x, 4.97, z + 2.8, "MARA'S PROVISIONS")
 	local cart = group(street, "Wayfarer supply cart")

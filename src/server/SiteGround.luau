@@ -1,6 +1,8 @@
 -- Final world placement pass. No changes to profiles, recipes or node IDs.
 local Scenery = require(script.Parent.Scenery)
+local HollowPlan = require(script.Parent.HollowPlan)
 local RunService = game:GetService("RunService")
+local Settlement = require(script.Parent.GrimhornSettlement)
 local SiteGround = {}
 local stone = Color3.fromRGB(104, 108, 104)
 local trim = Color3.fromRGB(155, 158, 146)
@@ -27,12 +29,17 @@ local function level(parent, name, x1, x2, z1, z2, material, color)
 end
 
 local function portal(parent, world, World, race, former)
-	local pos = Vector3.new(former.Position.X, 0, former.Position.Z)
+	local pos = if race == "Barbarian"
+		then Settlement.GateCenter
+		else Vector3.new(former.Position.X, 0, former.Position.Z)
 	local front = if race == "Barbarian" then Vector3.new(0, 0, 1) else Vector3.new(0, 0, -1)
 	local frame = CFrame.lookAt(pos, pos + front)
 	local group = Instance.new("Model")
 	group.Name, group.Parent = race .. " Return Gate", parent
 	former:Destroy()
+	if race == "Barbarian" then
+		Settlement.gatePlaza(group, pos)
+	end
 	local function block(name, offset, size, shade, material, solid, rotation)
 		return Scenery.part(
 			group,
@@ -263,25 +270,33 @@ function SiteGround.build(world, World)
 	-- Built footprints only. Do not fill the defensive ditch, ponds, open meadows or rivers.
 	-- These pads end at Y=0.15, below the original slabs, tiles and raised floors.
 	local sites = {
-		{ "Castle courtyard support", -32, 32, -32, 40 },
+		{ "Castle courtyard support", -32, 32, -60, 24 },
+		{ "Church forecourt ground", -32, 32, 24, 52 },
+		{ "Church approach ground", -8, 8, 52, 84 },
+		{ "Bourdon tower ground", -8, 8, -76, -60 },
 		{ "Chapel and front stair support", -70, -46, -32, 8 },
-		{ "Market approach", 28, 44, 36, 48 },
+		{ "Market approach", 28, 48, 36, 52 },
 		{ "Forge and cart approach", 12, 40, 60, 76 },
-		{ "Mara house support", 40, 68, 40, 64 },
+		{ "Mara house support", 52, 72, 48, 68 },
 		{ "Watch house support", 96, 128, -60, -32 },
 		{ "Blackridge cavern floor support", -140, -94, -148, -92 },
 		{ "Grimhorn longhouse support", 4, 44, 540, 572 },
-		{ "Grimhorn seed and terrace support", -40, -12, 536, 568 },
+		{ "Grimhorn oat barn", -40, -16, 520, 544 },
+		{ "Grimhorn upper oat fields", -40, -8, 544, 572 },
+		{ "Grimhorn lower oat field", -24, -8, 576, 604 },
+		{ "Grimhorn gate stair landing", -8, 8, 524, 536 },
+		{ "Grimhorn north sleeping lodges", 58, 118, 520, 550 },
+		{ "Grimhorn communal yard", 72, 100, 548, 560 },
 		{ "Grimhorn arrival support", -16, 12, 520, 552 },
 		{ "Grimhorn stable support", 44, 72, 560, 584 },
 		{ "Grimhorn upper camp approach", -40, -32, 604, 616 },
 		{ "Grimhorn lower camp approach", -40, -28, 640, 652 },
 		{ "Sylvaris mine floor support", -232, -204, -72, -24 },
 		{ "Irondeep mine and lower gallery support", 292, 324, -108, -12 },
-		{ "Grimhorn outdoor return landing", -16, 0, 520, 536 },
+
 		{ "Sylvaris outdoor return landing", -268, -252, 32, 48 },
 		{ "Irondeep outdoor return landing", 252, 268, 32, 48 },
-		{ "Ancestral waygate and footpath support", 8, 56, 108, 132 },
+		{ "Grimhorn vendor row support", 8, 24, 580, 624 },
 	}
 	-- Union the grid footprints first so intersecting foundations never produce coplanar faces.
 	local cells = {}
@@ -296,25 +311,25 @@ function SiteGround.build(world, World)
 	for _, site in sites do
 		reserve(site[2], site[3], site[4], site[5])
 	end
-	-- Footings of the eight pre-existing rotated cottages. Pad the building footprint,
-	-- not the entire surrounding field. Skip the nearby pond's shoreline.
-	for _, site in
-		{
-			{ -52, -53 },
-			{ 53, -65 },
-			{ -73, 46 },
-			{ 58, 17 },
-			{ -53, 76 },
-			{ 53, 76 },
-			{ -96, 151 },
-			{ 95, 160 },
-		}
-	do
-		local x, z = site[1], site[2]
-		-- The cottage at (58,17) is beside the ditch; its lower Z limit remains outside it.
-		local minZ = if x == 58 then -8 else z - 20
-		reserve(x - 20, x + 20, minZ, z + 20)
+
+	-- A shared plan keeps the real streets and house footprints clear of voxel grass.
+	for _, home in HollowPlan.Houses do
+		reserve(home[1] - 16, home[1] + 16, home[2] - 18, home[2] + 18)
 	end
+	for _, street in HollowPlan.Roads do
+		local w = street[5] / 2
+		-- The watch path begins east of the ditch; none of these streets spans its opening.
+		reserve(
+			math.min(street[1], street[3]) - w,
+			math.max(street[1], street[3]) + w,
+			math.min(street[2], street[4]) - w,
+			math.max(street[2], street[4]) + w
+		)
+	end
+	reserve(-8, 8, 80, 228)
+	reserve(-8, 8, -192, -88)
+	-- The plaza is circular, but its flush ground support also covers the three stair approaches.
+	reserve(12, 72, 88, 152)
 	-- Coalesce cells into nonoverlapping rectangles (far fewer parts than a voxel grid).
 	for z = -40, 180 do
 		for x = -90, 90 do
@@ -362,7 +377,7 @@ function SiteGround.build(world, World)
 		portal(gates, world, World, race, former)
 	end
 	-- Arrive outdoors on the original waygate footpath, never in the raised church.
-	world.hollowReturn = Vector3.new(30, 4.5, 120)
+	world.hollowReturn = Vector3.new(30, 5.2, 120)
 	world.hollowReturnFacing = Vector3.new(-1, 0, 0)
 	audit(world)
 end

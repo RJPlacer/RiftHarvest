@@ -68,6 +68,8 @@ function Rules.validAction(action: any, arg: any): boolean
 		or action == "Drop"
 		or action == "Craft"
 		or action == "Use"
+		or action == "ClanQuest"
+		or action == "ClanTrade"
 		or action == "Wildlands"
 		or action == "Region"
 		or action == "HarvestRemains"

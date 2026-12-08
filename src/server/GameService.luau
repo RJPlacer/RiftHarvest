@@ -207,6 +207,7 @@ function GameService:send(player, message, choose, panel)
 		XP = p.XP,
 		Currency = p.Currency,
 		Inventory = p.Inventory,
+		ClanQuestProgress = table.clone(p.ClanQuestProgress),
 		Count = Profile.count(p),
 		RiftWins = p.RiftWins,
 		FarmerXP = p.Wildlands.FarmerXP,
@@ -523,6 +524,35 @@ function GameService:releaseAttack(player, s, root, role, strikePose)
 		self:send(player, "No enemy within striking distance.")
 	end
 end
+function GameService:clanCommissionAnchor(id)
+	local w = self.world
+	local h = w.highlands
+	if not h then
+		return nil
+	end
+	if id == "ClanHrothgar" then
+		return w.mentors and w.mentors.Barbarian
+	end
+	if id == "ClanBrenna" then
+		return w.forges and w.forges.Barbarian
+	end
+	if id == "ClanEirik" then
+		return h.refinery
+	end
+	if id == "ClanSigrid" then
+		return h.hearth
+	end
+	if id == "ClanAstrid" then
+		return h.seed
+	end
+	if id == "ClanTorvald" then
+		return h.stable
+	end
+	if id == "ClanRuna" then
+		return h.trough
+	end
+	return nil
+end
 function GameService:handle(player, action, arg)
 	local s = self.data.sessions[player]
 	if not s or s.closing or not Rules.validAction(action, arg) then
@@ -830,6 +860,53 @@ function GameService:handle(player, action, arg)
 		end
 	elseif action == "Drop" then
 		self:drop(player, p, arg, root)
+	elseif action == "ClanQuest" then
+		local command, id = string.match(arg, "^(%a+):(%a+)$")
+		if
+			not id
+			or not Profile.ClanQuests[id]
+			or (command ~= "Open" and command ~= "Accept" and command ~= "Complete")
+		then
+			return
+		end
+		if not p.Arrived or self.participants[player] then
+			return
+		end
+		local anchor = self:clanCommissionAnchor(id)
+		if not anchor or not self:near(player, anchor) then
+			self:send(player, "Approach the clan commission station.")
+			return
+		end
+		if command == "Open" then
+			self:send(player, Profile.ClanQuests[id].Request, false, id)
+		else
+			local _, message = Profile.clanCommission(p, id, command)
+			self:send(player, message, false, id)
+		end
+	elseif action == "ClanTrade" then
+		if not p.Arrived or self.participants[player] then
+			self:send(player, "Visit your homeland before trading, and leave any active rift.")
+			return
+		end
+		local offer = Profile.MarketOffers[arg]
+		local shop = if offer
+			then offer.Shop
+			elseif string.sub(arg, 1, 4) == "Open" then string.sub(arg, 5)
+			else nil
+		if not shop or not Profile.MarketShops[shop] then
+			return
+		end
+		local anchor = self.world.clanMarkets and self.world.clanMarkets[shop]
+		if not anchor or not self:near(player, anchor) then
+			self:send(player, "Approach the correct Grimhorn market counter.")
+			return
+		end
+		if offer then
+			local _, message = Profile.marketTrade(p, arg)
+			self:send(player, message, false, shop)
+		else
+			self:send(player, "Welcome to the Grimhorn market. All prices are per item.", false, shop)
+		end
 	elseif action == "Wildlands" then
 		Wildlands.action(self, player, s, arg, now)
 	else
@@ -931,6 +1008,23 @@ function GameService:bind()
 			World.prompt(pad, "Return to village", function(p)
 				self:handle(p, "Return")
 			end)
+		end
+	end
+	for shop, anchor in self.world.clanMarkets or {} do
+		World.prompt(anchor, "Browse goods", function(player)
+			self:handle(player, "ClanTrade", "Open" .. shop)
+		end)
+	end
+	for _, id in Profile.ClanQuestOrder do
+		local anchor = self:clanCommissionAnchor(id)
+		if anchor then
+			local prompt = World.prompt(anchor, "Clan commission", function(player)
+				self:handle(player, "ClanQuest", "Open:" .. id)
+			end)
+			prompt.Name = "ClanCommission"
+			prompt.ObjectText = Profile.ClanQuests[id].Speaker
+			prompt.KeyboardKeyCode = Enum.KeyCode.U
+			prompt.GamepadKeyCode = Enum.KeyCode.DPadUp
 		end
 	end
 	Wildlands.bind(self)

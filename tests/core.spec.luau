@@ -85,7 +85,7 @@ local legacy = Profile.decode({
 	},
 })
 check(
-	legacy ~= nil and legacy.Version == 8 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
+	legacy ~= nil and legacy.Version == 9 and legacy.Arrived and legacy.Inventory.Earth_Common == 4,
 	"v1 profile preserves progress and role"
 )
 local artisan = Profile.new()
@@ -115,7 +115,7 @@ old.XP, old.ForgeXP, old.RiftWins = 340, 75, 2
 local upgraded = Profile.decode(old)
 check(
 	upgraded ~= nil
-		and upgraded.Version == 8
+		and upgraded.Version == 9
 		and upgraded.Inventory.Void_Rare == 2
 		and upgraded.Equipment.Weapon == "IronBlade"
 		and upgraded.Role == "Archer"
@@ -188,7 +188,7 @@ farmLegacy.Wildlands.FishingXP = nil
 farmLegacy.Wildlands.GrowthKnown = true
 local migrated = assert(Profile.decode(farmLegacy))
 check(
-	migrated.Version == 8
+	migrated.Version == 9
 		and migrated.Wildlands.FarmerXP == 65
 		and migrated.Wildlands.GrowthKnown
 		and migrated.Wildlands.FishingXP == 0,
@@ -251,7 +251,7 @@ earlier.Wildlands.NoctharQuest, earlier.Wildlands.MarshQuest = nil, nil
 earlier.Wildlands.HerbalXP, earlier.Wildlands.AbyssKnown = nil, nil
 local modern = assert(Profile.decode(earlier))
 check(
-	modern.Version == 8
+	modern.Version == 9
 		and modern.Wildlands.TrailRam
 		and modern.Wildlands.HunterXP == 80
 		and modern.Wildlands.NoctharQuest == 0,
@@ -346,7 +346,7 @@ lastVersion.Wildlands.HerbalXP = 60
 lastVersion.Wildlands.AbyssKnown = true
 local chef = assert(Profile.decode(lastVersion))
 check(
-	chef.Version == 8
+	chef.Version == 9
 		and chef.Wildlands.CookXP == 0
 		and chef.Wildlands.FarmerXP == 42
 		and chef.Wildlands.MarshQuest == 2
@@ -487,7 +487,7 @@ check(
 assert(Profile.equip(tailor, "GloamWardCoat"))
 local warded = assert(Profile.decode(tailor))
 check(
-	warded.Version == 8
+	warded.Version == 9
 		and warded.Equipment.Armor == "GloamWardCoat"
 		and warded.ForgeXP == 70
 		and warded.Wildlands.HerbalXP == 20,
@@ -569,7 +569,7 @@ check(
 )
 local reloadedStorm = assert(Profile.decode(stormSmith))
 check(
-	reloadedStorm.Version == 8 and reloadedStorm.Equipment.Weapon == "MagnetizedStormstaff",
+	reloadedStorm.Version == 9 and reloadedStorm.Equipment.Weapon == "MagnetizedStormstaff",
 	"Storm equipment survives the existing profile schema"
 )
 local nonMage = Profile.new()
@@ -765,7 +765,7 @@ do
 	previous.Equipment = { Weapon = "IronBlade", Tool = "MiningPick" }
 	local migratedGatherer = assert(Profile.decode(previous))
 	check(
-		migratedGatherer.Version == 8
+		migratedGatherer.Version == 9
 			and migratedGatherer.Wildlands.MiningXP == 0
 			and migratedGatherer.Wildlands.WoodcuttingXP == 0
 			and migratedGatherer.Wildlands.BotanyXP == 0,
@@ -947,4 +947,146 @@ do
 	check(Profile.gatherYield(specialist, "Ore") == 0, "owned specialist tool grants nothing when unequipped")
 end
 
+do
+	local ClanSchedule = require("../src/shared/ClanSchedule")
+	check(ClanSchedule.phase(6, 0) == "Working", "clan schedule starts at dawn")
+	check(ClanSchedule.phase(16.99, 0) == "Working", "clan schedule works through afternoon")
+	check(ClanSchedule.phase(17, 0) == "Gathering", "clan schedule gathers in evening")
+	check(ClanSchedule.phase(20, 0) == "Resting", "clan schedule rests at night")
+	check(ClanSchedule.phase(0, 0) == "Resting", "clan schedule handles midnight")
+	check(ClanSchedule.phase(6.1, 0.6) == "Resting", "staggered dawn departure")
+	check(ClanSchedule.phase(6.61, 0.6) == "Working", "staggered work arrival phase")
+	check(ClanSchedule.phase(17.2, 0.6) == "Working", "staggered evening departure")
+end
+
+do
+	local buyer = Profile.new()
+	assert(Profile.choose(buyer, "Barbarian"))
+	buyer.Arrived = true
+	buyer.Currency = 20
+	check(
+		Profile.marketTrade(buyer, "BuyOre") == true and buyer.Currency == 17 and buyer.Inventory.Iron == 1,
+		"market buys one ore for catalog price"
+	)
+	check(
+		Profile.marketTrade(buyer, "SellOre") == true and buyer.Currency == 18 and not buyer.Inventory.Iron,
+		"resale cannot generate purchase profit"
+	)
+	check(
+		Profile.marketTrade(buyer, "SellOre") == false and buyer.Currency == 18,
+		"market rejects unowned goods"
+	)
+	check(
+		Profile.marketTrade(buyer, "BuyPick") == true
+			and buyer.Currency == 6
+			and buyer.Inventory.MiningPick == 1,
+		"market sells a basic pick"
+	)
+	check(
+		Profile.marketTrade(buyer, "BuyPick") == false and buyer.Currency == 6,
+		"insufficient funds preserve balance"
+	)
+	buyer.Currency = 50
+	check(
+		Profile.marketTrade(buyer, "BuyPick") == false
+			and buyer.Currency == 50
+			and buyer.Inventory.MiningPick == 1,
+		"unique tool cannot be bought twice"
+	)
+	check(
+		Profile.marketTrade(buyer, "SellGathererKit") == false and buyer.Currency == 50,
+		"unlisted bound equipment cannot be sold"
+	)
+	check(
+		Profile.marketTrade(buyer, "SetCurrency") == false and buyer.Currency == 50,
+		"unknown market offer refused"
+	)
+	assert(Profile.add(buyer, "Iron", 59))
+	check(
+		Profile.marketTrade(buyer, "BuyRation") == false
+			and buyer.Currency == 50
+			and not buyer.Inventory.Ration,
+		"full pack does not consume money"
+	)
+	buyer.Currency = 100000000
+	check(
+		Profile.marketTrade(buyer, "SellOre") == false and buyer.Inventory.Iron == 59,
+		"currency cap preserves sold item"
+	)
+	buyer.Arrived = false
+	check(
+		Profile.marketTrade(buyer, "SellOre") == false and buyer.Inventory.Iron == 59,
+		"unarrived profile cannot trade"
+	)
+	check(
+		Rules.validAction("ClanTrade", "BuyRation")
+			and not Rules.validAction("ClanTrade", 42)
+			and not Rules.validAction("ClanTrade", string.rep("x", 33)),
+		"market request shape bounded"
+	)
+	buyer.Arrived = true
+	local restored = assert(Profile.decode(buyer))
+	check(
+		restored.Currency == buyer.Currency and restored.Inventory.Iron == 59,
+		"existing save fields persist market balances"
+	)
+end
+do
+	local q = Profile.new()
+	assert(Profile.choose(q, "Barbarian"))
+	check(not Profile.clanCommission(q, "ClanAstrid", "Accept"), "unarrived cannot accept commissions")
+	q.Arrived = true
+	check(not Profile.clanCommission(q, "Unknown", "Accept"), "unknown commission rejected")
+	check(not Profile.clanCommission(q, "ClanAstrid", "Complete"), "must accept before turning in")
+	check(Profile.clanCommission(q, "ClanAstrid", "Accept"), "commission accepted")
+	check(not Profile.clanCommission(q, "ClanAstrid", "Accept"), "duplicate acceptance rejected")
+	check(
+		not Profile.clanCommission(q, "ClanAstrid", "Complete") and q.Currency == 0,
+		"missing supplies pay no reward"
+	)
+	assert(Profile.add(q, "HighlandOats", 4))
+	q.Currency = 100000000
+	check(
+		not Profile.clanCommission(q, "ClanAstrid", "Complete") and q.Inventory.HighlandOats == 4,
+		"full purse preserves quest materials"
+	)
+	q.Currency = 0
+	local resumed = assert(Profile.decode(q))
+	check(resumed.ClanQuestProgress.ClanAstrid == 1, "accepted commission survives decoding")
+	assert(Profile.clanCommission(resumed, "ClanAstrid", "Complete"))
+	check(
+		resumed.Currency == 8 and resumed.XP == 35 and not resumed.Inventory.HighlandOats,
+		"quest consumes exact supplies and pays once"
+	)
+	check(
+		not Profile.clanCommission(resumed, "ClanAstrid", "Complete") and resumed.Currency == 8,
+		"completed commission cannot replay"
+	)
+	local restored = assert(Profile.decode(resumed))
+	check(restored.ClanQuestProgress.ClanAstrid == 2, "trust survives decoding")
+	assert(Profile.clanCommission(restored, "ClanHrothgar", "Accept"))
+	check(
+		not Profile.clanCommission(restored, "ClanHrothgar", "Complete"),
+		"exploration quest requires discovery"
+	)
+	restored.Wildlands.Ridge = true
+	check(
+		Profile.clanCommission(restored, "ClanHrothgar", "Complete"),
+		"exploration quest accepts existing discovery"
+	)
+	local legacy: any = Profile.new()
+	legacy.Version, legacy.ClanQuestProgress = 8, nil
+	local migrated = assert(Profile.decode(legacy))
+	check(
+		migrated.Version == 9 and next(migrated.ClanQuestProgress) == nil,
+		"v8 migrates with empty quest ledger"
+	)
+	local invalid: any = Profile.new()
+	invalid.ClanQuestProgress = { ClanAstrid = 3 }
+	check(Profile.decode(invalid) == nil, "invalid commission stage rejected")
+	invalid.ClanQuestProgress = { Unknown = 2 }
+	check(Profile.decode(invalid) == nil, "unknown saved commission rejected")
+	invalid.ClanQuestProgress = nil
+	check(Profile.decode(invalid) == nil, "v9 requires commission ledger")
+end
 print(string.format("%d core checks passed", count))

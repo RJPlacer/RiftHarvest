@@ -6,6 +6,7 @@ local player = Players.LocalPlayer
 local net = game:GetService("ReplicatedStorage"):WaitForChild("RiftNet")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catalog)
 local modules = script.Parent:WaitForChild("ClientModules")
+require(modules:WaitForChild("ClansfolkLife")).start(player)
 require(modules:WaitForChild("ArrivalCamera")).bind(player, net:WaitForChild("ArrivalView"))
 require(modules:WaitForChild("Effects")).start(net:WaitForChild("Effect"))
 local setQuiet = require(modules:WaitForChild("Ambient")).start()

@@ -1,6 +1,6 @@
 --!strict
 local Profile = {}
-local version = 8
+local version = 9
 Profile.GatherThresholds = table.freeze({ 50, 150 })
 Profile.GatherXP = 5
 local gatherProfessions: { [string]: string } = { Ore = "Mining", Wood = "Woodcutting", Herb = "Botany" }
@@ -704,6 +704,92 @@ export type Wildlands = {
 	WateredAt: number,
 	Enriched: boolean,
 }
+export type ClanCommission = {
+	Speaker: string,
+	Title: string,
+	Request: string,
+	Item: string?,
+	Amount: number,
+	Coins: number,
+	XP: number,
+}
+local commissions: { [string]: ClanCommission } = {
+	ClanHrothgar = {
+		Speaker = "Hrothgar",
+		Title = "The Old Watch",
+		Request = "Visit the Old Watch cairn in the southern Highlands and examine its inscription. Return with your report.",
+		Amount = 0,
+		Coins = 8,
+		XP = 45,
+	},
+	ClanBrenna = {
+		Speaker = "Brenna",
+		Title = "Iron for the Clan",
+		Request = "Bring three Iron Ingots for repairs to the clan's equipment.",
+		Item = "IronIngot",
+		Amount = 3,
+		Coins = 12,
+		XP = 40,
+	},
+	ClanEirik = {
+		Speaker = "Eirik",
+		Title = "The Fractured Earth",
+		Request = "Deliver two common Earth Mana Stones. The infested ridge is guarded; prepare before you venture there.",
+		Item = "Earth_Common",
+		Amount = 2,
+		Coins = 10,
+		XP = 40,
+	},
+	ClanSigrid = {
+		Speaker = "Sigrid",
+		Title = "A Meal for the Watch",
+		Request = "Bring one Grilled River Fish for the evening watch.",
+		Item = "GrilledFish",
+		Amount = 1,
+		Coins = 6,
+		XP = 25,
+	},
+	ClanAstrid = {
+		Speaker = "Astrid",
+		Title = "Winter Provisions",
+		Request = "Deliver four Highland Oats to replenish the barn.",
+		Item = "HighlandOats",
+		Amount = 4,
+		Coins = 8,
+		XP = 35,
+	},
+	ClanTorvald = {
+		Speaker = "Torvald",
+		Title = "Trail Harness Repairs",
+		Request = "Bring two Highland Deer Hides to repair the trail ram harnesses.",
+		Item = "DeerHide",
+		Amount = 2,
+		Coins = 10,
+		XP = 35,
+	},
+	ClanRuna = {
+		Speaker = "Runa",
+		Title = "Herbs for the Herd",
+		Request = "Collect three Wayleaf for the goat keeper's supplies.",
+		Item = "Herbs",
+		Amount = 3,
+		Coins = 6,
+		XP = 25,
+	},
+}
+for _, quest in commissions do
+	table.freeze(quest)
+end
+Profile.ClanQuests = table.freeze(commissions)
+Profile.ClanQuestOrder = table.freeze({
+	"ClanHrothgar",
+	"ClanBrenna",
+	"ClanEirik",
+	"ClanSigrid",
+	"ClanAstrid",
+	"ClanTorvald",
+	"ClanRuna",
+})
 export type Data = {
 	Version: number,
 	Race: string,
@@ -720,6 +806,7 @@ export type Data = {
 	Quest: number,
 	Quiet: boolean,
 	Wildlands: Wildlands,
+	ClanQuestProgress: { [string]: number },
 }
 function Profile.new(): Data
 	return {
@@ -737,6 +824,7 @@ function Profile.new(): Data
 		Currency = 0,
 		Quest = 0,
 		Quiet = false,
+		ClanQuestProgress = {},
 		Wildlands = {
 			MiningXP = 0,
 			WoodcuttingXP = 0,
@@ -880,6 +968,20 @@ function Profile.decode(raw: any): Data?
 			WateredAt = data.WateredAt,
 			Enriched = data.Enriched,
 		}
+	end
+	-- Version 8 and earlier migrate to an empty commission ledger.
+	if raw.Version >= 9 then
+		if type(raw.ClanQuestProgress) ~= "table" then
+			return nil
+		end
+		for id, stage in raw.ClanQuestProgress do
+			if type(id) ~= "string" or not commissions[id] or not validCount(stage, 2) then
+				return nil
+			end
+			if stage > 0 then
+				out.ClanQuestProgress[id] = stage
+			end
+		end
 	end
 	return out
 end
@@ -1255,5 +1357,118 @@ function Profile.spendEntry(data: Data): boolean
 	data.Inventory.Nature_Common = nature - used
 	data.Inventory.Earth_Common = earth - (3 - used)
 	return true
+end
+
+export type MarketOffer = { Shop: string, Item: string, Price: number, Buy: boolean }
+local marketShops: { [string]: string } = {
+	MarketGeneral = "Leif | General supplies",
+	MarketGear = "Freya | Equipment trader",
+	MarketFood = "Solveig | Food supplier",
+}
+Profile.MarketShops = table.freeze(marketShops)
+local marketOffers: { [string]: MarketOffer } = {
+	BuyWood = { Shop = "MarketGeneral", Item = "Riverwood", Price = 3, Buy = true },
+	BuyOre = { Shop = "MarketGeneral", Item = "Iron", Price = 3, Buy = true },
+	BuyHerbs = { Shop = "MarketGeneral", Item = "Herbs", Price = 3, Buy = true },
+	SellWood = { Shop = "MarketGeneral", Item = "Riverwood", Price = 1, Buy = false },
+	SellOre = { Shop = "MarketGeneral", Item = "Iron", Price = 1, Buy = false },
+	SellHerbs = { Shop = "MarketGeneral", Item = "Herbs", Price = 1, Buy = false },
+	SellRiftHide = { Shop = "MarketGeneral", Item = "RiftHide", Price = 1, Buy = false },
+	SellDeerHide = { Shop = "MarketGeneral", Item = "DeerHide", Price = 3, Buy = false },
+	BuyPick = { Shop = "MarketGear", Item = "MiningPick", Price = 12, Buy = true },
+	BuyRod = { Shop = "MarketGear", Item = "FishingRod", Price = 10, Buy = true },
+	BuyCampKit = { Shop = "MarketGear", Item = "CampKit", Price = 8, Buy = true },
+	BuyRation = { Shop = "MarketFood", Item = "Ration", Price = 2, Buy = true },
+	BuyPorridge = { Shop = "MarketFood", Item = "OatPorridge", Price = 5, Buy = true },
+	BuyFishMeal = { Shop = "MarketFood", Item = "GrilledFish", Price = 5, Buy = true },
+	SellOats = { Shop = "MarketFood", Item = "HighlandOats", Price = 1, Buy = false },
+	SellTrout = { Shop = "MarketFood", Item = "HighlandTrout", Price = 2, Buy = false },
+	SellPerch = { Shop = "MarketFood", Item = "RiverPerch", Price = 3, Buy = false },
+	SellVenison = { Shop = "MarketFood", Item = "Venison", Price = 2, Buy = false },
+}
+for _, offer in marketOffers do
+	table.freeze(offer)
+end
+Profile.MarketOffers = table.freeze(marketOffers)
+
+function Profile.marketTrade(data: Data, offerId: string): (boolean, string)
+	local offer = Profile.MarketOffers[offerId]
+	if not data.Arrived or not offer then
+		return false, "Trade unavailable."
+	end
+	local item = Profile.Items[offer.Item]
+	if not item or item.Bound then
+		return false, "That item cannot be traded."
+	end
+	local price = offer.Price
+	if offer.Buy then
+		if data.Currency < price then
+			return false, "Not enough coins."
+		end
+		if item.Unique and (data.Inventory[offer.Item] or 0) > 0 then
+			return false, "You already own this equipment."
+		end
+		if not Profile.add(data, offer.Item, 1) then
+			return false, "Make room in your bag."
+		end
+		data.Currency -= price
+		return true, "Bought " .. item.Name .. " for " .. price .. " coins."
+	end
+	-- Equipment and bound items are never liquidated; do not change equipped slots.
+	if item.Slot or item.Unique then
+		return false, "This item cannot be sold."
+	end
+	if data.Currency > 100000000 - price then
+		return false, "Your coin purse is full."
+	end
+	if not Profile.remove(data, offer.Item, 1) then
+		return false, "You do not have that item."
+	end
+	data.Currency += price
+	return true, "Sold " .. item.Name .. " for " .. price .. " coins."
+end
+-- States: absent/0 = available, 1 = accepted, 2 = completed. Trust derives from completion.
+function Profile.clanCommission(data: Data, id: string, command: string): (boolean, string)
+	local quest = commissions[id]
+	if not quest or not data.Arrived then
+		return false, "Commission unavailable."
+	end
+	local stage = data.ClanQuestProgress[id] or 0
+	if stage == 2 then
+		return false, "This commission is already complete. " .. quest.Speaker .. " trusts you."
+	end
+	if command == "Accept" then
+		if stage ~= 0 then
+			return false, "Commission already accepted."
+		end
+		data.ClanQuestProgress[id] = 1
+		return true, "Commission accepted: " .. quest.Title
+	end
+	if command ~= "Complete" or stage ~= 1 then
+		return false, "Accept the commission first."
+	end
+	if data.Currency > 100000000 - quest.Coins then
+		return false, "Your coin purse is full."
+	end
+	local item = quest.Item
+	if item then
+		if not Profile.remove(data, item, quest.Amount) then
+			return false, "Bring the required supplies first."
+		end
+	elseif not data.Wildlands.Ridge then
+		return false, "Examine the Old Watch cairn first."
+	end
+	-- No yield or remote calls between debit and reward. Only the server invokes this for gameplay.
+	data.ClanQuestProgress[id] = 2
+	data.Currency += quest.Coins
+	data.XP = math.min(100000000, data.XP + quest.XP)
+	return true,
+		"Commission complete! +"
+			.. quest.Coins
+			.. " coins, +"
+			.. quest.XP
+			.. " XP. "
+			.. quest.Speaker
+			.. " now trusts you."
 end
 return table.freeze(Profile)

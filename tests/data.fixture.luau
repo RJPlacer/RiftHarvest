@@ -123,7 +123,7 @@ do
 	local veteranPlayer = player()
 	local veteranSession = assert(migratedService:load(veteranPlayer))
 	check(
-		veteranSession.data.Version == 8
+		veteranSession.data.Version == 9
 			and veteranSession.data.Inventory.Iron == 8
 			and veteranSession.data.Equipment.Weapon == "IronBlade"
 			and veteranSession.data.ForgeXP == 35

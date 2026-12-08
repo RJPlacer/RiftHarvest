@@ -354,6 +354,78 @@ function Journal.new(gui, request, Profile, beforeOpen)
 				inlayRecipe("Magnetism", "Wildlands")
 				inlayRecipe("BriarInlay", "Wildlands")
 			end
+		elseif Profile.ClanQuests[tab] then
+			local quest = Profile.ClanQuests[tab]
+			local stage = (snapshot.ClanQuestProgress or {})[tab] or 0
+			label(quest.Speaker .. " | " .. quest.Title)
+			label(if stage == 2 then "Relationship: Trusted" else "Relationship: Acquaintance")
+			label(quest.Request)
+			label("Reward: " .. quest.Coins .. " coins | " .. quest.XP .. " XP")
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			if stage == 0 then
+				choose("Accept commission", function()
+					request("ClanQuest", "Accept:" .. tab)
+				end)
+			elseif stage == 1 then
+				local id = quest.Item
+				if id then
+					label(
+						Profile.Items[id].Name
+							.. ": "
+							.. (snapshot.Inventory[id] or 0)
+							.. " / "
+							.. quest.Amount
+					)
+				end
+				choose("Report completion", function()
+					request("ClanQuest", "Complete:" .. tab)
+				end)
+			else
+				label("Completed. Thank you for helping Grimhorn.")
+			end
+		elseif Profile.MarketShops[tab] then
+			label(Profile.MarketShops[tab] .. " | " .. snapshot.Currency .. " coins")
+			label("Trade one item at a time. Goods are delivered to your bag.")
+			if snapshot.Message ~= "" then
+				label(snapshot.Message)
+			end
+			local ids = {}
+			for id, offer in Profile.MarketOffers do
+				if offer.Shop == tab then
+					table.insert(ids, id)
+				end
+			end
+			table.sort(ids)
+			for _, buying in { true, false } do
+				label(if buying then "BUY GOODS" else "SELL GOODS")
+				for _, id in ids do
+					local offer = Profile.MarketOffers[id]
+					if offer.Buy ~= buying then
+						continue
+					end
+					local item = Profile.Items[offer.Item]
+					local have = snapshot.Inventory[offer.Item] or 0
+					local description = (if buying then "Buy " else "Sell ")
+						.. item.Name
+						.. " | "
+						.. offer.Price
+						.. " coins | Own: "
+						.. have
+					if buying and item.Unique and have > 0 then
+						label(description .. " — Already owned")
+					elseif buying and snapshot.Currency < offer.Price then
+						label(description .. " — Not enough coins")
+					elseif not buying and have == 0 then
+						label(description .. " — Nothing to sell")
+					else
+						choose(description, function()
+							request("ClanTrade", id)
+						end)
+					end
+				end
+			end
 		elseif tab == "Merchant" then
 			label("Mara the Wayfarer | " .. snapshot.Currency .. " coins")
 			if snapshot.Message ~= "" then
@@ -479,6 +551,34 @@ function Journal.new(gui, request, Profile, beforeOpen)
 			if snapshot.HerbalXP > 0 then
 				label("Herbalism XP " .. snapshot.HerbalXP)
 			end
+			label("GRIMHORN COMMISSIONS")
+			local completed = 0
+			for _, id in Profile.ClanQuestOrder do
+				local q = Profile.ClanQuests[id]
+				local progress = (snapshot.ClanQuestProgress or {})[id] or 0
+				if progress == 2 then
+					completed += 1
+				end
+				label(
+					q.Speaker
+						.. " - "
+						.. q.Title
+						.. " | "
+						.. (
+							if progress == 2
+								then "Trusted"
+								elseif progress == 1 then "Accepted"
+								else "Available"
+						)
+				)
+			end
+			label(
+				"Trusted clansfolk: "
+					.. completed
+					.. " / "
+					.. #Profile.ClanQuestOrder
+					.. ". Press U at a clan station to accept or complete a commission."
+			)
 			if snapshot.NoctharQuest > 0 then
 				label(
 					if snapshot.NoctharQuest == 2
@@ -636,7 +736,7 @@ function Journal.new(gui, request, Profile, beforeOpen)
 				and previous
 				and (
 					previous.Count ~= s.Count
-					or (tab == "Merchant" and (previous.Currency ~= s.Currency or previous.Arrived ~= s.Arrived))
+					or ((tab == "Merchant" or Profile.MarketShops[tab]) and (previous.Currency ~= s.Currency or previous.Arrived ~= s.Arrived))
 					or previous.Role ~= s.Role
 					or previous.ForgeXP ~= s.ForgeXP
 					or previous.CookXP ~= s.CookXP

@@ -221,3 +221,50 @@ Studio acceptance: walk up and down both churches; awaken and select a circlet; 
 The central Highlands settlement retains its existing roles, stations, quests and return gate. The valley terrain extends west/east and south, with noise-varied mountain ridges and patchy snow outside the playable core. A real terrain-water river replaces the submerged glass river; the wider bridge and fishing pier span the new channel. The fishing marker moves onto the pier and preserves its existing action. The old square Grimhorn mine is replaced by an eastern terrain cavern with eight existing iron-node IDs, tall supports, violet decorative crystals and lanterns. The other homelands and Irondeep lower gallery are unchanged. Riverwood locations are split into two groves. Weather recognizes the wider Highlands and terrain cave roofs. Mount range is intentionally unchanged until expanded traversal tests are available.
 
 Studio acceptance: verify the river water probe, swim across the channel, cross the bridge, fish from the pier, inspect the widened valley and mountain silhouette, walk to the cavern entrance (near X=116, Z=690), enter and mine all eight seams, check terrain shelter during rain, and inspect the return gate, mentor, hearth, terraces, pasture and camps. The approved concept art is a visual target; this procedural implementation does not include imported custom meshes, waterfalls or a branching cave network.
+
+
+### Update 12 — Grimhorn Nordic settlement
+
+Grimhorn now has a steep-roof timber longhouse with masonry footings, open doors, walkable interior, functional hearth/refinery/forge targets, handcrafted tables and split-plank benches. A separate oat barn houses the existing seed interaction and decorative storage. Three separated 11-by-20 oat beds have a seven-stud central aisle and a wider southern approach. The plots remain personal; no new shared storage, crop yields or save fields are introduced. The existing stable has a Nordic roof and shelter. The Barbarian return gate is moved to its own raised circular stone plaza centered at (0, 3.2, 508), with a broad south stair and a clear arrival at (0, 5, 536). The other four homeland gates, river, bridge, pier, cave, gathering IDs and combat are unchanged.
+
+Studio acceptance: walk into both ends of the hall; test cooking, refinery, forge, rest, collecting seed, planting/watering/harvesting, and stable; inspect doors, benches, stair clearance and terrain under the barn and fields; walk up the return plaza and return to Ashen Hollow; travel back to Grimhorn and check facing/landing. Check [WorldAudit] output and verify previous fishing/mining flows. The reference artwork is an art direction, not imported meshes.
+
+
+### Update 13 — Grimhorn clansfolk
+
+Seven named stationary, original Nordic-inspired low-poly figures identify the existing mentor, forge, hearth, refinery, oat seed rack, trail stable and goat feeding post. The existing registered interaction objects and server actions are preserved. Three old solid marker blocks become invisible, non-queryable prompt anchors. Labels have shorter visibility range. Figures are non-colliding, non-queryable, anchored scenery; no dialogue, AI, animation, shared inventory, rewards or save migration is added. Studio acceptance: inspect each figure and verify its station prompt, role selection, forging, cooking, refining, seed gathering, stable and goat care, and check paths and WorldAudit.
+
+
+### Update 14 — Grimhorn conversations and work gestures
+
+The seven Update 13 clansfolk now have a separate T-to-Talk proximity prompt (controller L3; mobile prompt tap), a greeting, work information and local advice. Conversation is entirely informational and closes when leaving range, respawning or using another prompt. Existing E interactions remain server-authoritative. Nearby clients animate the original non-colliding arm/tool pieces with bounded-rate shoulder transforms; distant figures reset to their original poses. These are stationary procedural gestures, not Humanoid rigs, precise tool-contact animations, walking routines or quest dialogue. No profile migration, new reward, remote action or shared inventory. Studio acceptance: speak to each NPC, switch topics, leave range, check the original E interaction, inspect arm/tool alignment and test two clients and touch/gamepad prompts.
+
+
+### Update 15 — Grimhorn daily routines
+
+Seven existing clansfolk now use server-scheduled, pathfinding-driven cosmetic movement. Work hours are 06:00–17:00, communal gathering 17:00–20:00, and rest by assigned beds 20:00–06:00, staggered by up to 0.66 game hours. Two walk-in lodges contain seven beds and a common hearth yard. The original fixed E station anchors remain available at all times; T follows each moving figure. Client shoulder/leg gestures rebase onto each replicated motion root. If navigation or ground clearance fails, figures wait in place and retry; they never teleport through walls. No new rewards, player sleeping system, NPC inventory, dynamic economy or profile migration. NPCs stand quietly beside their beds rather than using a lying-down animation. Studio acceptance: inspect both lodges; move the server clock through day/evening/night; verify walks, stair and door clearance, T prompts, return to work, and all E stations during nighttime. Test two clients and inspect Output for errors.
+
+
+### Update 16 — Grimhorn market
+
+Three fixed market counters on the east side of the main trail offer general supplies (Leif), basic equipment (Freya) and food (Solveig). The server uses the existing saved Currency and Inventory fields and an immutable whitelist of one-unit offers. Each purchase checks funds and inventory limits, each sale checks ownership and the currency cap, and all requests use the existing active-session, living-character, rate-limit, distance, line-of-sight and rift guards. Advanced equipment and rare crystals are not sold. Existing Mara transactions remain untouched. Vendors are stationary decorative figures separate from the seven scheduled clansfolk; unlimited catalog stock, no player-to-player exchange, no traveling merchant or persistent shop inventory. Prices are provisional balance values. Verify each E prompt and buy/sell flow in Studio, including leaving range, full bags, repeated purchases and two players; inspect the market row and path clearance near the pasture.
+
+
+### Update 16.1 - Ashen Hollow street plan and grounded vendors
+
+The starting village now uses one shared plan for eight original cottages, road connections and terrain/scenery exclusions. Six cottages face the western residential lane; two face the eastern lane. The southern imperial road reaches both districts, a new market approach and the Ancestral Gate plaza. The existing raised churches, ditch, bridge, ponds and gameplay targets remain. The Ancestral arch is centered on a 44-stud diameter solid stone plaza, 1.2 studs above the original plane, with a carved ring and three stair entrances. Mara's house is separated from her stall; her entire visible figure stands on a raised masonry floor. Grimhorn's three merchant stalls receive protected terrain support, deeper foundations and three entry steps, with their existing vendors and prompt anchors moving together. No price, inventory, quest, race or save changes. Verify all roads, cottage interiors, awakening/appearance, gate travel and return, Mara and all three clan markets in Studio.
+
+
+### Update 17 - Grimhorn commissions and NPC trust
+
+Seven one-time commissions are available at existing clan stations (U / DPadUp / touch prompt); the T conversations and E station functions remain unchanged. Hrothgar uses the existing Old Watch discovery flag; the other six request existing resources or prepared food. Server-side checks require an arrived living player, correct station proximity and line of sight, no active rift, accepted state, valid inventory and currency capacity. Rewards are fixed and delivered once. Completion derives each NPC's Trusted relationship; no romance, discounts or repeatable quests. Profile v9 adds ClanQuestProgress and migrates v1-v8 with an empty ledger. Cloud saves remain disabled unless already explicitly configured. Journal shows statuses. Validate migration, duplicate requests, wrong station, multiplayer, and all seven in Studio.
+
+
+### Update 17.1 - Expanded Church of Origins
+
+The Church of Origins retains its entrance and raised foundation but grows northward from 29.5 x 45 to 44 x 74 studs of floor area. Its nave includes six paired pew rows, a clear 8.8-stud central aisle, taller Gothic ribs, tall stained-glass windows, weathered masonry, and a raised sanctuary with six shallow steps. The existing altar, relic shards, prompt, and Seraph sculpture remain, repositioned together at the deep end. The separate Chapel of Last Light, gate plaza, town plan, NPCs and progression are unchanged. Verify the entrance stairs, aisle, sanctuary stairs, all awakening/appearance interactions, and subsequent homeland travel in Studio.
+
+
+### Update 17.2.1 - verified church constructor repair
+
+Replaces the old fortress construction block with the garden approach, retains the awakening altar and stairs, and loads the sanctuary details and bourdon. Protects the new forecourt and tower footprints. Studio Output must show [Origins17.2.1] after server startup.

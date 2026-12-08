@@ -39,7 +39,7 @@ run(TOOLS/'rojo.exe','sourcemap','default.project.json','--output','sourcemap.js
 tree=ET.parse(ROOT/'build/RiftHarvest-Wildlands.rbxlx')
 sources=[x.text or '' for x in tree.findall('.//*[@name="Source"]')]
 for p in (ROOT/'src').rglob('*.luau'):
-    assert p.read_text().strip() in [s.strip() for s in sources], f'Build missing {p}'
+    assert p.read_text(encoding="utf-8").strip() in [s.strip() for s in sources], f'Build missing {p}'
 assert len(sources)==len(list((ROOT/'src').rglob('*.luau')))
 print('PASS: Rojo build, XML parse, all embedded scripts exactly match source')
 

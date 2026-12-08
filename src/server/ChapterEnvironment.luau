@@ -1,4 +1,5 @@
 local Scenery = require(script.Parent.Scenery)
+local HollowPlan = require(script.Parent.HollowPlan)
 local Environment = {}
 function Environment.build(world, World)
 	local root = world.root
@@ -39,7 +40,7 @@ function Environment.build(world, World)
 	world.clues, world.rests, world.mentors, world.forges = {}, {}, {}, {}
 
 	-- The gate uses local X for width, Y for height and Z for depth.
-	local gateCenter = Vector3.new(44, 0, 120)
+	local gateCenter = Vector3.new(HollowPlan.PlazaX, HollowPlan.PlazaHeight, HollowPlan.PlazaZ)
 	local gateFrame = CFrame.lookAt(gateCenter, gateCenter + Vector3.new(-1, 0, 0))
 	local gate = Instance.new("Model")
 	gate.Name, gate.Parent = "Ancestral Gate Clearing", root
@@ -53,24 +54,61 @@ function Environment.build(world, World)
 		part.CanCollide, part.CanQuery = solid == true, solid == true
 		return part
 	end
-	Scenery.disk(
-		gate,
-		"Weathered waygate paving",
-		gateCenter + Vector3.new(0, 0.25, 0),
-		11,
-		10,
+
+	-- The whole arch is centered on a solid 44-stud diameter circular stone plaza.
+	local plaza = gatePiece(
+		"Ancestral circular plaza",
+		Vector3.new(0, -0.7, 0),
+		Vector3.new(1.4, HollowPlan.PlazaRadius * 2, HollowPlan.PlazaRadius * 2),
 		aged,
-		Enum.Material.Slate
+		Enum.Material.Cobblestone,
+		true,
+		CFrame.Angles(0, 0, math.pi / 2)
 	)
-	local path = World.part(
-		gate,
-		"Meadow waygate path",
-		Vector3.new(31, 0.12, 6.5),
-		Vector3.new(22, 0.24, 120),
-		Color3.fromRGB(115, 102, 80),
-		Enum.Material.Ground
+	plaza.Shape = Enum.PartType.Cylinder
+	local paving = gatePiece(
+		"Ancestral plaza flagstone surface",
+		Vector3.new(0, 0.035, 0),
+		Vector3.new(0.07, 42.7, 42.7),
+		stone,
+		Enum.Material.Slate,
+		false,
+		CFrame.Angles(0, 0, math.pi / 2)
 	)
-	path.CanCollide, path.CanQuery = false, false
+	paving.Shape = Enum.PartType.Cylinder
+	-- Segmented decorative ring leaves the center and all entrances free of obstructions.
+	for i = 0, 47 do
+		local a = i * math.pi / 24
+		gatePiece(
+			"Plaza carved perimeter stone",
+			Vector3.new(math.cos(a) * 19.7, 0.10, math.sin(a) * 19.7),
+			Vector3.new(2.48, 0.05, 1.65),
+			if i % 4 == 0 then pale else aged,
+			Enum.Material.Slate,
+			false,
+			CFrame.Angles(0, math.pi / 2 - a, 0)
+		)
+	end
+	-- West entrance joins the imperial road; north and south join the market and east district.
+	for _, yaw in { 0, math.pi / 2, -math.pi / 2 } do
+		local rotation = CFrame.Angles(0, yaw, 0)
+		for i = 1, 6 do
+			local rise = (HollowPlan.PlazaHeight - 0.15) * i / 6
+			local distance = 21.65 + (6 - i) * 1.03
+			local offset = rotation:VectorToWorldSpace(
+				Vector3.new(0, 0.15 + rise / 2 - HollowPlan.PlazaHeight, -distance)
+			)
+			gatePiece(
+				"Plaza entrance stair",
+				offset,
+				Vector3.new(12, rise, 1.12),
+				pale,
+				Enum.Material.Slate,
+				true,
+				rotation
+			)
+		end
+	end
 	-- Broad threshold and three shallow steps on the road-facing side (-Z).
 	gatePiece(
 		"Waygate stone platform",
@@ -81,10 +119,10 @@ function Environment.build(world, World)
 		true
 	)
 	for i = 1, 3 do
-		local rise = i * 0.18
+		local rise = i * 0.24
 		gatePiece(
 			"Worn entrance step",
-			Vector3.new(0, rise / 2, -7.1 + i * 1.05),
+			Vector3.new(0, rise / 2, -7.0 + i * 1.0),
 			Vector3.new(9.2, rise, 1.12),
 			pale,
 			Enum.Material.Slate,
@@ -237,7 +275,7 @@ function Environment.build(world, World)
 	)
 	world.originGate.Transparency = 1
 	World.label(world.originGate, "ANCESTRAL GATE\nTravel to your homeland")
-	local guide = box("Ancestral Gate trail sign", 10, 1.8, 116.5, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
+	local guide = box("Ancestral Gate trail sign", 10, 1.8, 111.8, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
 	guide.CanCollide, guide.CanQuery = false, false
 	World.label(guide, "ANCESTRAL GATE\nFollow the east footpath")
 	world.villageForge = marker("Abandoned blacksmith forge", 34, 66, bronze)
@@ -250,8 +288,8 @@ function Environment.build(world, World)
 	)
 	sign(
 		"Keeper's warning",
-		20,
-		-27,
+		24,
+		22,
 		"The rifts took our roads and gave us their stones. Offer three to cross the First Fracture."
 	)
 	sign(

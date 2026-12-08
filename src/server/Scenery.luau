@@ -1,4 +1,5 @@
 -- Original modular geometry. Decorative pieces never block combat rays or movement.
+local HollowPlan = require(script.Parent.HollowPlan)
 local Scenery = {}
 local CollectionService = game:GetService("CollectionService")
 local oak = Color3.fromRGB(79, 60, 43)
@@ -287,6 +288,22 @@ function Scenery.house(parent, position, turn, variant)
 	)
 	block("Oak floor", Vector3.new(27, 0.25, 21), Vector3.new(0, 0.7, 0), oak, Enum.Material.WoodPlanks, true)
 	block(
+		"Outer cottage doorstep",
+		Vector3.new(6.5, 0.32, 1.6),
+		Vector3.new(0, 0.16, -14.35),
+		slate,
+		Enum.Material.Slate,
+		true
+	)
+	block(
+		"Inner cottage doorstep",
+		Vector3.new(6.5, 0.62, 1.6),
+		Vector3.new(0, 0.31, -12.95),
+		slate,
+		Enum.Material.Slate,
+		true
+	)
+	block(
 		"Back plaster",
 		Vector3.new(28, 9, 0.8),
 		Vector3.new(0, 5.1, 10.5),
@@ -454,6 +471,9 @@ function Scenery.dress(parent)
 	Scenery.pond(root, Vector3.new(-337, 0, 46), 24, 16)
 	-- Reserve the ponds, waygate clearing and trail from random solid scenery.
 	local function reserved(x, z, margin)
+		if HollowPlan.reserved(x, z, margin) then
+			return true
+		end
 		local function pond(cx, cz, rx, rz)
 			return ((x - cx) / (rx * 1.18 + margin)) ^ 2 + ((z - cz) / (rz * 1.18 + margin)) ^ 2 < 1
 		end
@@ -483,12 +503,12 @@ function Scenery.dress(parent)
 	end
 	for i = 1, 18 do
 		local side = if i % 2 == 0 then -1 else 1
-		Scenery.tree(
-			root,
-			Vector3.new(side * random:NextNumber(110, 400), 0, random:NextNumber(195, 285)),
-			random:NextNumber(0.9, 1.6),
-			i % 2 + 1
-		)
+
+		local at = Vector3.new(side * random:NextNumber(110, 400), 0, random:NextNumber(195, 285))
+		local scale = random:NextNumber(0.9, 1.6)
+		if not reserved(at.X, at.Z, 8) then
+			Scenery.tree(root, at, scale, i % 2 + 1)
+		end
 	end
 	for _, cluster in
 		{

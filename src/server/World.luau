@@ -1,4 +1,5 @@
 local Scenery = require(script.Parent.Scenery)
+local HollowPlan = require(script.Parent.HollowPlan)
 local Environment = require(script.Parent.ChapterEnvironment)
 local Highlands = require(script.Parent.Highlands)
 local DarkHomelands = require(script.Parent.DarkHomelands)
@@ -7,6 +8,8 @@ local AshenHollow = require(script.Parent.AshenHollow)
 local Landscape = require(script.Parent.Landscape)
 local SiteGround = require(script.Parent.SiteGround)
 local GrimhornTerrain = require(script.Parent.GrimhornTerrain)
+local GrimhornRoutines = require(script.Parent.GrimhornRoutines)
+local GrimhornMarket = require(script.Parent.GrimhornMarket)
 local World = {}
 local stone = Color3.fromRGB(101, 108, 101)
 function World.part(parent, name, size, position, color, material)
@@ -100,21 +103,22 @@ function World.build()
 		awakeningSpawn = AshenHollow.Arrival,
 	}
 	AshenHollow.ground(root)
-	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
-	road(root, Vector3.new(0, 0.28, 130), Vector3.new(0, 0.28, -190), 14)
-	for i, site in
-		{
-			{ -52, -53, 15 },
-			{ 53, -65, -15 },
-			{ -73, 46, 90 },
-			{ 58, 17, -90 },
-			{ -53, 76, 165 },
-			{ 53, 76, 195 },
-			{ -96, 151, 20 },
-			{ 95, 160, -20 },
-		}
-	do
-		Scenery.house(root, Vector3.new(site[1], 0, site[2]), site[3], i)
+	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(-34, 0.25, 15), 15)
+	road(root, Vector3.new(34, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
+	road(root, Vector3.new(0, 0.28, 228), Vector3.new(0, 0.28, 82), 14)
+	road(root, Vector3.new(0, 0.28, -92), Vector3.new(0, 0.28, -190), 14)
+
+	-- Streets are built before the cottages; every cottage faces its local street.
+	for _, street in HollowPlan.Roads do
+		road(
+			root,
+			Vector3.new(street[1], 0.34, street[2]),
+			Vector3.new(street[3], 0.34, street[4]),
+			street[5]
+		)
+	end
+	for i, home in HollowPlan.Houses do
+		Scenery.house(root, Vector3.new(home[1], 0, home[2]), home[3], i)
 	end
 	-- Roadside remnants and a covered well make the settlement legible from arrival.
 	local well = World.part(
@@ -317,6 +321,8 @@ function World.build()
 	Landscape.build(self)
 	GrimhornTerrain.build(self)
 	SiteGround.build(self, World)
+	self.clanMarkets = GrimhornMarket.build(self, World)
+	GrimhornRoutines.start(self)
 	return self
 end
 function World.visible(character, target, position)
