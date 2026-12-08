@@ -652,6 +652,565 @@ local function walkTower(parent, at, links, entranceSide, entranceOffset, seed)
 	end
 	t:SetAttribute("RoofLaneClear", clear)
 end
+
+-- [Origins17.8.4] Low exterior gatehouses: preserve the original Y=24 bridge and towers.
+local function buildBentGate(g, frame)
+	local annex = folder(g, "Bent entrance and guardroom")
+	annex:SetAttribute("GatehouseRevision", "17.8.4")
+	local function p(name, x, y, z, w, h, d, tint, material, solid, roll)
+		return part(
+			annex,
+			name,
+			frame * CFrame.new(x, y, z) * CFrame.Angles(0, 0, roll or 0),
+			Vector3.new(w, h, d),
+			tint,
+			material,
+			solid
+		)
+	end
+	local function masonryLocal(name, x, y, z, w, h, d, tint)
+		return p(name, x, y, z, w, h, d, tint, Enum.Material.Cobblestone, true)
+	end
+	-- Clear grid-aligned terrain only beneath the new pavements. No generic voxel iteration.
+	-- The connector sits between tower footprints; the annex begins 3 studs beyond them.
+	local function pavement(name, x1, x2, z1, z2, coverGrid)
+		local a = frame:PointToWorldSpace(Vector3.new(x1, 0, z1))
+		local b = frame:PointToWorldSpace(Vector3.new(x2, 0, z2))
+		local lo = Vector3.new(math.min(a.X, b.X), -4, math.min(a.Z, b.Z))
+		local hi = Vector3.new(math.max(a.X, b.X), 16, math.max(a.Z, b.Z))
+		-- Cardinal rotations can introduce tiny floating point errors at voxel boundaries.
+		lo = Vector3.new(math.round(lo.X * 10) / 10, lo.Y, math.round(lo.Z * 10) / 10)
+		hi = Vector3.new(math.round(hi.X * 10) / 10, hi.Y, math.round(hi.Z * 10) / 10)
+		local terrain = workspace.Terrain
+		local region = Region3.new(lo, hi):ExpandToGrid(4)
+		local ground = Region3.new(Vector3.new(lo.X, -8, lo.Z), Vector3.new(hi.X, 0, hi.Z)):ExpandToGrid(4)
+		terrain:ReplaceMaterial(ground, 4, Enum.Material.Grass, Enum.Material.Ground)
+		terrain:FillBlock(region.CFrame, region.Size, Enum.Material.Air)
+		if coverGrid then
+			local center = region.CFrame.Position
+			block(
+				annex,
+				name,
+				center.X,
+				-1.75,
+				center.Z,
+				region.Size.X,
+				4.5,
+				region.Size.Z,
+				trim,
+				Enum.Material.Cobblestone,
+				true
+			)
+		else
+			masonryLocal(name, (x1 + x2) / 2, -1.75, (z1 + z2) / 2, x2 - x1, 4.5, z2 - z1, trim)
+		end
+	end
+	pavement("Gate passage stone foundation", -8.8, 8.8, -12, 16, false)
+	pavement("Gatehouse paved forecourt", -20, 20, 16, 44, true)
+	-- The outer portal is offset west in local coordinates. From the original road,
+	-- follow the forecourt to X=-10, then turn right at Z=21 into the original arch.
+	local function xWall(name, x1, x2, z)
+		masonryLocal(name, (x1 + x2) / 2, 6.5, z, x2 - x1, 12, 1.5, stone)
+	end
+	local function zWall(name, x, z1, z2)
+		masonryLocal(name, x, 6.5, (z1 + z2) / 2, 1.5, 12, z2 - z1, stone)
+	end
+	zWall("Gatehouse exterior side wall", -19.25, 16, 36)
+	zWall("Gatehouse exterior side wall", 19.25, 16, 36)
+	xWall("Offset entry masonry", -20, -14.5, 35.25)
+	xWall("Offset entry masonry", -5.5, 20, 35.25)
+	masonryLocal("Offset doorway lintel", -10, 10.5, 35.25, 9, 4, 1.5, trim)
+	xWall("Gatehouse rear masonry", -20, -7.5, 16.75)
+	xWall("Gatehouse rear masonry", 7.5, 20, 16.75)
+	masonryLocal("Inner doorway lintel", 0, 10.5, 16.75, 15, 4, 1.5, trim)
+	zWall("Bent passage dividing wall", -4, 25.5, 35)
+	-- Join annex to the original gate jambs. Prevent a narrow side bypass around the bend.
+	for _, side in { -1, 1 } do
+		zWall("Gate connector return wall", side * 8.15, 5, 16.75)
+	end
+	-- One separate guardroom per gate, with a 7-stud clear doorway off the cross passage.
+	zWall("Guardroom partition", 6.5, 16.75, 18)
+	zWall("Guardroom partition", 6.5, 25, 35)
+	masonryLocal("Guardroom doorway lintel", 6.5, 10.5, 21.5, 1.5, 4, 7, trim)
+	-- The lower ceiling does not reach the original 24-stud wall walk.
+	masonryLocal("Gatehouse stone ceiling", 0, 13.5, 26, 40, 1.6, 20, dark)
+	masonryLocal("Gate connector ceiling", 0, 13.5, 10.5, 18, 1.6, 11, dark)
+	-- Decorative voussoirs and ribs leave the walking envelope completely clear.
+	for _, z in { 35.95, 29, 23.5 } do
+		for i = 0, 11 do
+			local a = (i + 0.5) * math.pi / 12
+			p(
+				"Vaulted stone rib",
+				-10 + 4.5 * math.cos(a),
+				7.8 + 4.5 * math.sin(a),
+				z,
+				1.3,
+				1.15,
+				0.55,
+				trim,
+				Enum.Material.Limestone,
+				false,
+				a - math.pi / 2
+			)
+		end
+	end
+	for _, x in { -14.7, -5.3 } do
+		p("Offset portal stone jamb", x, 4.2, 36.03, 0.65, 7.4, 0.35, trim, Enum.Material.Limestone, false)
+	end
+	-- Raised iron grate remains a scenic object high above the walkable portal.
+	for i = -2, 2 do
+		p(
+			"Raised outer grate bar",
+			-10 + i * 1.5,
+			10.2,
+			34.4,
+			0.18,
+			2,
+			0.18,
+			iron,
+			Enum.Material.Metal,
+			false
+		)
+	end
+	p("Raised outer grate rail", -10, 10.6, 34.4, 7, 0.25, 0.22, iron, Enum.Material.Metal, false)
+	-- Wall-mounted lights only, with a single fixture in each zone.
+	for _, light in { { -18.1, 5.8, 28 }, { 5.35, 5.8, 27 }, { 18.1, 5.8, 30 } } do
+		local x, y, z = light[1], light[2], light[3]
+		p("Gate lantern wall bracket", x, y + 0.45, z, 0.8, 0.18, 0.25, iron, Enum.Material.Metal, false)
+		lantern(annex, frame:PointToWorldSpace(Vector3.new(x, y, z)), 10, 0.55)
+	end
+	p("Abandoned guard bench", 17, 1.25, 25, 1.3, 1.5, 4, oak, Enum.Material.WoodPlanks, false)
+	p("Guard supply crate", 16, 1.4, 32, 2, 1.8, 2, oak, Enum.Material.WoodPlanks, false)
+	p("Guardroom faded banner", 18.39, 8, 24, 0.1, 4, 3, cloth, Enum.Material.Fabric, false)
+	g:SetAttribute("GatehouseRevision", "17.8.4")
+	g:SetAttribute("GatehouseFrame", frame)
+end
+
+-- [Origins17.8.5] Gate-local ditches preserve the neighboring ancestral sites and citadel ridges.
+
+-- [Origins17.8.5.1] One connected perimeter ditch, widened around each offset gate.
+local moatRects = {
+	{ -228, -196, -256, -92 },
+	{ -228, -192, -92, -80 },
+	{ -200, -192, -80, -20 },
+	{ -236, -192, -20, -12 },
+	{ -236, -224, -12, 44 },
+	{ -236, -208, 44, 56 },
+	{ -228, -196, 56, 296 },
+	{ 196, 228, -256, -24 },
+	{ 208, 236, -24, -12 },
+	{ 224, 236, -12, 44 },
+	{ 208, 236, 44, 56 },
+	{ 196, 228, 56, 296 },
+	{ -228, -40, -256, -240 },
+	{ 40, 228, -256, -240 },
+	{ -40, -24, -284, -248 },
+	{ 24, 40, -284, -248 },
+	{ -24, 24, -296, -268 },
+	{ -228, -40, 264, 296 },
+	{ 40, 228, 264, 296 },
+	{ -40, -24, 276, 312 },
+	{ 24, 40, 276, 312 },
+	{ -24, 24, 292, 320 },
+}
+local function moatOverlaps(x1, x2, z1, z2)
+	for _, r in moatRects do
+		if x2 > r[1] and x1 < r[2] and z2 > r[3] and z1 < r[4] then
+			return true
+		end
+	end
+	return false
+end
+local function moatCell(x, z)
+	return moatOverlaps(x, x + 4, z, z + 4)
+end
+local function buildGateMoat(g, frame)
+	local m = folder(g, "Moat and lowered drawbridge")
+	local sideGate = math.abs(frame.Position.X) > 100
+	local nearZ, farZ = 48, if sideGate then 60 else 76
+	local offset = -10 -- actual offset outer portal in buildBentGate
+	local function p(name, x, y, z, w, h, d, tint, mat, solid)
+		return part(m, name, frame * CFrame.new(x, y, z), Vector3.new(w, h, d), tint, mat, solid)
+	end
+	local function apron(x1, x2, z1, z2)
+		local a = frame:PointToWorldSpace(Vector3.new(x1, -4, z1))
+		local b = frame:PointToWorldSpace(Vector3.new(x2, 4, z2))
+		local function snap(v)
+			return math.round(v * 100) / 100
+		end
+		local region = Region3.new(
+			Vector3.new(snap(math.min(a.X, b.X)), -4, snap(math.min(a.Z, b.Z))),
+			Vector3.new(snap(math.max(a.X, b.X)), 4, snap(math.max(a.Z, b.Z)))
+		):ExpandToGrid(4)
+		workspace.Terrain:FillBlock(region.CFrame, region.Size, Enum.Material.Air)
+		block(
+			m,
+			"Drawbridge stone approach",
+			region.CFrame.Position.X,
+			-1.75,
+			region.CFrame.Position.Z,
+			region.Size.X,
+			4.5,
+			region.Size.Z,
+			trim,
+			Enum.Material.Cobblestone,
+			true
+		)
+	end
+	apron(-20, 0, 44, nearZ)
+	apron(-16, -4, farZ, farZ + 4)
+	apron(-16, 8, farZ + 4, farZ + 16)
+	local length = farZ - nearZ + 0.12
+	local count = math.ceil(length / 1.4)
+	local pitch = length / count
+	for i = 1, count do
+		p(
+			"Lowered drawbridge plank",
+			offset,
+			0.05,
+			nearZ - 0.06 + (i - 0.5) * pitch,
+			18,
+			0.9,
+			pitch + 0.012,
+			oak:Lerp(trim, (i % 3) * 0.06),
+			Enum.Material.WoodPlanks,
+			true
+		)
+	end
+	for _, side in { -1, 1 } do
+		local x = offset + side * 8.65
+		p(
+			"Drawbridge longitudinal beam",
+			offset + side * 6,
+			-0.95,
+			(nearZ + farZ) / 2,
+			1.4,
+			1.1,
+			length,
+			oak,
+			Enum.Material.Wood,
+			true
+		)
+		p(
+			"Drawbridge side rail",
+			x,
+			2.1,
+			(nearZ + farZ) / 2,
+			0.35,
+			0.45,
+			length,
+			oak,
+			Enum.Material.Wood,
+			true
+		)
+		for i = 0, math.ceil(length / 4) do
+			local z = nearZ + (farZ - nearZ) * i / math.ceil(length / 4)
+			p("Drawbridge rail post", x, 1.25, z, 0.4, 2.5, 0.4, oak, Enum.Material.Wood, true)
+		end
+		-- Chain is decorative and anchored to a stone pier outside the approach lane.
+		p(
+			"Drawbridge chain pier",
+			offset + side * 9.5,
+			4,
+			nearZ - 2,
+			1.1,
+			8,
+			1.1,
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+		beam(
+			m,
+			"Lowered drawbridge chain",
+			frame:PointToWorldSpace(Vector3.new(offset + side * 9.5, 8, nearZ - 2)),
+			frame:PointToWorldSpace(Vector3.new(offset + side * 9.5, 1, farZ - 1)),
+			0.16,
+			0.16,
+			iron,
+			Enum.Material.Metal
+		)
+	end
+	m:SetAttribute("MoatRevision", "17.8.5.1")
+	m:SetAttribute("MoatFrame", frame)
+	m:SetAttribute("MoatNearZ", nearZ)
+	m:SetAttribute("MoatFarZ", farZ)
+end
+
+-- Carve the union of the grid rectangles, not independent ponds. Merge adjacent cells
+-- into strips; no ReadVoxels table iteration and no edits outside the trench.
+local function buildPerimeterMoat(root, fortifications)
+	local m = folder(fortifications, "Connected perimeter moat")
+	local terrain = workspace.Terrain
+	local function fill(x1, x2, z1, z2, y1, y2, mat)
+		terrain:FillBlock(
+			CFrame.new((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2),
+			Vector3.new(x2 - x1, y2 - y1, z2 - z1),
+			mat
+		)
+	end
+	local count = 0
+	for z = -296, 316, 4 do
+		local x = -236
+		while x < 236 do
+			if moatCell(x, z) then
+				local a = x
+				repeat
+					x += 4
+				until x >= 236 or not moatCell(x, z)
+				count += (x - a) / 4
+				-- Northern terrain is a dry rock cut at the mountain margin. Other
+				-- segments stay below grade and receive native terrain water.
+				fill(a, x, z, z + 4, -12, if z < -240 then 128 else 4, Enum.Material.Air)
+				fill(a, x, z, z + 4, -16, -12, Enum.Material.Rock)
+				if z >= -240 then
+					fill(a, x, z, z + 4, -12, -4, Enum.Material.Water)
+				end
+			else
+				x += 4
+			end
+		end
+	end
+	-- Continuous dressed masonry on the exposed trench faces. Merge consecutive
+	-- boundary cells in both axes to avoid hundreds of short retaining parts.
+	local function bank(x, z, w, d)
+		masonry(m, "Moat retaining wall", x, -6, z, w, 12, d, stone)
+		masonry(m, "Moat stepped coping", x, -0.45, z, w + 0.3, 0.9, d + 0.3, trim)
+	end
+	for x = -236, 236, 4 do
+		for _, side in { -1, 1 } do
+			local z = -296
+			local function edge(zz)
+				return moatCell(if side < 0 then x else x - 4, zz)
+					and not moatCell(if side < 0 then x - 4 else x, zz)
+			end
+			while z < 320 do
+				if edge(z) then
+					local a = z
+					repeat
+						z += 4
+					until z >= 320 or not edge(z)
+					bank(x - side * 0.65, (a + z) / 2, 1.3, z - a)
+				else
+					z += 4
+				end
+			end
+		end
+	end
+	for z = -296, 320, 4 do
+		for _, side in { -1, 1 } do
+			local x = -236
+			local function edge(xx)
+				return moatCell(xx, if side < 0 then z else z - 4)
+					and not moatCell(xx, if side < 0 then z - 4 else z)
+			end
+			while x < 236 do
+				if edge(x) then
+					local a = x
+					repeat
+						x += 4
+					until x >= 236 or not edge(x)
+					bank((a + x) / 2, z - side * 0.65, x - a, 1.3)
+				else
+					x += 4
+				end
+			end
+		end
+	end
+	-- Maintenance stairs run parallel to the outer bank, with the final tread
+	-- at grade. No parapet crosses the top exit. Eight exits spread around ring.
+	local function escape(at, yaw)
+		local frame = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
+		for i = 1, 24 do
+			local top = -12 + i * 0.5
+			part(
+				m,
+				"Integrated moat escape stair",
+				frame * CFrame.new(0, (-12 + top) / 2, (i - 0.5) * 0.9),
+				Vector3.new(6, top + 12, 0.92),
+				trim,
+				Enum.Material.Cobblestone,
+				true
+			)
+		end
+		part(
+			m,
+			"Moat escape landing",
+			frame * CFrame.new(0, -0.3, 23.1),
+			Vector3.new(6, 0.6, 3),
+			trim,
+			Enum.Material.Cobblestone,
+			true
+		)
+	end
+	for _, x in { -224, 224 } do
+		escape(Vector3.new(x, 0, -164), 0)
+		escape(Vector3.new(x, 0, 176), 0)
+	end
+	-- Dry exits are outside the mountain ridges, on the inner lip.
+	escape(Vector3.new(-208, 0, -244), math.pi / 2)
+	escape(Vector3.new(184, 0, -244), math.pi / 2)
+	escape(Vector3.new(-100, 0, 292), math.pi / 2)
+	escape(Vector3.new(78, 0, 292), math.pi / 2)
+	-- SiteGround's colliding road supports are not terrain. Split only the
+	-- grid-aligned flush support slabs intersecting the trench, leaving every
+	-- other protected building support unchanged.
+	local supports = root:FindFirstChild("Protected site foundations")
+	if supports then
+		for _, obj in supports:GetChildren() do
+			if obj:IsA("BasePart") and obj.Name == "Flush site support" then
+				local x1 = math.round((obj.Position.X - obj.Size.X / 2) / 4) * 4
+				local x2 = math.round((obj.Position.X + obj.Size.X / 2) / 4) * 4
+				local z1 = math.round((obj.Position.Z - obj.Size.Z / 2) / 4) * 4
+				local z2 = math.round((obj.Position.Z + obj.Size.Z / 2) / 4) * 4
+				if moatOverlaps(x1, x2, z1, z2) then
+					for z = z1, z2 - 4, 4 do
+						local x = x1
+						while x < x2 do
+							if not moatCell(x, z) then
+								local a = x
+								repeat
+									x += 4
+								until x >= x2 or moatCell(x, z)
+								local clone = obj:Clone()
+								clone.Size = Vector3.new(x - a, obj.Size.Y, 4)
+								clone.CFrame = CFrame.new((a + x) / 2, obj.Position.Y, z + 2)
+								clone.Parent = supports
+							else
+								x += 4
+							end
+						end
+					end
+					obj:Destroy()
+				end
+			end
+		end
+	end
+	-- The long, noncolliding road overlays would otherwise float across water.
+	-- Split only the known road decoration along its original longitudinal axis.
+	-- Existing gameplay anchors and colliding structures are never deleted.
+	for _, obj in root:GetChildren() do
+		if obj:IsA("BasePart") and (obj.Name == "Worn dirt road" or obj.Name == "Wagon rut") then
+			local length = obj.Size.Z
+			local n = math.max(1, math.ceil(length / 0.5))
+			local step = length / n
+			local function wetAt(i)
+				local v = obj.CFrame:PointToWorldSpace(Vector3.new(0, 0, -length / 2 + (i - 0.5) * step))
+				local margin = if obj.Name == "Worn dirt road" then obj.Size.X / 2 else obj.Size.Y / 2
+				return moatOverlaps(v.X - margin, v.X + margin, v.Z - margin, v.Z + margin)
+			end
+			local affected = false
+			for i = 1, n do
+				if wetAt(i) then
+					affected = true
+					break
+				end
+			end
+			if affected then
+				local i = 1
+				while i <= n do
+					if not wetAt(i) then
+						local a = i
+						repeat
+							i += 1
+						until i > n or wetAt(i)
+						local clone = obj:Clone()
+						clone.Size = Vector3.new(obj.Size.X, obj.Size.Y, (i - a) * step)
+						clone.CFrame = obj.CFrame * CFrame.new(0, 0, -length / 2 + ((a + i - 2) / 2) * step)
+						clone.Parent = root
+					else
+						i += 1
+					end
+				end
+				obj:Destroy()
+			end
+		elseif
+			obj:IsA("BasePart")
+			and (obj.Name == "Elf ancestral clearing" or obj.Name == "Dwarf ancestral clearing")
+		then
+			-- These are flat scenic discs that otherwise cover the trench at Y=0.18.
+			-- Preserve all shrines, paths, resources, and actual terrain beneath them.
+			obj.Transparency = 1
+		end
+	end
+	m:SetAttribute("MoatRevision", "17.8.5.1")
+	root:SetAttribute("ConnectedMoatCells", count)
+	print("[Origins17.8.5.1] Connected perimeter moat cells:", count)
+end
+
+local function auditGateMoats(root, fortifications)
+	local total, clear = 0, 0
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances = { root }
+	local terrainParams = RaycastParams.new()
+	terrainParams.FilterType = Enum.RaycastFilterType.Include
+	terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+	terrainParams.IgnoreWater = true
+	for _, gate in fortifications:GetChildren() do
+		local m = gate:FindFirstChild("Moat and lowered drawbridge")
+		if m then
+			total += 1
+			local frame = m:GetAttribute("MoatFrame")
+			local farZ = m:GetAttribute("MoatFarZ")
+			local floorParams = RaycastParams.new()
+			floorParams.FilterType = Enum.RaycastFilterType.Include
+			floorParams.FilterDescendantsInstances = { gate }
+			local ok = true
+			local function sample(x, z)
+				for _, hit in
+					workspace:GetPartBoundsInBox(
+						frame * CFrame.new(x, 3.65, z),
+						Vector3.new(4.4, 6, 4.4),
+						overlap
+					)
+				do
+					if hit.CanCollide then
+						if ok then
+							warn("[Origins17.8.5.1] Crossing obstruction", gate.Name, x, z, hit.Name)
+						end
+						ok = false
+					end
+				end
+				local start = frame:PointToWorldSpace(Vector3.new(x, 1, z))
+				local hit = workspace:Raycast(start, Vector3.new(0, -4, 0), floorParams)
+				local ground =
+					workspace:Raycast(start + Vector3.new(0, 5, 0), Vector3.new(0, -10, 0), terrainParams)
+				if
+					not hit
+					or math.abs(hit.Position.Y - 0.5) > 0.1
+					or (ground and ground.Position.Y >= 0.35)
+				then
+					if ok then
+						warn("[Origins17.8.5.1] Crossing floor obstruction", gate.Name, x, z)
+					end
+					ok = false
+				end
+			end
+			for z = 38, farZ + 10 do
+				sample(-10, z)
+			end
+			for x = -10, 0 do
+				sample(x, farZ + 10)
+			end
+			m:SetAttribute("CrossingClear", ok)
+			if ok then
+				clear += 1
+			end
+			print("[Origins17.8.5.1] Offset crossing", gate.Name, if ok then "CLEAR" else "BLOCKED")
+		end
+	end
+	root:SetAttribute("MoatCrossingCount", total)
+	root:SetAttribute("MoatClearCrossingCount", clear)
+	local report =
+		string.format("[Origins17.8.5.1] Offset drawbridges clear: %d/%d (expected 4)", clear, total)
+	if clear == 4 and total == 4 then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
 local function walkGate(parent, at, yaw, title)
 	local g = folder(parent, title)
 	local frame = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
@@ -728,6 +1287,8 @@ local function walkGate(parent, at, yaw, title)
 		p("Raised portcullis bar", i * 2.1, 19.9, 0, 0.22, 2.2, 0.22, iron, Enum.Material.Metal, false)
 	end
 	p("Raised portcullis cross rail", 0, 20.4, 0, 15, 0.25, 0.25, iron, Enum.Material.Metal, false)
+	buildBentGate(g, frame)
+	buildGateMoat(g, frame)
 end
 -- [Origins17.8.3.5] Exterior stairs with clear ground-level circulation.
 local function wallStairs(parent, side, startZ)
@@ -1094,6 +1655,17 @@ local function clearFortressVegetation(root)
 			or overlap(152, 172, -92, -27)
 			or overlap(-172, -152, 144, 211)
 			or overlap(152, 172, 144, 211)
+			-- The new low gatehouses extend outward beyond the existing wall strips.
+			or overlap(-24, 24, -264, -232)
+			or overlap(-24, 24, 256, 288)
+			or overlap(-220, -188, -9, 39)
+			or overlap(188, 220, -9, 39)
+			-- Remove decorative vegetation intersecting the new local moats only.
+			or overlap(-32, 32, -296, -264)
+			or overlap(-32, 32, 288, 320)
+			or overlap(-240, -220, -8, 38)
+			or overlap(220, 240, -8, 38)
+			or moatOverlaps(p.X - hx, p.X + hx, p.Z - hz, p.Z + hz)
 	end
 	local count = 0
 	for _, obj in root:GetDescendants() do
@@ -1229,6 +1801,637 @@ local function auditTowerFloors(root, defensesFolder)
 	end
 end
 
+-- [Origins17.8.4] Inspect actual generated route geometry after all scenery is built.
+local function auditBentGates(root, defensesFolder)
+	local total, clear = 0, 0
+	local overlaps = OverlapParams.new()
+	overlaps.FilterType = Enum.RaycastFilterType.Include
+	overlaps.FilterDescendantsInstances = { root }
+	local terrainParams = RaycastParams.new()
+	terrainParams.FilterType = Enum.RaycastFilterType.Include
+	terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+	for _, gate in defensesFolder:GetChildren() do
+		if gate:GetAttribute("GatehouseRevision") == "17.8.4" then
+			total += 1
+			local frame = gate:GetAttribute("GatehouseFrame")
+			local floorParams = RaycastParams.new()
+			floorParams.FilterType = Enum.RaycastFilterType.Include
+			floorParams.FilterDescendantsInstances = { gate }
+			local ok = true
+			local function sample(x, z)
+				local center = frame * CFrame.new(x, 3.65, z)
+				for _, hit in workspace:GetPartBoundsInBox(center, Vector3.new(4.4, 6, 4.4), overlaps) do
+					if hit.CanCollide then
+						if ok then
+							warn("[Origins17.8.4] Gate route obstruction", gate.Name, x, z, hit:GetFullName())
+						end
+						ok = false
+					end
+				end
+				local start = frame:PointToWorldSpace(Vector3.new(x, 0.9, z))
+				local floorHit = workspace:Raycast(start, Vector3.new(0, -6, 0), floorParams)
+				local terrainHit =
+					workspace:Raycast(start + Vector3.new(0, 5, 0), Vector3.new(0, -14, 0), terrainParams)
+				if
+					not floorHit
+					or math.abs(floorHit.Position.Y - 0.5) > 0.08
+					or (terrainHit and terrainHit.Position.Y >= 0.35)
+				then
+					if ok then
+						warn("[Origins17.8.4] Gate floor obstruction", gate.Name, x, z)
+					end
+					ok = false
+				end
+			end
+			-- Main road -> offset outer portal -> cross passage -> original inner arch.
+			-- Include the branch into the accessible guardroom.
+			for _, route in
+				{
+					{ { 0, 42 }, { -10, 42 }, { -10, 21 }, { 0, 21 }, { 0, -10 } },
+					{ { 0, 21 }, { 12, 21 }, { 12, 30 } },
+				}
+			do
+				for i = 1, #route - 1 do
+					local a, b = route[i], route[i + 1]
+					local steps = math.max(1, math.ceil(math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)))
+					for j = 0, steps do
+						local t = j / steps
+						sample(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+					end
+				end
+			end
+			gate:SetAttribute("GatehouseRouteClear", ok)
+			if ok then
+				clear += 1
+			end
+			print("[Origins17.8.4]", gate.Name, if ok then "CLEAR" else "BLOCKED")
+		end
+	end
+	root:SetAttribute("BentGatehouseCount", total)
+	root:SetAttribute("BentGatehouseClearCount", clear)
+	local report =
+		string.format("[Origins17.8.4] Bent gatehouse routes clear: %d/%d (expected 4)", clear, total)
+	if total == 4 and clear == 4 then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
+-- [Origins17.8.6] Inner ward: preserve the north road and leave the citadel ridge untouched.
+local function buildInnerWard(root, group)
+	local ward = folder(group, "Raised inner royal ward")
+	local terrain = workspace.Terrain
+	local function stoneBox(name, x1, x2, z1, z2, bottom, top, tint)
+		return masonry(
+			ward,
+			name,
+			(x1 + x2) / 2,
+			(bottom + top) / 2,
+			(z1 + z2) / 2,
+			x2 - x1,
+			top - bottom,
+			z2 - z1,
+			tint
+		)
+	end
+	local function floor(name, x1, x2, z1, z2, y)
+		return stoneBox(name, x1, x2, z1, z2, y - 1, y, trim)
+	end
+	local function rail(x1, z1, x2, z2, y, name)
+		local a = Vector3.new(x1, y + 1.25, z1)
+		local b = Vector3.new(x2, y + 1.25, z2)
+		part(
+			ward,
+			name,
+			CFrame.lookAt((a + b) / 2, b),
+			Vector3.new(0.5, 2.5, (b - a).Magnitude),
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+	end
+	local function deck(x1, x2, z1, z2)
+		stoneBox("Inner curtain masonry", x1, x2, z1, z2, -3, 43, stone)
+		floor("Inner rampart deck", x1, x2, z1, z2, 44)
+	end
+	-- New stone street is at the established 0.5-stud tower threshold. It remains
+	-- straight, open and at ground level between the two terraces.
+	local roadRegion = Region3.new(Vector3.new(-8, -4, -204), Vector3.new(8, 4, -84))
+	terrain:FillBlock(roadRegion.CFrame, roadRegion.Size, Enum.Material.Air)
+	stoneBox("Inner ward paved royal road", -8, 8, -204, -84, -4, 0.5, trim)
+	-- Four solid corner bastions serve as walkable lookouts (no false interior doors).
+	for _, x in { -64, 64 } do
+		for _, z in { -192, -96 } do
+			deck(x - 8, x + 8, z - 8, z + 8)
+		end
+		deck(x - 6, x + 6, -184, -104)
+	end
+	-- Full 20-stud portals; bridges at the same height as the side walls.
+	for _, z in { -192, -96 } do
+		deck(-56, -10, z - 6, z + 6)
+		deck(10, 56, z - 6, z + 6)
+		stoneBox("Inner gate bridge lintel", -10, 10, z - 6, z + 6, 38, 43, stone)
+		floor("Inner gate walkable bridge", -10, 10, z - 6, z + 6, 44)
+		-- Fill the space above the arched opening without obstructing the ground road.
+		stoneBox("Inner gate upper masonry", -10, 10, z - 6, z + 6, 20, 38, stone)
+		for i = 0, 19 do
+			local x = -10 + i + 0.5
+			local edge = math.max(0, math.abs(x) - 0.5)
+			local bottom = 9 + math.sqrt(math.max(0, 9.5 ^ 2 - edge ^ 2))
+			stoneBox("Inner gate arch spandrel", x - 0.5, x + 0.5, z - 6, z + 6, bottom, 20, stone)
+		end
+		-- Decorative arch stones sit on the faces, clear of the central road.
+		for _, side in { -1, 1 } do
+			for i = 0, 10 do
+				local angle = (i + 0.5) * math.pi / 11
+				part(
+					ward,
+					"Inner gate arch stone",
+					CFrame.new(9.5 * math.cos(angle), 9 + 9.5 * math.sin(angle), z + side * 6.12)
+						* CFrame.Angles(0, 0, angle - math.pi / 2),
+					Vector3.new(2.6, 1.5, 0.55),
+					trim,
+					Enum.Material.Limestone,
+					false
+				)
+			end
+			for _, x in { -10.6, 10.6 } do
+				lantern(ward, Vector3.new(x, 6.7, z + side * 6.8), 12, 0.65)
+			end
+		end
+	end
+	-- Outer guards form a continuous ring, inner guards leave openings for the stair bridges.
+	for _, z in { -197.35, -90.65 } do
+		rail(-69.35, z, 69.35, z, 44, "Inner outer parapet")
+		for i = -15, 15 do
+			masonry(ward, "Inner wall merlon", i * 4.4, 47.15, z, 2.4, 1.3, 1.1, trim)
+		end
+	end
+	for _, side in { -1, 1 } do
+		local x = side * 69.35
+		rail(x, -197.35, x, -90.65, 44, "Inner outer parapet")
+		for i = 0, 23 do
+			masonry(ward, "Inner wall merlon", x, 47.15, -194 + i * 4.4, 1.1, 1.3, 2.4, trim)
+		end
+		x = side * 58.65
+		rail(x, -186.65, x, -177, 44, "Inner courtyard parapet")
+		rail(x, -169.8, x, -101.35, 44, "Inner courtyard parapet")
+	end
+	for _, z in { -186.65, -101.35 } do
+		rail(-58.65, z, 58.65, z, 44, "Inner courtyard parapet")
+	end
+	-- Raised courts and two-stage stairs. Shared local side coordinates keep both
+	-- halves identical without moving the church, cave, moat or existing gatehouses.
+	local function sideBox(side, name, a, b, z1, z2, bottom, top, tint)
+		return stoneBox(
+			name,
+			math.min(side * a, side * b),
+			math.max(side * a, side * b),
+			z1,
+			z2,
+			bottom,
+			top,
+			tint
+		)
+	end
+	for _, side in { -1, 1 } do
+		sideBox(side, "Raised royal terrace", 28, 54, -178, -112, -3, 11, stone)
+		sideBox(side, "Royal terrace flagstones", 28, 54, -178, -112, 11, 12, trim)
+		-- Lower stair: starts at x=8.8, clear of the 16-stud north road.
+		sideBox(side, "Terrace stair approach", 8, 8.8, -148, -140, -2, 0.5, trim)
+		for i = 1, 24 do
+			local a = 8.8 + (i - 1) * 0.8
+			sideBox(side, "Lower terrace stair tread", a, a + 0.82, -148, -140, -2, i * 0.5, stone)
+		end
+		for _, z in { -148.3, -139.7 } do
+			local a = Vector3.new(side * 9.2, 2, z)
+			local b = Vector3.new(side * 27.6, 13.5, z)
+			part(
+				ward,
+				"Lower terrace stair rail",
+				CFrame.lookAt((a + b) / 2, b),
+				Vector3.new(0.36, 0.7, (b - a).Magnitude),
+				oak,
+				Enum.Material.Wood,
+				true
+			)
+		end
+		-- Terrace edge protection, with an opening at the arrival of the lower stairs.
+		rail(side * 28.35, -178, side * 28.35, -148.5, 12, "Terrace balustrade")
+		rail(side * 28.35, -139.5, side * 28.35, -112, 12, "Terrace balustrade")
+		rail(side * 53.65, -178, side * 53.65, -112, 12, "Terrace balustrade")
+		for _, z in { -177.65, -112.35 } do
+			rail(side * 28.35, z, side * 53.65, z, 12, "Terrace balustrade")
+		end
+		-- Upper stair: 64 half-stud steps on top of terrace. Starts at Y=12,
+		-- finishes at Y=44 (12 + 64*0.5).
+		local x = side * 46
+		for i = 1, 64 do
+			local top = 12 + i * 0.5
+			local z = -116 - (i - 0.5) * 0.85
+			masonry(ward, "Upper ward stair tread", x, (12 + top) / 2, z, 8, top - 12, 0.87, stone)
+		end
+		for _, edge in { -1, 1 } do
+			local rx = x + edge * 4.24
+			local a = Vector3.new(rx, 13.75, -116.425)
+			local b = Vector3.new(rx, 45.5, -169.975)
+			part(
+				ward,
+				"Upper ward stair rail",
+				CFrame.lookAt((a + b) / 2, b),
+				Vector3.new(0.36, 0.7, (b - a).Magnitude),
+				oak,
+				Enum.Material.Wood,
+				true
+			)
+			for i = 1, 8 do
+				local n = 1 + (i - 1) * 8
+				masonry(
+					ward,
+					"Upper stair rail post",
+					rx,
+					12 + n * 0.5 + 0.75,
+					-116 - (n - 0.5) * 0.85,
+					0.32,
+					1.5,
+					0.32,
+					dark
+				)
+			end
+		end
+		-- Deck ends at the inner parapet opening: no rail across the turn onto the wall.
+		sideBox(side, "Upper ward stair bridge", 42, 58, -177, -170.4, 43, 44, trim)
+		rail(side * 42.25, -176.75, side * 57.75, -176.75, 44, "Upper landing guard")
+		rail(side * 42.25, -176.75, side * 42.25, -170.4, 44, "Upper landing guard")
+		rail(side * 50.3, -170.65, side * 57.75, -170.65, 44, "Upper landing guard")
+		-- Mount lights on terrace masonry, not in stair approaches.
+		for _, z in { -160, -124 } do
+			lantern(ward, Vector3.new(side * 27.4, 6.5, z), 12, 0.6)
+		end
+		-- Buttresses face the court; decoration stays outside the open road and stairs.
+		for _, z in { -172, -156, -132, -116 } do
+			sideBox(side, "Terrace masonry buttress", 26, 28, z - 1, z + 1, -1, 8, dark)
+		end
+	end
+	-- Only decorative foliage from the existing landscape is cleared where new
+	-- geometry stands. Registered resource models, quest markers and NPCs are untouched.
+	local scenery = root:FindFirstChild("Living landscape")
+	if scenery then
+		local function overlaps(x1, x2, z1, z2)
+			if z2 <= -204 or z1 >= -84 or x2 <= -74 or x1 >= 74 then
+				return false
+			end
+			return (x2 > -8 and x1 < 8)
+				or (z2 > -200 and z1 < -184)
+				or (z2 > -104 and z1 < -88)
+				or (x2 > 26 and x1 < 74)
+				or (x2 > -74 and x1 < -26)
+				or (z2 > -149 and z1 < -139)
+		end
+		for _, obj in scenery:GetDescendants() do
+			if
+				obj.Parent
+				and obj:IsA("Model")
+				and (obj.Name == "Silverleaf tree" or obj.Name == "Old meadow oak")
+			then
+				local cf, size = obj:GetBoundingBox()
+				-- A conservative horizontal radius also covers rotated foliage.
+				local r = math.sqrt(size.X ^ 2 + size.Z ^ 2) / 2
+				if overlaps(cf.X - r, cf.X + r, cf.Z - r, cf.Z + r) then
+					obj:Destroy()
+				end
+			elseif
+				obj.Parent
+				and obj:IsA("BasePart")
+				and (
+					obj.Name == "Meadow grass blade"
+					or obj.Name == "Wildflower stem"
+					or obj.Name == "Meadow blossom"
+					or obj.Name == "Pollen heart"
+				)
+			then
+				local p = obj.Position
+				if overlaps(p.X - 1, p.X + 1, p.Z - 1, p.Z + 1) then
+					obj:Destroy()
+				end
+			end
+		end
+	end
+	-- Sample real floors and collision volumes. This is a diagnostic, not a
+	-- substitute for player testing. It never stops generation on a failed sample.
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances = { root }
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { ward }
+	ray.RespectCanCollide = true
+	local terrainRay = RaycastParams.new()
+	terrainRay.FilterType = Enum.RaycastFilterType.Include
+	terrainRay.FilterDescendantsInstances = { terrain }
+	terrainRay.IgnoreWater = true
+	local samples, issues = 0, 0
+	local function sample(x, y, z, width, depth)
+		samples += 1
+		local hit = workspace:Raycast(Vector3.new(x, y + 0.65, z), Vector3.new(0, -1.4, 0), ray)
+		local good = hit and math.abs(hit.Position.Y - y) < 0.12
+		local terrainHit = workspace:Raycast(Vector3.new(x, y + 5, z), Vector3.new(0, -5.1, 0), terrainRay)
+		if terrainHit and terrainHit.Position.Y > y + 0.05 then
+			good = false
+		end
+		for _, obstruction in
+			workspace:GetPartBoundsInBox(CFrame.new(x, y + 3.5, z), Vector3.new(width, 5.4, depth), overlap)
+		do
+			if obstruction.CanCollide then
+				good = false
+				break
+			end
+		end
+		if not good then
+			issues += 1
+			if issues <= 12 then
+				warn("[Origins17.8.6] Inner ward sample obstruction", x, y, z)
+			end
+		end
+	end
+	for z = -202, -86, 4 do
+		sample(0, 0.5, z, 4, 4)
+	end
+	for x = -64, 64, 4 do
+		sample(x, 44, -192, 4, 4)
+		sample(x, 44, -96, 4, 4)
+	end
+	for _, side in { -1, 1 } do
+		for z = -192, -96, 4 do
+			sample(side * 64, 44, z, 4, 4)
+		end
+		for i = 1, 24 do
+			sample(side * (8.8 + (i - 0.5) * 0.8), i * 0.5, -144, 0.35, 3.6)
+		end
+		for i = 1, 64 do
+			sample(side * 46, 12 + i * 0.5, -116 - (i - 0.5) * 0.85, 3.6, 0.35)
+		end
+		for a = 46, 64, 2 do
+			sample(side * a, 44, -173.4, 3.6, 3.6)
+		end
+	end
+	ward:SetAttribute("InnerWardRevision", "17.8.6")
+	root:SetAttribute("InnerWardSamples", samples)
+	root:SetAttribute("InnerWardObstructions", issues)
+	local report =
+		string.format("[Origins17.8.6] Inner ward clearance: %d/%d samples clear", samples - issues, samples)
+	if issues == 0 then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
+-- [Origins17.8.7] Non-colliding architectural details; never modify traversal geometry.
+local function detailRoyalFortifications(root, group)
+	local outer = assert(group:FindFirstChild("Fallen kingdom outer fortifications"))
+	local ward = assert(group:FindFirstChild("Raised inner royal ward"))
+	local moat = assert(outer:FindFirstChild("Connected perimeter moat"))
+	local details = folder(group, "Weathered royal fortification details")
+	local aged = Color3.fromRGB(89, 91, 83)
+	local pale = Color3.fromRGB(158, 153, 137)
+	local moss = Color3.fromRGB(62, 77, 52)
+	local wet = Color3.fromRGB(57, 70, 66)
+	local faded = Color3.fromRGB(94, 46, 42)
+	local heraldry = Color3.fromRGB(167, 136, 79)
+	local recolored, fixtures, banners, stains, accents = 0, 0, 0, 0, 0
+	local function cosmetic(name, cf, size, tint, material)
+		local p = part(details, name, cf, size, tint, material, false)
+		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		p.CastShadow = false
+		return p
+	end
+	-- Spatially deterministic palette: no global Random state or geometry changes.
+	local function variation(p)
+		local v = p.Position
+		return (math.noise(v.X * 0.075, v.Y * 0.11, v.Z * 0.075) + 1) / 2
+	end
+	local allowed = {
+		["Thick curtain wall"] = true,
+		["Battered wall foundation"] = true,
+		["Receding masonry base"] = true,
+		["Hollow bastion stone shell"] = true,
+		["Bastion entrance side"] = true,
+		["Bastion door lintel and wall"] = true,
+		["Rampart edge parapet"] = true,
+		["Lookout parapet"] = true,
+		["Weathered merlon"] = true,
+		["Bastion crown merlon"] = true,
+		["Inner curtain masonry"] = true,
+		["Inner wall merlon"] = true,
+		["Inner outer parapet"] = true,
+		["Inner courtyard parapet"] = true,
+		["Terrace masonry buttress"] = true,
+		["Gatehouse exterior side wall"] = true,
+		["Offset entry masonry"] = true,
+		["Gatehouse rear masonry"] = true,
+		["Gate arch jamb"] = true,
+		["Gate arch voussoir"] = true,
+		["Inner gate arch spandrel"] = true,
+		["Moat retaining wall"] = true,
+		["Moat stepped coping"] = true,
+	}
+	for _, structure in { outer, ward } do
+		for _, obj in structure:GetDescendants() do
+			if obj:IsA("BasePart") and allowed[obj.Name] then
+				local n = variation(obj)
+				obj.Color = obj.Color:Lerp(if n < 0.48 then aged else pale, 0.12 + math.abs(n - 0.5) * 0.32)
+				recolored += 1
+			elseif obj:IsA("PointLight") then
+				-- Keep the current number and placement of fixtures. Slightly soften
+				-- the light color instead of adding more overlapping lamps.
+				obj.Color = obj.Color:Lerp(Color3.fromRGB(224, 170, 112), 0.18)
+				fixtures += 1
+			end
+		end
+	end
+	-- Wall-mounted, split-tail royal standards with raised heraldic insignia.
+	-- Local positive Z faces out from the supporting masonry; no part touches a floor.
+	local function standard(frame, width, height)
+		local function p(name, x, y, z, w, h, d, c, mat)
+			return cosmetic(name, frame * CFrame.new(x, y, z), Vector3.new(w, h, d), c, mat)
+		end
+		p(
+			"Royal standard iron rod",
+			0,
+			height / 2 + 0.18,
+			0.25,
+			width + 0.85,
+			0.16,
+			0.16,
+			iron,
+			Enum.Material.Metal
+		)
+		p("Faded royal cloth", 0, 0, 0.19, width, height - 1.0, 0.12, faded, Enum.Material.Fabric)
+		for _, side in { -1, 1 } do
+			p(
+				"Frayed standard tail",
+				side * width * 0.27,
+				-height / 2 + 0.15,
+				0.19,
+				width * 0.44,
+				1.0 + side * 0.18,
+				0.12,
+				faded:Lerp(aged, 0.08 + side * 0.03),
+				Enum.Material.Fabric
+			)
+			p(
+				"Worn gold cloth edging",
+				side * (width / 2 - 0.19),
+				0,
+				0.27,
+				0.13,
+				height - 1.1,
+				0.035,
+				heraldry,
+				Enum.Material.Fabric
+			)
+			p(
+				"Royal banner rod finial",
+				side * (width / 2 + 0.42),
+				height / 2 + 0.18,
+				0.25,
+				0.22,
+				0.28,
+				0.25,
+				heraldry,
+				Enum.Material.Metal
+			)
+		end
+		-- Original symbolic emblem: a broken diamond above a vertical gold stem.
+		cosmetic(
+			"Royal fractured diamond",
+			frame * CFrame.new(0, 0.8, 0.29) * CFrame.Angles(0, 0, math.pi / 4),
+			Vector3.new(width * 0.38, width * 0.38, 0.035),
+			heraldry,
+			Enum.Material.Fabric
+		)
+		cosmetic(
+			"Royal fractured diamond inset",
+			frame * CFrame.new(0, 0.8, 0.32) * CFrame.Angles(0, 0, math.pi / 4),
+			Vector3.new(width * 0.22, width * 0.22, 0.035),
+			faded,
+			Enum.Material.Fabric
+		)
+		p("Royal emblem stem", 0, -0.9, 0.29, 0.22, height * 0.30, 0.04, heraldry, Enum.Material.Fabric)
+		banners += 1
+	end
+	-- Inner gate wings: actual front faces are Z=-198 and -90. The banners
+	-- sit 34 studs away from the road, below the decks and above head height.
+	for _, x in { -34, 34 } do
+		standard(CFrame.new(x, 30, -198.04) * CFrame.Angles(0, math.pi, 0), 4.4, 8.4)
+		standard(CFrame.new(x, 30, -89.96), 4.4, 8.4)
+	end
+	-- Bent gate front wall is local Z=36; X=9 is on the broad solid right wing,
+	-- well clear of the offset doorway at X=-10. No new lights or floor props.
+	for _, gate in outer:GetChildren() do
+		if gate:GetAttribute("GatehouseRevision") == "17.8.4" then
+			local frame = gate:GetAttribute("GatehouseFrame")
+			if typeof(frame) == "CFrame" then
+				standard(frame * CFrame.new(9, 8.9, 36.04), 2.7, 4.8)
+			end
+		end
+	end
+	-- Irregular stone repairs and fracture scars on the outer faces of the new
+	-- ward. Thin inlays only, no missing structural masonry or collision changes.
+	for _, face in { -1, 1 } do
+		local z = if face < 0 then -198.055 else -89.945
+		local yaw = if face < 0 then math.pi else 0
+		for _, x in { -47, -21, 21, 47 } do
+			local frame = CFrame.new(x, 18 + (math.abs(x) % 4), z) * CFrame.Angles(0, yaw, 0)
+			for j = 1, 3 do
+				local dx = (j - 2) * 1.35
+				cosmetic(
+					"Ancient repaired stone course",
+					frame * CFrame.new(dx, j * 0.6, 0.02),
+					Vector3.new(1.2 + j * 0.35, 0.48, 0.09),
+					aged:Lerp(pale, j * 0.12),
+					Enum.Material.Cobblestone
+				)
+				accents += 1
+			end
+			cosmetic(
+				"Weathered fracture seam",
+				frame * CFrame.new(0, -2, 0.03) * CFrame.Angles(0, 0, face * 0.37),
+				Vector3.new(0.12, 3.4, 0.08),
+				aged,
+				Enum.Material.Slate
+			)
+			accents += 1
+		end
+	end
+	-- Moat details follow the actual generated retaining walls. Only the exposed
+	-- wet face gets waterline staining; don't decorate the coping or the stairs.
+	for _, bank in moat:GetChildren() do
+		if bank:IsA("BasePart") and bank.Name == "Moat retaining wall" then
+			local v, s = bank.Position, bank.Size
+			local alongZ = s.Z > s.X
+			local length = if alongZ then s.Z else s.X
+			local thickness = if alongZ then s.X else s.Z
+			local count = math.min(8, math.max(1, math.floor(length / 12)))
+			for _, side in { -1, 1 } do
+				for i = 1, count do
+					local along = -length / 2 + (i - 0.5) * length / count
+					local normal = side * (thickness / 2 + 0.06)
+					local x = v.X + (if alongZ then normal else along)
+					local z = v.Z + (if alongZ then along else normal)
+					local testX = x + (if alongZ then side * 0.8 else 0)
+					local testZ = z + (if alongZ then 0 else side * 0.8)
+					if z >= -240 and moatCell(math.floor(testX / 4) * 4, math.floor(testZ / 4) * 4) then
+						local span = math.min(3.5, length / count * 0.52)
+						local size = if alongZ
+							then Vector3.new(0.12, 0.75, span)
+							else Vector3.new(span, 0.75, 0.12)
+						cosmetic(
+							"Moat waterline weathering",
+							CFrame.new(x, -3.8 + (i % 3) * 0.16, z),
+							size,
+							wet:Lerp(moss, (i % 4) * 0.12),
+							Enum.Material.Slate
+						)
+						stains += 1
+					end
+				end
+			end
+		end
+	end
+	-- Audit every new cosmetic part. Existing collision, terrain and navigation
+	-- are deliberately left unchanged. Do not assert and interrupt world startup.
+	local count, unsafe = 0, 0
+	for _, obj in details:GetChildren() do
+		if obj:IsA("BasePart") then
+			count += 1
+			if obj.CanCollide or obj.CanQuery or obj.CanTouch then
+				unsafe += 1
+			end
+		end
+	end
+	details:SetAttribute("RoyalDetailsRevision", "17.8.7")
+	root:SetAttribute("RoyalDetailParts", count)
+	root:SetAttribute("RoyalDetailUnsafeParts", unsafe)
+	local report = string.format(
+		"[Origins17.8.7] weathered=%d lights=%d banners=%d masonryAccents=%d waterline=%d detailParts=%d unsafe=%d",
+		recolored,
+		fixtures,
+		banners,
+		accents,
+		stains,
+		count,
+		unsafe
+	)
+	if unsafe == 0 and banners == 8 and stains > 0 then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
 function Kingdom.build(world)
 	local root = world.root
 	local group = folder(root, "Ashen Hollow - Fallen Kingdom")
@@ -1261,11 +2464,16 @@ function Kingdom.build(world)
 	defenses(group)
 	citadel(group)
 	market(root, group)
+	buildPerimeterMoat(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
+	buildInnerWard(root, group)
 	clearFortressVegetation(root)
+	detailRoyalFortifications(root, group)
 	auditFortress(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
 	auditTowerFloors(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
 	local total, clear = 0, 0
 	local fortifications = assert(group:FindFirstChild("Fallen kingdom outer fortifications"))
+	auditBentGates(root, fortifications)
+	auditGateMoats(root, fortifications)
 	for _, obj in fortifications:GetChildren() do
 		if obj:GetAttribute("RoofLaneClear") ~= nil then
 			total += 1

@@ -338,3 +338,28 @@ Shortened the four exterior stair runs to 40 studs while preserving 24-stud rise
 ### Update 17.8.3.6 — tower stone floors
 
 Deepened all bastion floor slabs without changing the Y=0.5 threshold. Lowered the near-surface terrain below the slab and added a nine-point terrain/floor raycast audit per tower. Preserves stairs, roof openings, exterior approaches and other terrain.
+
+
+### Update 17.8.4 — Bent-entrance gatehouses
+
+All four cardinal gates retain their existing Y=24 rampart bridges and tower interiors. Low exterior masonry gatehouses have an offset nine-stud entry, two right-angle passage turns, paved floors, an accessible guardroom, decorative vault ribs, raised grates and wall lights. Terrain clearance is limited to the new floor footprints; decorative vegetation intersecting these extensions is excluded from the final scenery. The original road alignment and portal gameplay remain unchanged; the route bends within each gatehouse forecourt. Server audit samples collision, floor support and terrain along both the through-route and guardroom branch. No moat, operating drawbridge, upper annex access or citadel change in this phase.
+
+
+### Update 17.8.5 — Gate moats and lowered drawbridges
+
+Four local defensive ditches sit beyond the existing bent gatehouse forecourts. North and south use 24-stud crossings, east and west use 12-stud crossings to avoid neighboring ancestral structures. South and east are water-filled, north and west dry. Solid lowered timber decks, paved approaches, retaining stonework, edge guards and two lateral escape stairs per ditch are included. These are separate gate-local moats, not a continuous perimeter ditch; bridges are permanently lowered and decorative chains do not animate. Existing rampart and gatehouse layouts, ridges and gameplay anchors remain unchanged. Server audit samples deck support and collision clearance.
+
+
+### Update 17.8.5.1 — Connected perimeter moat
+
+Replaces the four isolated ditches with a connected grid-aligned perimeter channel, with native water along the west, east and south and a dry northern mountain-margin cut. Straight wet reaches are 32 studs wide; the northern shelf, side gate bulges, and eight-stud reach beside Sylvaris mine narrow to protect existing landmarks. The bridge decks align at local X=-10, the actual bent gate doorway, with paved approaches and permanent lowered timber decks. Retaining walls and eight bank-side maintenance stairs are included. Decorative road overlays and intersecting flush road supports are split over the trench and flat ancestral clearing discs hidden; actual gameplay anchors remain untouched. Northern terrain within the ditch is excavated, not the citadel plateau. Runtime audits sample the offset bridge routes; terrain appearance and escape stair movement require Studio testing.
+
+
+### Update 17.8.6 — Raised inner royal ward
+
+Adds a second accessible stone curtain ring north of the church (wall axes X=±64, Z=-192/-96), without modifying the outer ramparts, gatehouses, connected moat or royal citadel. The central 16-stud royal road remains at ground level; two raised 12-stud terraces and paired lower/upper staircases reach the 44-stud inner wall walk. North and south gates remain open, with walkable bridge decks above. Corner bastions are solid platforms, not yet hollow towers. Local scenery clearance and runtime floor/headroom samples are included. The royal citadel on the northern ridge remains a separate future construction phase. Studio movement testing is required.
+
+
+### Update 17.8.7 — Weathered royal fortifications
+
+Adds deterministic stone color variation, eight wall-mounted faded royal standards, noncolliding repaired masonry courses and fracture seams, and localized waterline weathering on existing wet moat retaining walls. Existing lamp placement and count are unchanged; only light color is softened. New details have collision, query and touch disabled. No terrain edits, movement changes, prop obstacles, gate relocation, or structural demolition. Existing fortress and ward clearance audits are retained, followed by a detail safety audit. The royal citadel, its interiors and underground spaces remain future phases. Studio visual testing is required.
