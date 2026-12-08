@@ -363,3 +363,23 @@ Adds a second accessible stone curtain ring north of the church (wall axes X=±6
 ### Update 17.8.7 — Weathered royal fortifications
 
 Adds deterministic stone color variation, eight wall-mounted faded royal standards, noncolliding repaired masonry courses and fracture seams, and localized waterline weathering on existing wet moat retaining walls. Existing lamp placement and count are unchanged; only light color is softened. New details have collision, query and touch disabled. No terrain edits, movement changes, prop obstacles, gate relocation, or structural demolition. Existing fortress and ward clearance audits are retained, followed by a detail safety audit. The royal citadel, its interiors and underground spaces remain future phases. Studio visual testing is required.
+
+
+### Update 17.9 — Accessible royal citadel foundations
+
+Replaces the distant northern castle landmark with a 96×76-stud stone terrace at Y=46. A paved approach connects to the existing northern drawbridge's outer apron; two guarded switchback stair flights (45 and 46 treads) ascend to the east gate. The existing moat and inner ward are unchanged. The courtyard and marked great hall foundation are open; four solid perimeter tower landmarks and the outer ruin walls are not yet accessible interiors or ramparts. Terrain clearance is confined to the approach and the new mountain shelf. Runtime audits sample stair treads, landings and the central courtyard route. Studio movement testing is required before 17.10.
+
+
+### Update 17.10 — Royal castle interiors and accessible battlements
+
+Within the 17.9 terrace, replace the solid landmark towers and marked hall footprint with four hollow guardrooms, connected Y=62 tower lookouts and curtain walks, a 32-tread courtyard stair, an open royal hall with throne dais, a furnished royal chamber and an armory storage room. Retain the Y=46 central east-west passage, east gate, existing approach, terrain, moat and ward. Roofs over side rooms are decorative and not accessible. No NPCs, loot, quests or underground excavation added. Runtime floor and clearance probes supplement Studio player testing.
+
+
+### Update 17.11 — Underground dungeon and ancestral crypt
+
+Hollow a bounded chamber in the existing royal terrace foundation, retaining the full base, surrounding stone piers, and a capped ceiling outside the courtyard stair shaft. A 22-step descent connects Y=46 to Y=35, with an eight-stud nominal ceiling height, open southern corridor, prison room, open cell gaps, six sarcophagi, and wall lanterns. Existing moat, ascent, great hall and ramparts remain unchanged. No combat encounters, loot, locked doors, traps or quests added. Runtime floor and clearance probes complement Studio testing.
+
+
+### Update 17.12 — Citadel environmental detailing
+
+Add deterministic weathered stone coloration, wall-mounted masonry accents and moss stains, six faded royal standards with fractured-diamond heraldry, six burial seals with carved inscription bands, and two underground chamber lintel reliefs. Existing interior and crypt lights retain their range and brightness with a subtly warmer color. All added decorative parts are noncolliding, non-touchable, non-queryable and non-shadow-casting. No terrain, floor, staircase, furniture collision, wall opening, gameplay, quest or loot changes. The runtime environmental audit reports decoration counts and unsafe parts; Studio visual testing remains necessary.
