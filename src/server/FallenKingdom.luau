@@ -391,9 +391,16 @@ end
 -- Local +Z faces the existing ground entrance. Roof remains at Y=24.
 -- [Origins17.8.2] [Origins17.8.3-hotfix] Three alternating stair flights inside the existing 26-stud bastion.
 -- Local +Z faces the existing ground entrance. Roof remains at Y=24.
+-- [Origins17.8.3.1] Revised bastion geometry, wide landings and verified ground.
+-- Local +Z faces the existing ground entrance. Roof remains at Y=24.
+-- [Origins17.8.3.1] Revised bastion geometry, wide landings and verified ground.
+-- [Origins17.8.3.3] Stairwell faces the outer side; the linked roof routes stay clear.
+-- Local +X points outward and local -X faces the original ground entrance.
 local function towerInterior(parent, at, entranceSide)
 	local room = folder(parent, "Bastion stairs and guardrooms")
-	local yaw = ({ math.pi, math.pi / 2, 0, -math.pi / 2 })[entranceSide]
+	room:SetAttribute("FortressRevision", "17.8.3.1")
+	room:SetAttribute("FortressRoofRevision", "17.8.3.3")
+	local yaw = ({ -math.pi / 2, math.pi, math.pi / 2, 0 })[entranceSide]
 	local frame = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
 	local function p(name, x, y, z, w, h, d, tint, mat, solid)
 		return part(room, name, frame * CFrame.new(x, y, z), Vector3.new(w, h, d), tint, mat, solid)
@@ -426,20 +433,32 @@ local function towerInterior(parent, at, entranceSide)
 		)
 	end
 	-- Ground flagstones cover the entire foundation, including the door threshold.
-	floor("Bastion ground flagstones", -13, 13, -13, 13, 0.5)
+	-- [Origins17.8.3.6] A deep solid slab keeps the existing Y=0.5 threshold.
+	p("Bastion ground flagstones", 0, -1.75, 0, 26, 4.5, 26, trim, Enum.Material.Cobblestone, true)
 	-- Remove only native grass decoration and above-grade terrain inside this tower.
 	local terrain = workspace.Terrain
-	local groundRegion = Region3.new(at + Vector3.new(-13, -8, -13), at + Vector3.new(13, 4, 13))
+	local groundRegion = Region3.new(at + Vector3.new(-15, -8, -15), at + Vector3.new(15, 4, 15))
 		:ExpandToGrid(4)
 	terrain:ReplaceMaterial(groundRegion, 4, Enum.Material.Grass, Enum.Material.Ground)
-	local clearance = Region3.new(at + Vector3.new(-10.4, 0, -10.4), at + Vector3.new(10.4, 32, 10.4))
+	local clearance = Region3.new(at + Vector3.new(-13, -4, -13), at + Vector3.new(13, 36, 13))
 		:ExpandToGrid(4)
 	local materials, occupancy = terrain:ReadVoxels(clearance, 4)
-	for i, column in materials do
-		for j, row in column do
-			for k, _ in row do
-				materials[i][j][k] = Enum.Material.Air
-				occupancy[i][j][k] = 0
+	local origin = clearance.CFrame.Position - clearance.Size / 2
+	for i, column in ipairs(materials) do
+		local x = origin.X + (i - 0.5) * 4
+		for j, row in ipairs(column) do
+			for k, _ in ipairs(row) do
+				local z = origin.Z + (k - 0.5) * 4
+				if j > 1 then
+					materials[i][j][k] = Enum.Material.Air
+					occupancy[i][j][k] = 0
+				elseif math.abs(x - at.X) <= 13 and math.abs(z - at.Z) <= 13 then
+					-- Lower the occupied layer underneath the slab. Keep deep terrain
+					-- and the columns centered outside the tower unchanged.
+					if occupancy[i][j][k] > 0 then
+						occupancy[i][j][k] = math.min(occupancy[i][j][k], 0.15)
+					end
+				end
 			end
 		end
 	end
@@ -448,22 +467,22 @@ local function towerInterior(parent, at, entranceSide)
 	-- The main roof and all four edge connections retain their original 26x26 footprint.
 	floor("Bastion lookout deck", -13, 2.9, -13, 13, 24)
 	floor("Bastion lookout deck", 9.5, 13, -13, 13, 24)
-	floor("Bastion lookout deck", 2.9, 9.5, -13, -7.2, 24)
-	floor("Bastion lookout deck", 2.9, 9.5, 9.2, 13, 24)
-	guard("Roof stairwell edge", 2.9, -7.2, 2.9, 9.2, 24)
-	guard("Roof stairwell edge", 9.5, -7.2, 9.5, 9.2, 24)
-	guard("Roof stairwell edge", 2.9, 9.2, 9.5, 9.2, 24)
-	-- No guard across the north/rear stair arrival at local Z=-7.2.
+	floor("Bastion lookout deck", 2.9, 9.5, -13, -5.6, 24)
+	floor("Bastion lookout deck", 2.9, 9.5, 5.6, 13, 24)
+	guard("Roof stairwell edge", 2.9, -5.6, 2.9, 5.6, 24)
+	guard("Roof stairwell edge", 9.5, -5.6, 9.5, 5.6, 24)
+	guard("Roof stairwell edge", 2.9, 5.6, 9.5, 5.6, 24)
+	-- No guard across the north/rear stair arrival at local Z=-5.6.
 	-- First flight ends at the rear Y=8 landing; second ends at front Y=16.
-	-- Each flight is 16 treads, 0.5 rise and 0.9 run, with 5.2 clear width before rails.
+	-- Each flight is 16 treads, 0.5 rise and 0.7 run, with 5.2 clear width before rails.
 	for flight = 1, 3 do
-		local x = (flight - 2) * 6.2
+		local x = ({ 0, -6.2, 6.2 })[flight]
 		local base = (flight - 1) * 8
 		local direction = if flight == 2 then 1 else -1
-		local start = -direction * 7.2
+		local start = -direction * 5.6
 		for i = 1, 16 do
 			local top = base + i * 0.5
-			local z = start + direction * (i - 0.5) * 0.9
+			local z = start + direction * (i - 0.5) * 0.7
 			p(
 				"Internal stone stair tread",
 				x,
@@ -471,7 +490,7 @@ local function towerInterior(parent, at, entranceSide)
 				z,
 				5.2,
 				0.5,
-				0.92,
+				0.72,
 				stone,
 				Enum.Material.Cobblestone,
 				true
@@ -496,7 +515,7 @@ local function towerInterior(parent, at, entranceSide)
 					"Stair railing post",
 					railX,
 					base + n * 0.5 + 0.75,
-					start + direction * (n - 0.5) * 0.9,
+					start + direction * (n - 0.5) * 0.7,
 					0.28,
 					1.5,
 					0.28,
@@ -507,34 +526,51 @@ local function towerInterior(parent, at, entranceSide)
 			end
 		end
 	end
-	-- Rear landing and east-side guardroom, above unused ground space.
-	floor("Lower guard landing", -10.4, 10.4, -10.4, -7.2, 8)
-	floor("Lower guardroom floor", 3.2, 10.4, -7.2, 7.2, 8)
-	guard("Lower guardroom parapet", 3.2, -7.2, 3.2, 7.2, 8)
-	guard("Lower guardroom parapet", 3.2, 7.2, 10.4, 7.2, 8)
-	guard("Lower landing edge", -10.4, -7.2, -8.8, -7.2, 8)
-	guard("Lower landing edge", -3.6, -7.2, -2.6, -7.2, 8)
-	guard("Lower landing edge", 2.6, -7.2, 3.2, -7.2, 8)
-	-- Upper guardroom sits over the first flight; its rear ceiling clearance is seven studs.
-	floor("Upper guard landing", -10.4, 10.4, 7.2, 10.4, 16)
-	floor("Upper guardroom floor", -10.4, -3.2, -7.2, 7.2, 16)
-	guard("Upper guardroom parapet", -3.2, -7.2, -3.2, 7.2, 16)
-	guard("Upper guardroom parapet", -10.4, -7.2, -3.2, -7.2, 16)
-	guard("Upper landing edge", -3.2, 7.2, -2.6, 7.2, 16)
-	guard("Upper landing edge", 2.6, 7.2, 3.6, 7.2, 16)
-	guard("Upper landing edge", 8.8, 7.2, 10.4, 7.2, 16)
+	-- First flight is in the middle; the second flight is on the entrance side.
+	-- Its underside is at least seven studs above ground, leaving the doorway approach clear.
+	-- Rear landing connects both flights and the outer guardroom.
+	floor("Lower guard landing", -10.4, 10.4, -10.4, -5.6, 8)
+	floor("Lower guardroom floor", 3.2, 10.4, -5.6, 5.6, 8)
+	guard("Lower guardroom parapet", 3.2, -5.6, 3.2, 5.6, 8)
+	guard("Lower guardroom parapet", 3.2, 5.6, 10.4, 5.6, 8)
+	guard("Lower landing edge", -10.4, -5.6, -8.8, -5.6, 8)
+	guard("Lower landing edge", -3.6, -5.6, -2.6, -5.6, 8)
+	guard("Lower landing edge", 2.6, -5.6, 3.2, -5.6, 8)
+	-- The upper guardroom is over the central first flight. The front landing
+	-- connects the left second flight, the middle guardroom and the right final flight.
+	floor("Upper guard landing", -10.4, 10.4, 5.6, 10.4, 16)
+	floor("Upper guardroom floor", -3.2, 3.2, -5.6, 5.6, 16)
+	guard("Upper guardroom parapet", -3.2, -5.6, -3.2, 5.6, 16)
+	guard("Upper guardroom parapet", 3.2, -5.6, 3.2, 5.6, 16)
+	guard("Upper guardroom parapet", -3.2, -5.6, 3.2, -5.6, 16)
+	guard("Upper landing edge", -10.4, 5.6, -8.8, 5.6, 16)
+	guard("Upper landing edge", -3.6, 5.6, -3.2, 5.6, 16)
+	guard("Upper landing edge", 3.2, 5.6, 3.6, 5.6, 16)
+	guard("Upper landing edge", 8.8, 5.6, 10.4, 5.6, 16)
+	local function towerLamp(x, y, z)
+		local fixture = folder(room, "Bastion wall lantern")
+		lantern(fixture, frame:PointToWorldSpace(Vector3.new(x, y, z)), 8, 0.55)
+		local light = fixture:FindFirstChildWhichIsA("PointLight", true)
+		if light then
+			light.Shadows = true
+		end
+	end
 	-- Furniture is against the sides, away from stairs, landings and doors.
-	for _, level in { { 8, 9.35 }, { 16, -9.35 } } do
+	for _, level in { { 8, 9.35 }, { 16, -2.25 } } do
 		local y, x = level[1], level[2]
 		p("Abandoned guard bench", x, y + 0.7, 1.8, 1.35, 1.4, 3.1, oak, Enum.Material.WoodPlanks, false)
 		p("Weathered supply crate", x, y + 0.9, -2.5, 1.5, 1.8, 1.6, oak, Enum.Material.WoodPlanks, false)
 		for _, dz in { -3.1, -1.9 } do
 			p("Crate iron strap", x, y + 1.02, dz, 1.56, 1.85, 0.12, iron, Enum.Material.Metal, false)
 		end
-		lantern(room, frame:PointToWorldSpace(Vector3.new(x, y + 3.6, 4.8)), 11, 0.65)
+		if y == 16 then
+			towerLamp(0, y + 3.5, 9.9)
+		else
+			towerLamp(x, y + 3.5, 3.7)
+		end
 	end
 	-- One ground lamp beside the doorway, not beneath any flight.
-	lantern(room, frame:PointToWorldSpace(Vector3.new(3.8, 4.4, 10)), 10, 0.65)
+	towerLamp(9.6, 3.5, 9.4)
 end
 
 local function walkTower(parent, at, links, entranceSide, entranceOffset, seed)
@@ -593,7 +629,28 @@ local function walkTower(parent, at, links, entranceSide, entranceOffset, seed)
 			end
 		end
 	end
-	-- Guarded stairwell provides direct access to the original lookout.
+
+	-- Verify the four-stud-wide central roof lane to every linked side. The stairwell
+	-- stays outside these lanes. Query only this tower's generated collidable parts.
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { t }
+	local directions =
+		{ Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0) }
+	local clear = true
+	for index, direction in ipairs(directions) do
+		if links[index] then
+			local center = at + direction * 6.5 + Vector3.new(0, 27.1, 0)
+			local cf = CFrame.lookAt(center, center + direction)
+			for _, hit in workspace:GetPartBoundsInBox(cf, Vector3.new(4, 6, 13), params) do
+				if hit.CanCollide then
+					clear = false
+					warn("[Origins17.8.3.3] Roof lane obstruction", at, index, hit.Name)
+				end
+			end
+		end
+	end
+	t:SetAttribute("RoofLaneClear", clear)
 end
 local function walkGate(parent, at, yaw, title)
 	local g = folder(parent, title)
@@ -672,39 +729,101 @@ local function walkGate(parent, at, yaw, title)
 	end
 	p("Raised portcullis cross rail", 0, 20.4, 0, 15, 0.25, 0.25, iron, Enum.Material.Metal, false)
 end
+-- [Origins17.8.3.5] Exterior stairs with clear ground-level circulation.
 local function wallStairs(parent, side, startZ)
 	local s = folder(parent, "Ground to rampart stone stair")
-	local x = side * 166
-	-- 48 treads: half-stud rise, one-stud run. Support extends below existing grade.
+	local x = side * 160
+	local endZ = startZ + 48
+	local run = 40 / 48
+	local footZ = endZ - 40
+	local landingZ = endZ + 3
+	-- Keep the original parapet opening at the upper landing. Shorten the lower run
+	-- to leave a free corridor between the stair approach and the neighboring tower.
+	local terrain = workspace.Terrain
+	local lo = math.min(side * 152, side * 172)
+	local hi = math.max(side * 152, side * 172)
+	local ground = Region3.new(Vector3.new(lo, -8, footZ - 10), Vector3.new(hi, 4, endZ + 6)):ExpandToGrid(4)
+	terrain:ReplaceMaterial(ground, 4, Enum.Material.Grass, Enum.Material.Ground)
+	local clearance = Region3.new(Vector3.new(lo, 0, footZ - 10), Vector3.new(hi, 4, endZ + 6))
+		:ExpandToGrid(4)
+	terrain:FillBlock(clearance.CFrame, clearance.Size, Enum.Material.Air)
+	masonry(s, "Paved stair entrance", x, -0.375, footZ - 5, 10, 1.25, 10, trim)
 	for i = 1, 48 do
 		local top = i * 0.5
-		masonry(s, "Stone stair tread", x, (top - 0.9) / 2, startZ + i - 0.5, 8, top + 0.9, 1.02, stone)
+		masonry(
+			s,
+			"Stone stair tread",
+			x,
+			(top - 0.9) / 2,
+			footZ + (i - 0.5) * run,
+			8,
+			top + 0.9,
+			run + 0.02,
+			stone
+		)
 	end
-	local endZ = startZ + 48
-	local landingZ = endZ + 3
-	masonry(s, "Connected stair landing", side * 169.5, 23.5, landingZ, 15, 1, 6, trim)
-	masonry(s, "Landing end guard", side * 166, 25.35, landingZ + 2.65, 8, 2.7, 0.7, stone)
-	masonry(s, "Landing inner guard", side * 162.35, 25.35, landingZ, 0.7, 2.7, 6, stone)
-	-- Sloping rail on both sides, outside the walking width. End before the turn onto the wall.
+	-- 22-stud bridge spans from stair to existing 12-stud wall deck.
+	masonry(s, "Connected stair landing", side * 166, 23.5, landingZ, 22, 1, 6, trim)
+	masonry(s, "Landing end guard", side * 162.5, 25.35, landingZ + 2.65, 15, 2.7, 0.7, stone)
+	masonry(s, "Landing inner guard", side * 155.35, 25.35, landingZ, 0.7, 2.7, 6, stone)
 	for _, edge in { -1, 1 } do
-		local a = Vector3.new(x + edge * 4.2, 1.8, startZ)
+		local a = Vector3.new(x + edge * 4.2, 1.8, footZ)
 		local b = Vector3.new(x + edge * 4.2, 25.8, endZ)
-		local cf = CFrame.lookAt((a + b) / 2, b)
 		part(
 			s,
 			"Stone stair side rail",
-			cf,
+			CFrame.lookAt((a + b) / 2, b),
 			Vector3.new(0.65, 1.5, (b - a).Magnitude),
 			trim,
 			Enum.Material.Cobblestone,
 			true
 		)
 		for i = 0, 6 do
-			local z = startZ + i * 7.5
-			masonry(s, "Stair rail support", x + edge * 4.2, i * 3.75 + 0.85, z, 0.65, 1.7, 0.65, stone)
+			masonry(
+				s,
+				"Stair rail support",
+				x + edge * 4.2,
+				i * 3.75 + 0.85,
+				footZ + i * 7.5 * run,
+				0.65,
+				1.7,
+				0.65,
+				stone
+			)
 		end
 	end
-	lantern(s, Vector3.new(x - side * 4.8, 3, startZ + 1))
+	-- No freestanding posts or low lights in the walking area. Attach a small,
+	-- noncolliding bracket to the inner wall face, well above head level.
+	local lampZ = footZ - 3
+	block(
+		s,
+		"Stair wall lantern bracket",
+		side * 169.65,
+		8.15,
+		lampZ,
+		1.3,
+		0.22,
+		0.24,
+		iron,
+		Enum.Material.Metal,
+		false
+	)
+	lantern(s, Vector3.new(side * 168.9, 7.55, lampZ), 14, 0.65)
+	s:SetAttribute("ExteriorStairRevision", "17.8.3.5")
+	-- Check the actual collision volume over the paved approach, excluding the
+	-- ground and the first tread. Include neighboring tower and wall geometry.
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { parent }
+	local clear = true
+	for _, hit in workspace:GetPartBoundsInBox(CFrame.new(x, 3.6, footZ - 5), Vector3.new(7.5, 6, 9), params) do
+		if hit.CanCollide then
+			clear = false
+			warn("[Origins17.8.3.5] Approach obstruction", side, startZ, hit.Name)
+		end
+	end
+	s:SetAttribute("ExteriorApproachClear", clear)
+	print("[Origins17.8.3.5] Exterior stair approach", side, startZ, if clear then "CLEAR" else "BLOCKED")
 end
 local function defenses(parent)
 	local walls = folder(parent, "Fallen kingdom outer fortifications")
@@ -971,10 +1090,10 @@ local function clearFortressVegetation(root)
 			or overlap(162, 190, -234, 258)
 			or overlap(-190, 190, -234, -206)
 			or overlap(-190, 190, 230, 258)
-			or overlap(-172, -160, -85, -27)
-			or overlap(160, 172, -85, -27)
-			or overlap(-172, -160, 153, 211)
-			or overlap(160, 172, 153, 211)
+			or overlap(-172, -152, -92, -27)
+			or overlap(152, 172, -92, -27)
+			or overlap(-172, -152, 144, 211)
+			or overlap(152, 172, 144, 211)
 	end
 	local count = 0
 	for _, obj in root:GetDescendants() do
@@ -1004,6 +1123,110 @@ local function clearFortressVegetation(root)
 		end
 	end
 	print("[Origins17.8.3-hotfix] Decorative trees cleared from outer defenses:", count)
+end
+
+-- Runtime evidence from the generated world, not just the source file.
+local function auditFortress(root, defensesFolder)
+	local towers, floors, treads, lamps, grassVoxels = 0, 0, 0, 0, 0
+	for _, obj in defensesFolder:GetDescendants() do
+		if obj:IsA("Folder") and obj:GetAttribute("FortressRevision") == "17.8.3.1" then
+			towers += 1
+			local floorPart = obj:FindFirstChild("Bastion ground flagstones")
+			if floorPart and floorPart:IsA("BasePart") and floorPart.CanCollide then
+				floors += 1
+				local at = floorPart.Position
+				local region = Region3.new(at + Vector3.new(-8, -4, -8), at + Vector3.new(8, 4, 8))
+					:ExpandToGrid(4)
+				local materials, occupancy = workspace.Terrain:ReadVoxels(region, 4)
+				for i, column in ipairs(materials) do
+					for j, row in ipairs(column) do
+						for k, material in ipairs(row) do
+							if material == Enum.Material.Grass and occupancy[i][j][k] > 0 then
+								grassVoxels += 1
+							end
+						end
+					end
+				end
+			end
+			for _, child in obj:GetChildren() do
+				if child.Name == "Internal stone stair tread" then
+					treads += 1
+				end
+				if child.Name == "Bastion wall lantern" then
+					lamps += 1
+				end
+			end
+		end
+	end
+	root:SetAttribute("FortressRevision", "17.8.3.1")
+	root:SetAttribute("FortressTowerCount", towers)
+	root:SetAttribute("FortressStoneFloorCount", floors)
+	root:SetAttribute("FortressGrassVoxelCount", grassVoxels)
+	local report = string.format(
+		"[Origins17.8.3.1] towers=%d floors=%d stairs=%d lamps=%d grassVoxels=%d",
+		towers,
+		floors,
+		treads,
+		lamps,
+		grassVoxels
+	)
+	if towers == 20 and floors == 20 and treads == 960 and lamps == 60 and grassVoxels == 0 then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
+-- [Origins17.8.3.6] Sample the actual floor and terrain independently after generation.
+local function auditTowerFloors(root, defensesFolder)
+	local total, clear = 0, 0
+	local terrainParams = RaycastParams.new()
+	terrainParams.FilterType = Enum.RaycastFilterType.Include
+	terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+	local floorParams = RaycastParams.new()
+	floorParams.FilterType = Enum.RaycastFilterType.Include
+	for _, obj in defensesFolder:GetDescendants() do
+		if obj:IsA("BasePart") and obj.Name == "Bastion ground flagstones" then
+			total += 1
+			floorParams.FilterDescendantsInstances = { obj }
+			local top = obj.Position.Y + obj.Size.Y / 2
+			local ok = obj.CanCollide and obj.CanQuery and math.abs(top - 0.5) < 0.01
+			for _, dx in { -8, 0, 8 } do
+				for _, dz in { -8, 0, 8 } do
+					local start = Vector3.new(obj.Position.X + dx, top + 3, obj.Position.Z + dz)
+					local down = Vector3.new(0, -12, 0)
+					local slab = workspace:Raycast(start, down, floorParams)
+					local terrain = workspace:Raycast(start, down, terrainParams)
+					if
+						not slab
+						or slab.Instance ~= obj
+						or math.abs(slab.Position.Y - top) > 0.05
+						or (terrain and terrain.Position.Y >= top - 0.15)
+					then
+						ok = false
+						warn(
+							"[Origins17.8.3.6] Floor sample obstructed",
+							obj.Position,
+							dx,
+							dz,
+							if terrain then terrain.Position.Y else "no terrain hit"
+						)
+					end
+				end
+			end
+			obj:SetAttribute("FloorSurfaceClear", ok)
+			if ok then
+				clear += 1
+			end
+		end
+	end
+	root:SetAttribute("FortressClearStoneFloors", clear)
+	local report = string.format("[Origins17.8.3.6] Clear stone floors: %d/%d (expected 20)", clear, total)
+	if clear == 20 and total == 20 then
+		print(report)
+	else
+		warn(report)
+	end
 end
 
 function Kingdom.build(world)
@@ -1039,6 +1262,25 @@ function Kingdom.build(world)
 	citadel(group)
 	market(root, group)
 	clearFortressVegetation(root)
+	auditFortress(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
+	auditTowerFloors(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
+	local total, clear = 0, 0
+	local fortifications = assert(group:FindFirstChild("Fallen kingdom outer fortifications"))
+	for _, obj in fortifications:GetChildren() do
+		if obj:GetAttribute("RoofLaneClear") ~= nil then
+			total += 1
+			if obj:GetAttribute("RoofLaneClear") then
+				clear += 1
+			end
+		end
+	end
+	local message = string.format("[Origins17.8.3.3] Clear central roof lanes: %d/%d towers", clear, total)
+	if total == 20 and clear == 20 then
+		print(message)
+	else
+		warn(message)
+	end
+
 	print("[Origins17.6] Fallen kingdom ridges, outer gates, ruined citadel and market generated")
 end
 return Kingdom

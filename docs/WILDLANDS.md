@@ -313,3 +313,28 @@ Existing 26-stud hollow bastions now have three internal stair flights with 16 h
 ### Update 17.8.3 hotfix - Outer bastion cleanup
 
 Stone ground floors, local terrain grass removal and tower interior clearance, three separated low-intensity lamps per tower, wider roof stairwell, and narrow decorative vegetation exclusions along the existing outer defenses. No changes to registered resource trees, citadel, portal, wall axes or quests.
+
+
+### Update 17.8.3.1 — audited fortress repair
+
+Reworked 26-stud bastion stair flights and landings, four-piece roof with wide bypasses, full-footprint stone flooring and local terrain clearance, one shadowed wall lantern per level, and decorative tree spawn exclusion. Server reports tower, floor, stair, lamp and grass voxel counts. No quest or resource changes.
+
+
+### Update 17.8.3.3 — unobstructed roof routes
+
+Rotated bastion stairwells to the exterior side, keeping connected central rampart routes clear. Reordered the first two stair flights to retain ground access. Roof safety guards retained; per-tower central-lane collision audit added.
+
+
+### Update 17.8.3.4 — exterior stair approaches
+
+Moved all four exterior stair flights clear of the battered wall foundation, paved the approaches, cleared local native grass, widened the top landings, and mounted entry lanterns on posts. Existing tower interiors, gatehouses and surrounding meadow retained.
+
+
+### Update 17.8.3.5 — exterior stair approaches
+
+Shortened the four exterior stair runs to 40 studs while preserving 24-stud rise and the existing landing locations. Moved the stair lanes inward to X=±160, removed freestanding lantern posts, mounted lights high on the wall, and added an approach collision audit. Existing tower interiors and gatehouses retained.
+
+
+### Update 17.8.3.6 — tower stone floors
+
+Deepened all bastion floor slabs without changing the Y=0.5 threshold. Lowered the near-surface terrain below the slab and added a nine-point terrain/floor raycast audit per tower. Preserves stairs, roof openings, exterior approaches and other terrain.

@@ -49,6 +49,29 @@ function Scenery.disk(parent, name, pos, rx, rz, color, material)
 	)
 end
 function Scenery.tree(parent, pos, scale, variant)
+	-- [Origins17.8.3.1] Keep decorative trunks AND crowns clear of fortress geometry.
+	-- Conservative horizontal radius includes all branches; resource trees use a separate builder.
+	local radius = 12 * scale
+	local function overlaps(x1, x2, z1, z2)
+		return pos.X + radius >= x1 and pos.X - radius <= x2 and pos.Z + radius >= z1 and pos.Z - radius <= z2
+	end
+	if
+		pos.Y < 36
+		and pos.Y > -12
+		and (
+			overlaps(-190, -162, -234, 258)
+			or overlaps(162, 190, -234, 258)
+			or overlaps(-190, 190, -234, -206)
+			or overlaps(-190, 190, 230, 258)
+			or overlaps(-172, -152, -92, -27)
+			or overlaps(152, 172, -92, -27)
+			or overlaps(-172, -152, 144, 211)
+			or overlaps(152, 172, 144, 211)
+		)
+	then
+		return
+	end
+
 	local m = Instance.new("Model")
 	m.Name = if variant == 1 then "Silverleaf tree" else "Old meadow oak"
 	m.Parent = parent
