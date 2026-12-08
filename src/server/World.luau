@@ -5,6 +5,8 @@ local Highlands = require(script.Parent.Highlands)
 local DarkHomelands = require(script.Parent.DarkHomelands)
 local Resources = require(script.Parent.ResourceLandscape)
 local AshenHollow = require(script.Parent.AshenHollow)
+local FallenKingdom = require(script.Parent.FallenKingdom)
+local CentralFracture = require(script.Parent.CentralFracture)
 local Landscape = require(script.Parent.Landscape)
 local SiteGround = require(script.Parent.SiteGround)
 local GrimhornTerrain = require(script.Parent.GrimhornTerrain)
@@ -103,8 +105,8 @@ function World.build()
 		awakeningSpawn = AshenHollow.Arrival,
 	}
 	AshenHollow.ground(root)
-	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(-34, 0.25, 15), 15)
-	road(root, Vector3.new(34, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
+	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(-58, 0.25, 15), 15)
+	road(root, Vector3.new(48, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
 	road(root, Vector3.new(0, 0.28, 228), Vector3.new(0, 0.28, 82), 14)
 	road(root, Vector3.new(0, 0.28, -92), Vector3.new(0, 0.28, -190), 14)
 
@@ -239,33 +241,7 @@ function World.build()
 			{ position = Vector3.new(pos.X, 3, -100), kind = if elf then "Forest Wraith" else "Stone Golem" }
 		)
 	end
-	self.portal = World.part(
-		root,
-		"Fractured Gate",
-		Vector3.new(10, 15, 1.2),
-		Vector3.new(0, 7.5, -190),
-		Color3.fromRGB(120, 79, 165),
-		Enum.Material.Neon
-	)
-	self.portal.Transparency = 0.3
-	self.portal.CanCollide = false
-	World.label(self.portal, "THE FIRST FRACTURE\nOffer 3 common mana stones")
-	for _, x in { -8, 8 } do
-		local p = World.part(root, "Runic gate pillar", Vector3.new(4, 20, 5), Vector3.new(x, 10, -190))
-		p.CFrame *= CFrame.Angles(0, 0, x * 0.007)
-		for i = 1, 3 do
-			Scenery.part(
-				root,
-				"Gate sigil",
-				Vector3.new(0.8, 1.4, 0.15),
-				CFrame.new(x, 3 + i * 4, -192.6) * CFrame.Angles(0, 0, 0.6),
-				Color3.fromRGB(184, 132, 224),
-				Enum.Material.Neon,
-				false
-			)
-		end
-	end
-	World.part(root, "Gate lintel", Vector3.new(21, 3, 6), Vector3.new(0, 20, -190))
+	CentralFracture.build(self, World)
 	self.arena = Vector3.new(0, 4, -400)
 	World.part(
 		root,
@@ -320,7 +296,11 @@ function World.build()
 	Resources.build(self, World)
 	Landscape.build(self)
 	GrimhornTerrain.build(self)
+
 	SiteGround.build(self, World)
+	AshenHollow.finishBlackridge()
+	FallenKingdom.build(self)
+	CentralFracture.finish()
 	self.clanMarkets = GrimhornMarket.build(self, World)
 	GrimhornRoutines.start(self)
 	return self

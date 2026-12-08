@@ -268,3 +268,48 @@ The Church of Origins retains its entrance and raised foundation but grows north
 ### Update 17.2.1 - verified church constructor repair
 
 Replaces the old fortress construction block with the garden approach, retains the awakening altar and stairs, and loads the sanctuary details and bourdon. Protects the new forecourt and tower footprints. Studio Output must show [Origins17.2.1] after server startup.
+
+
+### Update 17.3 - raised Origins terrace and accessible bourdon
+
+The Church of Origins now uses an 88 x 88 stud continuous masonry terrace, twelve broad entrance steps and a taller churchyard gate. The existing bronze bourdon moves into a hollow front-left tower, with six switchback flights, 84 treads, landings and safety rails. The bell is decorative; no sound asset or ringing action was introduced. Existing awakening and altar logic remain unchanged.
+
+
+### Update 17.4 - continuous village grade and enclosed churchyard
+
+Ashen Hollow street shoulders and lawns now share the same flat support elevation. The churchyard perimeter follows the raised terrace sides and rear, and the front garden sides join the existing gate fence. The chapel and market routes pass outside the enclosure. The existing belfry, stair flights and awakening altar are unchanged.
+
+
+### Update 17.4.1 - native grass and level village roads
+
+Restores native Terrain grass in Ashen Hollow's open meadow cells. Protected village roads and foundations retain their flush solid supports without excavating air trenches; grass and road terrain use one common grade. The ditch, pond exclusions and outlying underground foundations retain their existing behavior. Church terrace, enclosure, belfry and all gameplay remain unchanged.
+
+
+### Update 17.5 - Blackridge Cavern and Last Light Cemetery
+
+Blackridge now has a localized natural voxel rock ridge, supported mine entrance, decorative cart and rails, and its original survey tablet. The separate Last Light Cemetery has a complete iron-and-stone boundary, open gate, eight raised graves, a sealed mausoleum, lanterns and a central path. No new resource rewards or quest interactions are added. The church terrace and existing native grass grading are retained.
+
+
+### Update 17.6 - Fallen Kingdom
+
+Ashen Hollow occupies the remains of an old kingdom. Blackridge is backed by voxel mountain ridges; outer curtain walls have four open road gates and a distant ruined citadel overlooks the region. Mara and the forge receive decorative workshop details, with unchanged interactions. The royal citadel is a scenery landmark, not yet an explorable dungeon. Existing Church of Origins, cemetery, Blackridge tablet, First Fracture and native village grade remain unchanged.
+
+
+### Update 17.7 - The central First Fracture
+
+The original Fractured Gate moves from (0, -190) to (0, 94) in the central village junction. A 36-stud damaged stone plaza, split lintel, radial cracks, scorched stone and inert rift glass tell the story of the Great Fracture. The original three-stone offering, arena and exit remain unchanged; the Ancestral Gate remains separate. Native terrain height and occupancy are preserved.
+
+
+### Update 17.8.1 - Accessible outer ramparts
+
+Outer defenses retain the four 17.6 gate coordinates. Curtain walls have 24-stud-high continuous decks, edge parapets, corbels and 16-stud foundations. Four 48-tread stairs connect the meadow to the ramparts and all four gate bridges and bastion lookout decks. Bastion lower shells are hollow with ground entrances, but multistory tower interiors, bent gate passages, moats and the explorable citadel are later phases. No new terrain elevation, gameplay mechanics, or church/cave/plaza changes.
+
+
+### Update 17.8.2 - Multistory outer bastions
+
+Existing 26-stud hollow bastions now have three internal stair flights with 16 half-stud treads each, Y=8 and Y=16 guard landings and guardrooms, arrow slits, lanterns, benches and crates. A guarded roof opening connects to the original Y=24 lookout and wall walks. Existing ground door openings, perimeter parapets, fortress stairs, gatehouse bridges, citadel, terrain and gameplay remain unchanged. The citadel and higher watchtowers are separate later phases.
+
+
+### Update 17.8.3 hotfix - Outer bastion cleanup
+
+Stone ground floors, local terrain grass removal and tower interior clearance, three separated low-intensity lamps per tower, wider roof stairwell, and narrow decorative vegetation exclusions along the existing outer defenses. No changes to registered resource trees, citadel, portal, wall axes or quests.

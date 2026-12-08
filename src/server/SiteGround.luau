@@ -12,11 +12,132 @@ local dirt = Color3.fromRGB(110, 99, 77)
 -- Protect actual built footprints from voxel interpolation and terrain grass.
 -- A flush, embedded support surface replaces only the upper terrain within each footprint.
 -- Coordinates are aligned to the four-stud voxel grid so the outside ground stays intact.
-local function level(parent, name, x1, x2, z1, z2, material, color)
+-- Update 17.4.1: native terrain on a common grade. Grass must be Terrain,
+-- not a Grass-material BasePart, for Roblox's grass decoration to render.
+-- Update 17.4.2: terrain density and structural foundations share one datum.
+-- Solid site supports finish at Y=0.15. Keep the actual grass/ground surface
+-- just below that datum, rather than assuming FillBlock's nominal top is its
+-- smoothed collision surface. The same density is used for both materials.
+local function writeGrade(x1, x2, z1, z2, material, top)
+	local bottom, ceiling = -12, 8
+	local region = Region3.new(Vector3.new(x1, bottom, z1), Vector3.new(x2, ceiling, z2))
+	local nx, ny, nz = (x2 - x1) / 4, (ceiling - bottom) / 4, (z2 - z1) / 4
+	local materials, occupancy = {}, {}
+	for x = 1, nx do
+		local mColumn, oColumn = {}, {}
+		materials[x], occupancy[x] = mColumn, oColumn
+		for y = 1, ny do
+			local fill = math.clamp((top - (bottom + (y - 1) * 4)) / 4, 0, 1)
+			mColumn[y] = table.create(nz, if fill > 0 then material else Enum.Material.Air)
+			oColumn[y] = table.create(nz, fill)
+		end
+	end
+	workspace.Terrain:WriteVoxels(region, 4, materials, occupancy)
+end
+
+local function gradeRay()
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { workspace.Terrain }
+	ray.IgnoreWater = true
+	return ray
+end
+
+local function gradeHeight(ray, x, z)
+	local hit = workspace:Raycast(Vector3.new(x, 12, z), Vector3.new(0, -28, 0), ray)
+	return if hit then hit.Position.Y else nil
+end
+
+local gradeTop = -2
+local function calibrateGrade()
+	-- This flat test patch is within the village meadow, well away from the
+	-- pond and ditch. Restore its original voxels before the real grade pass.
+	local terrain = workspace.Terrain
+	local region = Region3.new(Vector3.new(-112, -12, 40), Vector3.new(-88, 8, 64))
+	local oldMaterials, oldOccupancy = terrain:ReadVoxels(region, 4)
+	local ray = gradeRay()
+	local target = -0.12
+	local low, high = -6, 0
+	local best, bestError = -2, math.huge
+	local ok, failure = pcall(function()
+		for _ = 1, 8 do
+			local candidate = (low + high) / 2
+			writeGrade(-112, -88, 40, 64, Enum.Material.Ground, candidate)
+			local actual = gradeHeight(ray, -100, 52)
+			if actual then
+				local err = math.abs(actual - target)
+				if actual <= 0.04 and err < bestError then
+					best, bestError = candidate, err
+				end
+				if actual > target then
+					high = candidate
+				else
+					low = candidate
+				end
+			else
+				low = candidate
+			end
+		end
+	end)
+	terrain:WriteVoxels(region, 4, oldMaterials, oldOccupancy)
+	if ok and bestError < math.huge then
+		gradeTop = best
+		print(
+			string.format(
+				"[Origins17.4.2] Native ground grade calibrated: voxel top %.3f, measured error %.3f",
+				gradeTop,
+				bestError
+			)
+		)
+	else
+		gradeTop = -2
+		warn(
+			"[Origins17.4.2] Terrain calibration unavailable; using conservative density. "
+				.. tostring(failure)
+		)
+	end
+end
+
+local function terrainGrade(x1, x2, z1, z2, material)
+	writeGrade(x1, x2, z1, z2, material, gradeTop)
+end
+
+-- Measure the resulting terrain at building and road sites, not at elevated
+-- floor parts. Reports deviations without modifying the player or structures.
+local function auditVillageGrade()
+	if not RunService:IsStudio() then
+		return
+	end
+	local ray = gradeRay()
+	local checked, issues = 0, 0
+	local function probe(x, z, name)
+		checked += 1
+		local y = gradeHeight(ray, x, z)
+		if not y or y > 0.12 or y < -0.8 then
+			issues += 1
+			warn(string.format("[Origins17.4.2] Grade deviation: %s at (%g,%g): %s", name, x, z, tostring(y)))
+		end
+	end
+	for i, home in HollowPlan.Houses do
+		probe(home[1], home[2], "Cottage " .. i)
+	end
+	probe(37, 42, "Mara stall")
+	probe(0, 58, "Church approach")
+	probe(0, 0, "Church foundation")
+	probe(-73, 106, "West residential road")
+	probe(-100, 52, "Meadow")
+	print(string.format("[Origins17.4.2] Village terrain probes: %d checked, %d warnings", checked, issues))
+end
+
+local function level(parent, name, x1, x2, z1, z2, material, color, keepTerrain)
 	x1, z1 = math.floor(x1 / 4) * 4, math.floor(z1 / 4) * 4
 	x2, z2 = math.ceil(x2 / 4) * 4, math.ceil(z2 / 4) * 4
 	local x, z = (x1 + x2) / 2, (z1 + z2) / 2
-	workspace.Terrain:FillBlock(CFrame.new(x, 2, z), Vector3.new(x2 - x1, 12, z2 - z1), Enum.Material.Air)
+	if keepTerrain then
+		terrainGrade(x1, x2, z1, z2, material)
+	else
+		workspace.Terrain:FillBlock(CFrame.new(x, 2, z), Vector3.new(x2 - x1, 12, z2 - z1), Enum.Material.Air)
+	end
 	return Scenery.part(
 		parent,
 		name,
@@ -265,15 +386,15 @@ local function audit(world)
 end
 
 function SiteGround.build(world, World)
+	calibrateGrade()
 	local parent = Instance.new("Folder")
 	parent.Name, parent.Parent = "Protected site foundations", world.root
 	-- Built footprints only. Do not fill the defensive ditch, ponds, open meadows or rivers.
 	-- These pads end at Y=0.15, below the original slabs, tiles and raised floors.
 	local sites = {
-		{ "Castle courtyard support", -32, 32, -60, 24 },
+		{ "Castle courtyard support", -48, 48, -68, 40 },
 		{ "Church forecourt ground", -32, 32, 24, 52 },
 		{ "Church approach ground", -8, 8, 52, 84 },
-		{ "Bourdon tower ground", -8, 8, -76, -60 },
 		{ "Chapel and front stair support", -70, -46, -32, 8 },
 		{ "Market approach", 28, 48, 36, 52 },
 		{ "Forge and cart approach", 12, 40, 60, 76 },
@@ -304,7 +425,7 @@ function SiteGround.build(world, World)
 		for z = math.floor(z1 / 4), math.ceil(z2 / 4) - 1 do
 			cells[z] = cells[z] or {}
 			for x = math.floor(x1 / 4), math.ceil(x2 / 4) - 1 do
-				cells[z][x] = true
+				cells[z][x] = "ground"
 			end
 		end
 	end
@@ -330,18 +451,62 @@ function SiteGround.build(world, World)
 	reserve(-8, 8, -192, -88)
 	-- The plaza is circular, but its flush ground support also covers the three stair approaches.
 	reserve(12, 72, 88, 152)
-	-- Coalesce cells into nonoverlapping rectangles (far fewer parts than a voxel grid).
+
+	-- Protect the four arterial road surfaces from terrain grass. These are
+	-- the actual World.build road extents from Update 17.4, plus the old north
+	-- route. Reserve only the road widths; leave adjacent meadow as grass.
+	reserve(-290, -58, 7.5, 22.5)
+	reserve(48, 290, 7.5, 22.5)
+	reserve(-7, 7, -190, -92)
+	-- Existing site/road cells retain their flush support, but no longer
+	-- excavate an air trench in this surface zone. Other cells stay native grass.
+	local function meadow(x1, x2, z1, z2)
+		for z = math.floor(z1 / 4), math.ceil(z2 / 4) - 1 do
+			cells[z] = cells[z] or {}
+			for x = math.floor(x1 / 4), math.ceil(x2 / 4) - 1 do
+				-- Keep the same exclusions used by 17.4 for the defensive ditch
+				-- and the irregular east pond. No fill is applied to these cells.
+				local ditch = x >= 17 and x < 22 and z >= -15 and z < -2
+				local pond = x >= 22 and z >= 20 and z < 36
+				if not ditch and not pond then
+					cells[z][x] = if cells[z][x] == "ground" or cells[z][x] == "villageGround"
+						then "villageGround"
+						else "grass"
+				end
+			end
+		end
+	end
+	meadow(-120, 144, -92, 228)
+	meadow(-292, -120, 4, 28)
+	meadow(144, 292, 4, 28)
+	meadow(-12, 12, -192, -92)
+	local grassCells, gradeCells = 0, 0
+
+	reserve(-92, -86, -36, 12)
+	reserve(-100, -96, -32, 0)
+	reserve(-80, -76, -32, 0)
+	reserve(-96, -82, -48, -34)
+	-- Reclassify these new reserves inside the already graded meadow, rather than excavating.
+	for z = math.floor(-48 / 4), math.ceil(12 / 4) - 1 do
+		for x = math.floor(-104 / 4), math.ceil(-74 / 4) - 1 do
+			if cells[z] and cells[z][x] == "ground" then
+				cells[z][x] = "villageGround"
+			end
+		end
+	end
+	-- Coalesce only adjacent cells with the same surface material.
 	for z = -40, 180 do
 		for x = -90, 90 do
 			if cells[z] and cells[z][x] then
+				local surface = cells[z][x]
 				local endX, endZ = x + 1, z + 1
-				while cells[z][endX] do
+				while cells[z][endX] == surface do
 					endX += 1
 				end
 				while cells[endZ] do
 					local full = true
 					for cx = x, endX - 1 do
-						if not cells[endZ][cx] then
+						if cells[endZ][cx] ~= surface then
 							full = false
 							break
 						end
@@ -356,19 +521,39 @@ function SiteGround.build(world, World)
 						cells[cz][cx] = nil
 					end
 				end
-				level(
-					parent,
-					"Flush site support",
-					x * 4,
-					endX * 4,
-					z * 4,
-					endZ * 4,
-					Enum.Material.Ground,
-					dirt
-				)
+				if surface == "grass" then
+					-- Restore native grass in the entire rectangle. No BasePart
+					-- covers the grass and no neighboring voids are carved.
+					terrainGrade(x * 4, endX * 4, z * 4, endZ * 4, Enum.Material.Grass)
+					grassCells += (endX - x) * (endZ - z)
+				else
+					local village = surface == "villageGround"
+					level(
+						parent,
+						"Flush site support",
+						x * 4,
+						endX * 4,
+						z * 4,
+						endZ * 4,
+						Enum.Material.Ground,
+						dirt,
+						village
+					)
+					if village then
+						gradeCells += (endX - x) * (endZ - z)
+					end
+				end
 			end
 		end
 	end
+	print(
+		string.format(
+			"[Origins17.4.1] Native grass restored: %d cells; level protected road/site cells: %d",
+			grassCells,
+			gradeCells
+		)
+	)
+	auditVillageGrade()
 	-- The old rectangular return blocks are now arches in all five regions.
 	local gates = Instance.new("Folder")
 	gates.Name, gates.Parent = "Homeland return gates", world.root

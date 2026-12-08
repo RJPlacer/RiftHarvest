@@ -137,7 +137,7 @@ function Church.build(parent)
 	local function p(name, x, y, z, w, h, d, shade, solid, material, rotation)
 		return block(nave, name, Vector3.new(x, y, z), Vector3.new(w, h, d), shade, solid, material, rotation)
 	end
-	-- The existing court raises this entire model by 3.2 studs after construction.
+	-- The existing court raises this entire model by 5.2 studs after construction.
 	-- Excavate only the extended church footprint; the masonry foundation supports it.
 	workspace.Terrain:FillBlock(CFrame.new(0, 2, -20), Vector3.new(44, 12, 76), Enum.Material.Air)
 	p("Nave floor", 0, 0.17, -20.5, 44, 0.8, 74, stone, true, Enum.Material.Slate)
@@ -184,7 +184,14 @@ function Church.build(parent)
 			end
 		end
 		for _, z in { 8, -4, -16, -28, -40, -52 } do
-			p("Nave masonry wall", x, 4.3, z, 1.9, 7.5, 12.05, stone, true)
+			if side == -1 and z == 8 then
+				for _, edge in { -1, 1 } do
+					p("Bell stair doorway jamb", x, 4.3, z + edge * 4.65, 1.9, 7.5, 2.75, stone, true)
+				end
+				p("Bell stair doorway lintel", x, 7.7, z, 1.9, 0.7, 6.6, stone, true)
+			else
+				p("Nave masonry wall", x, 4.3, z, 1.9, 7.5, 12.05, stone, true)
+			end
 			p("Clerestory stone", x, 22.4, z, 1.9, 7.5, 12.05, slate, true)
 			for _, edge in { -1, 1 } do
 				p("Tall lancet jamb", x, 13.4, z + edge * 4.68, 1.95, 11, 2.7, stone, true)
@@ -206,29 +213,33 @@ function Church.build(parent)
 					false
 				)
 			end
-			p("Exterior flying buttress foot", side * 24, 4.6, z + 2, 2.3, 8.1, 2.5, slate, true)
-			line(
-				nave,
-				"Flying church buttress",
-				Vector3.new(side * 24, 8.6, z + 2),
-				Vector3.new(x, 20.2, z + 2),
-				1.4,
-				2,
-				stone
-			)
+			if not (side == -1 and (z == 8 or z == -4)) then
+				p("Exterior flying buttress foot", side * 24, 4.6, z + 2, 2.3, 8.1, 2.5, slate, true)
+				line(
+					nave,
+					"Flying church buttress",
+					Vector3.new(side * 24, 8.6, z + 2),
+					Vector3.new(x, 20.2, z + 2),
+					1.4,
+					2,
+					stone
+				)
+			end
 			-- Decorative continuous longitudinal stone course.
-			p(
-				"Interior dado course",
-				x - side * 1.07,
-				6.9,
-				z,
-				0.24,
-				0.48,
-				12,
-				worn,
-				false,
-				Enum.Material.Limestone
-			)
+			if not (side == -1 and z == 8) then
+				p(
+					"Interior dado course",
+					x - side * 1.07,
+					6.9,
+					z,
+					0.24,
+					0.48,
+					12,
+					worn,
+					false,
+					Enum.Material.Limestone
+				)
+			end
 		end
 		-- Two continuous roof slopes; no open seams across the nave.
 		p(

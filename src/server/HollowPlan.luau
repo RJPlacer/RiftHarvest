@@ -14,6 +14,13 @@ Plan.Houses = {
 -- Each street has a purpose: residential, chapel, market, plaza or eastern district.
 -- { x1, z1, x2, z2, width }; all segments are axis-aligned.
 Plan.Roads = {
+	{ -117, 15, -117, -89, 6 },
+	{ -89, 15, -89, 5, 6 },
+	{ -73, 54, 0, 54, 6 },
+	{ -58, 5, -58, 54, 6 },
+	{ 0, 54, 48, 54, 7 },
+	{ 37, 47, 37, 54, 6 },
+
 	{ -73, 15, -73, 218, 10 },
 	{ -73, 40, -58, 40, 7 },
 	{ -58, 23, -58, 40, 7 },
@@ -50,6 +57,13 @@ local function inRect(x, z, x1, x2, z1, z2, margin)
 end
 
 function Plan.reserved(x, z, margin)
+	-- Central First Fracture clearing: keep random scenery off the ruined plaza.
+	if x * x + (z - 94) ^ 2 <= (18 + margin) ^ 2 then
+		return true
+	end
+	if inRect(x, z, -106, -72, -48, 5, margin) or inRect(x, z, -156, -80, -164, -84, margin) then
+		return true
+	end
 	for _, home in Plan.Houses do
 		if inRect(x, z, home[1] - 16, home[1] + 16, home[2] - 18, home[2] + 18, margin) then
 			return true
@@ -74,5 +88,6 @@ function Plan.reserved(x, z, margin)
 	return (x - Plan.PlazaX) ^ 2 + (z - Plan.PlazaZ) ^ 2 <= (28 + margin) ^ 2
 		or inRect(x, z, -8, 8, 80, 228, margin)
 		or inRect(x, z, 28, 72, 36, 68, margin)
+		or inRect(x, z, -44, 44, -64, 52, margin)
 end
 return Plan

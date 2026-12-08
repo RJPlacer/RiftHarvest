@@ -269,7 +269,7 @@ end
 
 local function court(root, world)
 	local ruins = group(root, "Castle of Origins")
-	paving(ruins, Vector3.new(0, 0.40, 84), Vector3.new(0, 0.40, 26.3), 15, 72)
+	paving(ruins, Vector3.new(0, 0.40, 84), Vector3.new(0, 0.40, 37.2), 15, 72)
 	local church = OriginsChurch.build(ruins)
 	local sanctuary = group(church, "Awakening sanctuary")
 	Scenery.disk(sanctuary, "Split altar mosaic", Vector3.new(0, 0.62, 0), 14, 11, ash, Enum.Material.Slate)
@@ -346,10 +346,11 @@ local function court(root, world)
 			child.CFrame += Vector3.new(0, 2.4, -38)
 		end
 	end
-	raiseParts(church, 3.2)
-	foundationAndStairs(ruins, 0, -20.5, 51, 74, 16.5, 10.6, 3.65, 10)
+	raiseParts(church, 5.2)
+	Sanctuary.terrace(ruins)
 	Sanctuary.garden(ruins)
-	print("[Origins17.2.1] Church garden, sanctuary and bourdon generated")
+	Sanctuary.enclosure(ruins)
+	print("[Origins17.4] level village grade and complete churchyard enclosure generated")
 end
 
 local function bridge(root)
@@ -515,6 +516,195 @@ local function townHouse(parent, name, x, z, vacant)
 	lamp(house, x + 1.8, 3, z + 5.9, Color3.fromRGB(255, 175, 96), 15)
 end
 
+-- Last Light Cemetery: separate from the chapel interior and Blackridge Cavern.
+local function cemetery(parent)
+	local yard = group(parent, "Last Light Cemetery")
+	local metal = Color3.fromRGB(48, 52, 54)
+	local moss = Color3.fromRGB(77, 97, 58)
+	local function at(name, x, y, z, w, h, d, tint, mat, solid, roll)
+		return piece(yard, name, x, y, z, w, h, d, tint, mat, solid, 0, 0, roll)
+	end
+	local function fence(a, b)
+		local len = (b - a).Magnitude
+		local frame = CFrame.lookAt((a + b) / 2, b)
+		local function rail(name, y, w, h, tint, mat)
+			Scenery.part(yard, name, Vector3.new(w, h, len), frame * CFrame.new(0, y, 0), tint, mat, true)
+		end
+		rail("Cemetery stone boundary", 0.85, 1.25, 1.7, slate, Enum.Material.Cobblestone)
+		rail("Cemetery coping", 1.8, 1.6, 0.25, pale, Enum.Material.Limestone)
+		for _, y in { 2.35, 4.75 } do
+			rail("Wrought iron horizontal rail", y, 0.19, 0.24, metal, Enum.Material.Metal)
+		end
+		local count = math.ceil(len / 1.05)
+		for i = 0, count do
+			local pos = a:Lerp(b, i / count)
+			at("Iron cemetery picket", pos.X, 3.65, pos.Z, 0.18, 3.55, 0.18, metal, Enum.Material.Metal, true)
+			at(
+				"Iron spear finial",
+				pos.X,
+				5.48,
+				pos.Z,
+				0.38,
+				0.38,
+				0.26,
+				metal,
+				Enum.Material.Metal,
+				false,
+				math.pi / 4
+			)
+		end
+		local bays = math.ceil(len / 12)
+		for i = 0, bays do
+			local pos = a:Lerp(b, i / bays)
+			at(
+				"Cemetery masonry pier",
+				pos.X,
+				2.85,
+				pos.Z,
+				1.65,
+				5.7,
+				1.65,
+				ash,
+				Enum.Material.Cobblestone,
+				true
+			)
+			at("Pier cap", pos.X, 5.85, pos.Z, 2, 0.35, 2, pale, Enum.Material.Limestone, true)
+		end
+	end
+	local function point(x, z)
+		return Vector3.new(x, 0, z)
+	end
+	fence(point(-106, 5), point(-106, -48))
+	fence(point(-106, -48), point(-72, -48))
+	fence(point(-72, -48), point(-72, 5))
+	fence(point(-106, 5), point(-95, 5))
+	fence(point(-83, 5), point(-72, 5))
+	-- Gate faces the western arterial road, not the cavern.
+	arch(yard, "Last Light cemetery arch", -89, 5, 5.7, 7.5, 2.1, 1.35)
+	plaque(yard, -89, 13.05, 6.15, "LAST LIGHT CEMETERY")
+	for _, side in { -1, 1 } do
+		local x = -89 + side * 5.7
+		at("Gate lantern mounting bracket", x, 4.9, 6.1, 0.3, 0.22, 1.35, timber, Enum.Material.Metal, false)
+		lamp(yard, x, 4.85, 6.85, Color3.fromRGB(255, 184, 100), 15)
+		for j = 0, 5 do
+			local z = 3.7 - j * 0.75
+			at("Open iron gate leaf", x, 2.8, z, 0.18, 5.1, 0.19, metal, Enum.Material.Metal, true)
+			at("Gate spear", x, 5.45, z, 0.28, 0.4, 0.28, metal, Enum.Material.Metal, false, math.pi / 4)
+		end
+		for _, y in { 0.65, 4.5 } do
+			at("Open gate rail", x, y, 1.82, 0.23, 0.24, 4.3, metal, Enum.Material.Metal, true)
+		end
+	end
+	-- Rows flank a six-stud central walkway; every plot has an exposed masonry base.
+	for _, side in { -1, 1 } do
+		for row = 1, 4 do
+			local x = if side < 0 then -98 else -78
+			local z = -4 - (row - 1) * 8
+			at("Grave masonry footing", x, 0.30, z, 3.8, 0.7, 5.8, slate, Enum.Material.Cobblestone, true)
+			at("Raised grave slab", x, 0.89, z, 3.65, 0.5, 4.9, ash, Enum.Material.Slate, true)
+			local headZ = z - 2.2
+			if row % 2 == 0 then
+				at(
+					"Stone cross upright",
+					x,
+					2.55,
+					headZ,
+					0.58,
+					3.1,
+					0.56,
+					pale,
+					Enum.Material.Limestone,
+					true
+				)
+				at("Stone cross arms", x, 3.08, headZ, 2.15, 0.54, 0.56, pale, Enum.Material.Limestone, true)
+			else
+				at("Weathered headstone", x, 2.2, headZ, 2.0, 2.4, 0.65, ash, Enum.Material.Slate, true)
+				at("Headstone crown", x, 3.43, headZ, 1.45, 0.4, 0.65, pale, Enum.Material.Limestone, false)
+				local marker = at(
+					"Grave inscription",
+					x,
+					2.2,
+					headZ + 0.36,
+					1.65,
+					0.75,
+					0.12,
+					slate,
+					Enum.Material.Slate,
+					false
+				)
+				local face = Instance.new("SurfaceGui")
+				face.Face, face.SizingMode, face.PixelsPerStud =
+					Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 45
+				face.LightInfluence, face.MaxDistance, face.Parent = 0.5, 35, marker
+				local lettering = Instance.new("TextLabel")
+				lettering.Size, lettering.BackgroundTransparency, lettering.TextScaled =
+					UDim2.fromScale(1, 1), 1, true
+				lettering.Text, lettering.Font, lettering.TextColor3, lettering.Parent =
+					"R.I.P.", Enum.Font.Garamond, pale, face
+			end
+			if row % 2 == 1 then
+				at(
+					"Moss at grave foot",
+					x + 1.48,
+					1.18,
+					z + 1.6,
+					0.56,
+					0.10,
+					0.75,
+					moss,
+					Enum.Material.Grass,
+					false
+				)
+			end
+		end
+	end
+	-- Sealed memorial mausoleum; no new crypt quest or teleport interaction.
+	at("Mausoleum plinth", -89, 0.6, -41, 13, 1.2, 10, slate, Enum.Material.Cobblestone, true)
+	at("Mausoleum body", -89, 5.3, -41.8, 11, 8.2, 7.0, ash, Enum.Material.Limestone, true)
+	at("Sealed crypt door", -89, 4.25, -38.25, 4.1, 6.1, 0.24, slate, Enum.Material.Slate, true)
+	for _, side in { -1, 1 } do
+		at(
+			"Mausoleum pilaster",
+			-89 + side * 4.3,
+			5.15,
+			-37.95,
+			1.1,
+			7.9,
+			1.05,
+			pale,
+			Enum.Material.Limestone,
+			true
+		)
+	end
+	for i = 1, 3 do
+		at(
+			"Mausoleum cornice",
+			-89,
+			9.45 + i * 0.28,
+			-41.8,
+			12.2 + i * 0.35,
+			0.3,
+			8.4 + i * 0.25,
+			pale,
+			Enum.Material.Limestone,
+			true
+		)
+		local h = i * 0.4
+		at("Crypt stair", -89, h / 2, -35.9 + (3 - i) * 0.75, 5.5, h, 0.82, ash, Enum.Material.Slate, true)
+	end
+	at("Mausoleum cross upright", -89, 10.9, -37.65, 0.38, 2.25, 0.38, pale, Enum.Material.Limestone, false)
+	at("Mausoleum cross arms", -89, 11.15, -37.65, 1.55, 0.36, 0.38, pale, Enum.Material.Limestone, false)
+	for _, side in { -1, 1 } do
+		for _, z in { -9, -29 } do
+			local x = -89 + side * 4.4
+			at("Memorial lamp pedestal", x, 1.05, z, 1.15, 2.1, 1.15, slate, Enum.Material.Cobblestone, true)
+			lamp(yard, x, 2.46, z, Color3.fromRGB(255, 184, 100), 13)
+		end
+		Scenery.tree(yard, Vector3.new(-89 + side * 13.3, 0, -34), 0.62, 1)
+	end
+	paving(yard, Vector3.new(-89, 0.48, 10), Vector3.new(-89, 0.48, -34), 6, 1775)
+end
+
 local function chapel(root, world)
 	local church = group(root, "Chapel of the Last Light and Graveyard")
 	local x, z = -58, -17
@@ -567,153 +757,262 @@ local function chapel(root, world)
 	end
 	raiseParts(church, 2.5)
 	foundationAndStairs(church, x, z, 21.6, 27.4, z + 13.7, 8.0, 2.98, 8)
-	for i = 1, 12 do
-		local px = -80 + (i - 1) % 3 * 5.1
-		local pz = -4 - math.floor((i - 1) / 3) * 5.3
-		piece(
-			church,
-			"Grave mound",
-			px,
-			0.12,
-			pz + 0.47,
-			2.1,
-			0.44,
-			3.6,
-			earth,
-			Enum.Material.Ground,
-			false,
-			0,
-			0,
-			0,
-			Enum.PartType.Ball
-		)
-		piece(
-			church,
-			"Weathered headstone",
-			px,
-			1.08,
-			pz - 1.24,
-			1.27,
-			2.12 + i % 2 * 0.53,
-			0.47,
-			ash,
-			Enum.Material.Slate,
-			false,
-			0.12 * (i % 2),
-			i * 0.09,
-			(i % 3 - 1) * 0.15
-		)
-	end
-	paving(church, Vector3.new(-15, 0.55, 23), Vector3.new(-58, 0.55, 23), 6, 246)
-	paving(church, Vector3.new(-58, 0.5, 23), Vector3.new(-58, 0.5, 5), 5.6, 269)
+
+	cemetery(root)
+	paving(church, Vector3.new(0, 0.55, 54), Vector3.new(-58, 0.55, 54), 6, 246)
+	paving(church, Vector3.new(-58, 0.5, 54), Vector3.new(-58, 0.5, 5), 5.6, 269)
 end
 
 local function buildCavern(root, world)
 	local cave = group(root, "Blackridge Cavern")
 	local x, front = -117, -94
-	local stone = Color3.fromRGB(61, 66, 70)
+	local rock = Color3.fromRGB(67, 70, 74)
+	-- Low, continuous solid stone floor; all mine details are above this datum.
+	piece(cave, "Blackridge packed floor", x, 0.15, -119.5, 32, 0.60, 55, earth, Enum.Material.Slate, true)
+	for i = 0, 3 do
+		local z = front - i * 13
+		for _, side in { -1, 1 } do
+			local px = x + side * 10.6
+			piece(cave, "Mine timber post", px, 5.45, z, 1.15, 10.0, 1.15, timber, Enum.Material.Wood, true)
+			piece(
+				cave,
+				"Timber stone footing",
+				px,
+				0.55,
+				z,
+				1.7,
+				0.9,
+				1.7,
+				slate,
+				Enum.Material.Cobblestone,
+				true
+			)
+			seam(
+				cave,
+				"Timber knee brace",
+				{ Vector3.new(px, 7.2, z), Vector3.new(x + side * 7.8, 10.2, z) },
+				0.72,
+				timber,
+				Enum.Material.Wood
+			)
+			piece(
+				cave,
+				"Iron bolt plate",
+				px,
+				9.9,
+				z + 0.62,
+				0.85,
+				0.85,
+				0.12,
+				rock,
+				Enum.Material.Metal,
+				false
+			)
+			piece(
+				cave,
+				"Support lantern shelf",
+				px - side * 0.75,
+				5.1,
+				z + 0.25,
+				1.35,
+				0.22,
+				0.95,
+				timber,
+				Enum.Material.Wood,
+				false
+			)
+			if i % 2 == 0 or side == 1 then
+				lamp(cave, px - side * 0.75, 5.48, z + 0.25, Color3.fromRGB(249, 176, 99), 19)
+			end
+		end
+		piece(cave, "Mine overhead beam", x, 10.45, z, 22.5, 1.2, 1.35, timber, Enum.Material.Wood, true)
+	end
+	for i = 0, 8 do
+		piece(
+			cave,
+			"Entrance boardwalk plank",
+			x,
+			0.48,
+			front + 4 - i * 0.9,
+			15,
+			0.24,
+			0.86,
+			timber,
+			Enum.Material.WoodPlanks,
+			true
+		)
+	end
+	-- Decorative rails run to the west of the clear central walking route.
+	for i = 0, 24 do
+		piece(
+			cave,
+			"Track sleeper",
+			x - 5,
+			0.49,
+			front + 5 - i * 2.0,
+			4.3,
+			0.15,
+			0.44,
+			timber,
+			Enum.Material.Wood,
+			false
+		)
+	end
 	for _, side in { -1, 1 } do
 		piece(
 			cave,
-			"Blackridge wall",
-			x + side * 21,
-			10,
-			front - 26,
-			4,
-			20,
-			53,
-			stone,
-			Enum.Material.Rock,
+			"Mine rail",
+			x - 5 + side * 1.35,
+			0.64,
+			front - 19,
+			0.16,
+			0.16,
+			49,
+			rock,
+			Enum.Material.Metal,
+			false
+		)
+	end
+	local cartX, cartZ = x - 5, front - 12
+	piece(cave, "Abandoned minecart bed", cartX, 1.32, cartZ, 3.3, 0.35, 4.3, rock, Enum.Material.Metal, true)
+	for _, side in { -1, 1 } do
+		piece(
+			cave,
+			"Minecart side",
+			cartX + side * 1.53,
+			2.05,
+			cartZ,
+			0.24,
+			1.45,
+			4.3,
+			rock,
+			Enum.Material.Metal,
 			true
 		)
 		piece(
 			cave,
-			"Cavern entrance cliff",
-			x + side * 16.5,
-			10,
-			front - 0.6,
-			12,
-			20,
-			4,
-			slate,
-			Enum.Material.Rock,
+			"Minecart end",
+			cartX,
+			2.05,
+			cartZ + side * 2.02,
+			3.3,
+			1.45,
+			0.24,
+			rock,
+			Enum.Material.Metal,
 			true
 		)
-		for i = 1, 5 do
+		for _, dz in { -1.35, 1.35 } do
 			piece(
 				cave,
-				"Weathered mountainside",
-				x + side * (21.5 + (i % 2) * 2.6),
-				9 + i % 3,
-				front - 3 - i * 9.2,
-				15 + i * 1.7,
-				27 + i * 1.9,
-				19 + i % 3 * 4,
-				stone:Lerp(ash, i * 0.06),
-				Enum.Material.Rock,
+				"Minecart wheel",
+				cartX + side * 1.58,
+				0.93,
+				cartZ + dz,
+				0.32,
+				1.12,
+				1.12,
+				slate,
+				Enum.Material.Metal,
 				false,
-				0.15,
-				side * i * 0.37,
-				side * 0.26,
-				Enum.PartType.Ball
+				0,
+				0,
+				0,
+				Enum.PartType.Cylinder
 			)
 		end
 	end
-	piece(cave, "Rock canopy", x, 21, front - 26, 46, 4, 53, stone, Enum.Material.Rock, true)
-	for i = 1, 7 do
+	for i = 1, 6 do
 		piece(
 			cave,
-			"Broken ridge",
-			x - 27 + i * 6.4,
-			18 + (i % 3) * 2,
-			front - 19 - (i % 3) * 8,
-			24,
-			25 + i % 3 * 4,
-			34 + i % 2 * 5,
-			stone:Lerp(ash, 0.1 + (i % 3) * 0.08),
+			"Decorative cart rock",
+			cartX + (i % 2 - 0.5) * 1.25,
+			1.85,
+			cartZ - 1.2 + math.floor((i - 1) / 2) * 1.1,
+			1.15,
+			0.85,
+			1.15,
+			rock,
 			Enum.Material.Rock,
 			false,
-			i * 0.12,
-			i * 0.31,
-			i * 0.075,
-			Enum.PartType.Ball
+			0.17 * i,
+			0.24 * i,
+			0.15
 		)
 	end
-	piece(cave, "Blackridge end wall", x, 10, front - 53, 44, 20, 3, slate, Enum.Material.Rock, true)
-	piece(
-		cave,
-		"Cavern floor",
-		x,
-		0.13,
-		front - 25,
-		36,
-		0.21,
-		51,
-		Color3.fromRGB(73, 67, 61),
-		Enum.Material.Slate,
-		true
-	)
-	for i = 1, 4 do
-		local side = if i % 2 == 0 then 1 else -1
-		local cx, cz = x + side * (8.8 + i * 1.9), front - i * 10.1
+	for _, side in { -1, 1 } do
+		for i = 1, 3 do
+			local z = front - 6 - i * 12
+			local px = x + side * 11.8
+			piece(
+				cave,
+				"Rock outcrop",
+				px,
+				1.5,
+				z,
+				4,
+				3.1,
+				5,
+				rock,
+				Enum.Material.Rock,
+				true,
+				0.13,
+				side * i * 0.3,
+				side * 0.19
+			)
+			for j = 1, 3 do
+				piece(
+					cave,
+					"Inert violet crystal",
+					px - side * 1.8,
+					1.0 + j * 0.38,
+					z + j * 0.55,
+					0.58,
+					1.3 + j * 0.45,
+					0.58,
+					Color3.fromRGB(160, 99, 220),
+					Enum.Material.Neon,
+					false,
+					0.15 * j,
+					0.3 * j,
+					side * 0.24
+				)
+			end
+		end
+	end
+	for _, side in { -1, 1 } do
+		local px = x + side * 12.6
 		piece(
 			cave,
-			"Collapsed rock",
-			cx,
-			1.5,
-			cz,
-			7,
-			4.2,
-			6.5,
-			ash,
-			Enum.Material.Rock,
-			false,
-			0.28,
-			i * 0.7,
-			0.12,
-			Enum.PartType.Ball
+			"Mining supply crate",
+			px,
+			0.95,
+			front + 2,
+			2.0,
+			1.6,
+			2.0,
+			timber,
+			Enum.Material.WoodPlanks,
+			true
 		)
-		lamp(cave, cx - side * 2.1, 2.2, cz + 1.8, if i == 4 then rift else Color3.fromRGB(204, 143, 92), 18)
+		for _, angle in { -0.75, 0.75 } do
+			piece(
+				cave,
+				"Crate diagonal",
+				px,
+				0.95,
+				front + 3.02,
+				0.18,
+				2.0,
+				0.12,
+				pale,
+				Enum.Material.Wood,
+				false,
+				0,
+				0,
+				angle
+			)
+		end
 	end
 	local tablet = piece(
 		cave,
@@ -731,15 +1030,61 @@ local function buildCavern(root, world)
 		part = tablet,
 		text = "The western survey ends here. The fault in the rock runs toward the First Fracture. We heard the stone move after sunset.",
 	})
-	plaque(cave, x, 8.5, front + 0.2, "BLACKRIDGE CAVERN")
-	paving(cave, Vector3.new(-76, 0.4, -73), Vector3.new(x, 0.4, front + 4), 5.2, 19)
+	plaque(cave, x, 11.0, front + 0.75, "BLACKRIDGE CAVERN")
+end
+
+-- Generate a localized voxel rock ridge after site grading, not a rectangular Part shell.
+-- The lower terrain and all other regions remain untouched.
+function Hollow.finishBlackridge()
+	local terrain = workspace.Terrain
+	local x1, x2, z1, z2 = -156, -80, -164, -84
+	local top = 40
+	local region = Region3.new(Vector3.new(x1, 0, z1), Vector3.new(x2, top, z2))
+	local materials, occupancy = terrain:ReadVoxels(region, 4)
+	for ix = 1, (x2 - x1) / 4 do
+		local x = x1 + (ix - 0.5) * 4
+		for iz = 1, (z2 - z1) / 4 do
+			local z = z1 + (iz - 0.5) * 4
+			local dx, dz = x + 117, z + 125
+			local radius = (dx / 34) ^ 2 + (dz / 40) ^ 2
+			local ridge = math.max(0, 1 - radius)
+			local height = 32 * ridge ^ 0.68 + math.noise(x * 0.075, z * 0.075, 17.5) * 5 * ridge
+			local tunnelWidth = 15 + math.noise(z * 0.09, 13.7) * 2
+			local tunnelRoof = 16 + math.noise(z * 0.08, 19.3) * 2
+			for iy = 1, top / 4 do
+				local y = (iy - 0.5) * 4
+				local outer = math.clamp((height - y) / 4 + 0.5, 0, 1)
+				if radius >= 1 then
+					outer = 0
+				end
+				-- Carve the chamber through the south face. The middle 18 studs
+				-- have a tall unobstructed ceiling and the survey tablet remains reachable.
+				if z >= -148 then
+					local inner = (dx / tunnelWidth) ^ 2 + (y / tunnelRoof) ^ 2
+					if inner < 1 then
+						outer = 0
+					end
+				end
+				if outer > 0 then
+					materials[ix][iy][iz] = Enum.Material.Rock
+					occupancy[ix][iy][iz] = outer
+				elseif iy > 1 or (z >= -148 and math.abs(dx) < 15 and z <= -92) then
+					materials[ix][iy][iz] = Enum.Material.Air
+					occupancy[ix][iy][iz] = 0
+				end
+			end
+		end
+	end
+	terrain:WriteVoxels(region, 4, materials, occupancy)
+	print("[Origins17.5] Blackridge terrain ridge and independent Last Light Cemetery generated")
 end
 
 local function market(root, world)
 	local street = group(root, "Lantern Market")
 	townHouse(street, "Mara's two-story house", 62, 57, false)
 	townHouse(street, "Abandoned two-story watch house", 112, -46, true)
-	paving(street, Vector3.new(4, 0.46, 48), Vector3.new(44, 0.46, 48), 7.2, 881)
+	paving(street, Vector3.new(0, 0.46, 54), Vector3.new(37, 0.46, 54), 7.2, 881)
+	paving(street, Vector3.new(37, 0.46, 54), Vector3.new(37, 0.46, 47), 6, 882)
 	local name, x, z = "Mara the Wayfarer", 37, 42
 	piece(
 		street,

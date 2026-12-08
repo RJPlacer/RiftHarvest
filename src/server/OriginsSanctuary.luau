@@ -180,80 +180,175 @@ local function chandelier(parent, z)
 end
 local function bellTower(parent)
 	local tower = folder(parent, "Bourdon bell tower")
+	-- Build in the original bell coordinate frame, then translate the complete tower.
 	local z = -66
-	-- Shaft starts below the raised nave and stands on an independent masonry footing.
-	part(
-		tower,
-		"Bell tower footing",
-		Vector3.new(0, -1.5, z),
-		Vector3.new(15, 4.4, 15),
-		stone,
-		Enum.Material.Cobblestone,
-		true
-	)
-	part(
-		tower,
-		"Bell tower masonry shaft",
-		Vector3.new(0, 21, z),
-		Vector3.new(13, 42, 13),
-		stone,
-		Enum.Material.Cobblestone,
-		true
-	)
-	for _, y in { 12, 26, 41.8 } do
-		part(
+	local floor = 0.57
+	local top = floor + 42
+	local function masonry(name, x, y, dz, w, h, d)
+		return part(
 			tower,
-			"Bell tower cornice",
-			Vector3.new(0, y, z),
-			Vector3.new(14, 0.6, 14),
+			name,
+			Vector3.new(x, y, z + dz),
+			Vector3.new(w, h, d),
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+	end
+	local function deck(name, x, y, dz, w, d)
+		return part(
+			tower,
+			name,
+			Vector3.new(x, y - 0.25, z + dz),
+			Vector3.new(w, 0.5, d),
 			pale,
 			Enum.Material.Limestone,
 			true
 		)
 	end
-	for _, x in { -5.75, 5.75 } do
-		for _, dz in { -5.75, 5.75 } do
+	local function rail(a, b)
+		Scenery.part(
+			tower,
+			"Belfry guard rail",
+			Vector3.new(0.24, 0.24, (b - a).Magnitude + 0.08),
+			CFrame.lookAt((a + b) / 2, b),
+			iron,
+			Enum.Material.Metal,
+			true
+		)
+	end
+	local function fence(x1, z1, x2, z2, y)
+		local a = Vector3.new(x1, y, z + z1)
+		local b = Vector3.new(x2, y, z + z2)
+		local n = math.max(1, math.ceil((b - a).Magnitude / 1.35))
+		for i = 0, n do
+			local at = a:Lerp(b, i / n)
 			part(
 				tower,
-				"Belfry pier",
-				Vector3.new(x, 49.5, z + dz),
-				Vector3.new(2.2, 15, 2.2),
-				stone,
-				Enum.Material.Cobblestone,
+				"Belfry safety baluster",
+				at + Vector3.new(0, 1.5, 0),
+				Vector3.new(0.18, 3, 0.18),
+				iron,
+				Enum.Material.Metal,
 				true
 			)
 		end
-		arch(tower, "Belfry stone arch", Vector3.new(x, 50, z), 4.65, 6.1, 0.8, pale, true)
+		rail(a + Vector3.new(0, 2.85, 0), b + Vector3.new(0, 2.85, 0))
+		rail(a + Vector3.new(0, 1.5, 0), b + Vector3.new(0, 1.5, 0))
 	end
-	for _, dz in { -5.75, 5.75 } do
-		arch(tower, "Belfry stone arch", Vector3.new(0, 50, z + dz), 4.65, 6.1, 0.8, pale, false)
+	-- Hollow 20x20 shaft; the east doorway joins the nave, and the south doorway
+	-- opens directly onto the terrace. Both reach the bottom landing.
+	deck("Bell tower entrance floor", 0, floor, 0, 20, 20)
+	masonry("Tower west wall", -9.35, (floor + top) / 2, 0, 1.3, 42, 20)
+	masonry("Tower north wall", 0, (floor + top) / 2, -9.35, 17.4, 42, 1.3)
+	for _, side in { -1, 1 } do
+		masonry("Tower side doorway jamb", 9.35, floor + 3.6, side * 6.7, 1.3, 7.2, 6.6)
 	end
-	part(
-		tower,
-		"Bell tower eaves",
-		Vector3.new(0, 57.2, z),
-		Vector3.new(15, 1, 15),
-		slate,
-		Enum.Material.Slate,
-		true
-	)
+	masonry("Tower east upper wall", 9.35, (floor + 7.2 + top) / 2, 0, 1.3, 42 - 7.2, 20)
+	masonry("Tower front doorway left jamb", -8.5, floor + 3.6, 9.35, 3, 7.2, 1.3)
+	masonry("Tower front doorway right jamb", 4.5, floor + 3.6, 9.35, 11, 7.2, 1.3)
+	masonry("Tower front upper wall", 0, (floor + 7.2 + top) / 2, 9.35, 17.4, 42 - 7.2, 1.3)
+	-- A continuous 6-flight switchback: 14 risers of 0.5 per flight, 7-stud rise.
+	-- End landings are 3.1 studs deep and the paired flights have 14 studs of pitch clearance.
+	for flight = 1, 6 do
+		local side = if flight % 2 == 1 then -1 else 1
+		local direction = side
+		local cx = side * 4.35
+		local startY = floor + (flight - 1) * 7
+		for step = 1, 14 do
+			local dz = direction * (-5.6 + (step - 0.5) * 0.8)
+			local y = startY + step * 0.5
+			deck("Bourdon stair tread", cx, y, dz, 7.65, 0.84)
+			-- Central handrail is collidable, with posts on the stair edge.
+			if step % 2 == 0 or step == 1 then
+				part(
+					tower,
+					"Stair handrail post",
+					Vector3.new(side * 0.53, y + 1.25, z + dz),
+					Vector3.new(0.18, 2.5, 0.18),
+					iron,
+					Enum.Material.Metal,
+					true
+				)
+			end
+		end
+		rail(
+			Vector3.new(side * 0.53, startY + 2.5, z - direction * 5.6),
+			Vector3.new(side * 0.53, startY + 9.5, z + direction * 5.6)
+		)
+		local landingY = startY + 7
+		deck("Bourdon switchback landing", 0, landingY, direction * 7.15, 17.4, 3.14)
+		local lampZ = direction * 8.5
+		part(
+			tower,
+			"Tower lantern bracket",
+			Vector3.new(-8.1, landingY + 2.65, z + lampZ),
+			Vector3.new(1.1, 0.18, 0.18),
+			iron,
+			Enum.Material.Metal,
+			false
+		)
+		light(tower, "Tower stair lantern", Vector3.new(-7.65, landingY + 2.12, z + lampZ), 12, 0.9)
+	end
+	-- Belfry deck deliberately leaves the final right-hand flight open.
+	-- The penultimate flight below the left deck retains 6.5 studs of clearance.
+	deck("Belfry west viewing deck", -4.2, top, 0, 9, 11.2)
+	deck("Belfry east perimeter deck", 8.25, top, 0, 0.9, 11.2)
+	deck("Belfry north viewing deck", 0, top, -7.15, 17.4, 3.14)
+	fence(0.3, -5.6, 0.3, 5.6, top)
+	fence(0.3, -5.6, 7.8, -5.6, top)
+	fence(7.8, -5.6, 7.8, 5.6, top)
+	-- Outer parapets prevent falling through the four open belfry arches.
+	for _, side in { -1, 1 } do
+		masonry("Belfry parapet", 0, top + 0.65, side * 9.35, 20, 1.3, 1.3)
+		masonry("Belfry parapet", side * 9.35, top + 0.65, 0, 1.3, 1.3, 17.4)
+		fence(-8.1, side * 8.55, 8.1, side * 8.55, top + 1.3)
+		fence(side * 8.55, -8.1, side * 8.55, 8.1, top + 1.3)
+		for _, dz in { -8.65, 8.65 } do
+			masonry("Belfry pier", side * 8.65, 49.9, dz, 2.7, 15, 2.7)
+		end
+		arch(tower, "Belfry stone arch", Vector3.new(side * 8.65, 50, z), 7.3, 6.3, 0.95, pale, true)
+		arch(tower, "Belfry stone arch", Vector3.new(0, 50, z + side * 8.65), 7.3, 6.3, 0.95, pale, false)
+		-- Cornices are perimeter strips rather than solid slabs across the stairwell.
+		for _, y in { 12, 26, 42.4 } do
+			part(
+				tower,
+				"Tower perimeter cornice",
+				Vector3.new(side * 9.65, y, z),
+				Vector3.new(1.7, 0.55, 21),
+				pale,
+				Enum.Material.Limestone,
+				false
+			)
+			part(
+				tower,
+				"Tower perimeter cornice",
+				Vector3.new(0, y, z + side * 9.65),
+				Vector3.new(20, 0.55, 1.7),
+				pale,
+				Enum.Material.Limestone,
+				false
+			)
+		end
+	end
+	masonry("Bell tower eaves", 0, 57.6, 0, 21, 1.0, 21)
 	for _, side in { -1, 1 } do
 		part(
 			tower,
 			"Belfry pitched roof",
-			Vector3.new(side * 3.9, 60.7, z),
-			Vector3.new(10.9, 0.75, 15.6),
+			Vector3.new(side * 5.3, 61.2, z),
+			Vector3.new(12.7, 0.75, 22),
 			slate,
 			Enum.Material.Slate,
 			true,
-			CFrame.Angles(0, 0, -side * 0.73)
+			CFrame.Angles(0, 0, -side * math.atan(6.4 / 10.6))
 		)
 	end
 	part(
 		tower,
 		"Belfry ridge",
 		Vector3.new(0, 64.4, z),
-		Vector3.new(0.8, 0.85, 15.7),
+		Vector3.new(0.9, 0.85, 22),
 		slate,
 		Enum.Material.Slate,
 		true
@@ -262,20 +357,39 @@ local function bellTower(parent)
 		tower,
 		"Bourdon oak headstock",
 		Vector3.new(0, 54.9, z),
-		Vector3.new(11.4, 0.95, 1.15),
+		Vector3.new(19.5, 0.95, 1.15),
 		wood,
 		Enum.Material.Wood,
 		true
 	)
+	for _, side in { -1, 1 } do
+		part(
+			tower,
+			"Bell headstock bearing beam",
+			Vector3.new(side * 8.65, 54.6, z),
+			Vector3.new(1.3, 0.8, 18.5),
+			wood,
+			Enum.Material.Wood,
+			true
+		)
+	end
 	-- Hollow bell skin: overlapping tapered bronze bands, open mouth and hanging clapper.
-	local profile =
-		{ { 0, 4.25 }, { 0.48, 4.03 }, { 1.25, 3.38 }, { 2.4, 2.65 }, { 4.3, 2.38 }, { 5.65, 2.02 }, {
+	local profile = {
+		{ 0, 4.25 },
+		{ 0.48, 4.03 },
+		{ 1.25, 3.38 },
+		{ 2.4, 2.65 },
+		{ 4.3, 2.38 },
+		{ 5.65, 2.02 },
+		{
 			6.15,
 			1.13,
-		}, {
+		},
+		{
 			6.55,
 			0.65,
-		} }
+		},
+	}
 	local base = 45.6
 	for j = 1, #profile - 1 do
 		local a, b = profile[j], profile[j + 1]
@@ -331,6 +445,11 @@ local function bellTower(parent)
 		nil,
 		Enum.PartType.Ball
 	)
+	for _, child in tower:GetDescendants() do
+		if child:IsA("BasePart") then
+			child.CFrame += Vector3.new(-32, 0, 74)
+		end
+	end
 end
 function Sanctuary.interior(nave)
 	local decor = folder(nave, "Finished nave and lighting")
@@ -499,6 +618,106 @@ local function shrub(parent, at, scale, index)
 		)
 	end
 end
+-- A level masonry terrace, independent of the voxel terrain underneath.
+function Sanctuary.terrace(parent)
+	local terrace = folder(parent, "Raised Origins church terrace")
+	local front = 24
+	local rise = 5.7
+	part(
+		terrace,
+		"Continuous stone plinth",
+		Vector3.new(0, 0.5, -20),
+		Vector3.new(88, 9.4, 88),
+		stone,
+		Enum.Material.Cobblestone,
+		true
+	)
+	part(
+		terrace,
+		"Level terrace coping",
+		Vector3.new(0, 5.45, -20),
+		Vector3.new(88, 0.5, 88),
+		pale,
+		Enum.Material.Limestone,
+		true
+	)
+	-- Horizontal trim bands emphasize that the base is one rectangular platform.
+	for _, side in { -1, 1 } do
+		for _, y in { 0.45, 3.0, 5.05 } do
+			part(
+				terrace,
+				"Terrace side ashlar trim",
+				Vector3.new(side * 44.08, y, -20),
+				Vector3.new(0.18, 0.36, 88),
+				slate,
+				Enum.Material.Slate,
+				false
+			)
+			part(
+				terrace,
+				"Terrace end ashlar trim",
+				Vector3.new(0, y, -20 + side * 44.08),
+				Vector3.new(88, 0.36, 0.18),
+				slate,
+				Enum.Material.Slate,
+				false
+			)
+		end
+	end
+	-- Steps descend to the garden path; the top is flush with the coping.
+	for i = 1, 12 do
+		local h = rise * i / 12
+		local dz = front + (12 - i + 0.5) * 1.1
+		part(
+			terrace,
+			"Broad church entrance stair",
+			Vector3.new(0, h / 2, dz),
+			Vector3.new(14, h, 1.14),
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+		part(
+			terrace,
+			"Church stair nosing",
+			Vector3.new(0, h + 0.015, dz + 0.42),
+			Vector3.new(13.9, 0.03, 0.19),
+			pale,
+			Enum.Material.Limestone,
+			false
+		)
+	end
+	-- Two continuous low balustrades frame the stair rather than obstruct its center.
+	for _, side in { -1, 1 } do
+		for i = 1, 12 do
+			local h = rise * i / 12
+			local dz = front + (12 - i + 0.5) * 1.1
+			part(
+				terrace,
+				"Stair cheek wall",
+				Vector3.new(side * 7.6, (h + 0.7) / 2, dz),
+				Vector3.new(1.2, h + 0.7, 1.14),
+				stone,
+				Enum.Material.Cobblestone,
+				true
+			)
+		end
+	end
+	-- Edge rails leave the entire central approach and tower doorway open.
+	for _, span in { { -31, -8.3 }, { 8.3, 31 } } do
+		part(
+			terrace,
+			"Front terrace parapet",
+			Vector3.new((span[1] + span[2]) / 2, 6.38, 23.5),
+			Vector3.new(span[2] - span[1], 1.36, 0.8),
+			stone,
+			Enum.Material.Cobblestone,
+			true
+		)
+	end
+	-- Side/back coping is guarded; no railing runs through either doorway.
+end
+
 function Sanctuary.garden(parent)
 	local garden = folder(parent, "Church forecourt garden")
 	-- The final protected ground pass levels the forecourt under these surfaces.
@@ -516,20 +735,20 @@ function Sanctuary.garden(parent)
 	part(
 		garden,
 		"Processional path foundation",
-		Vector3.new(0, 0.13, 55.15),
-		Vector3.new(15, 0.4, 57.7),
+		Vector3.new(0, 0.13, 60.6),
+		Vector3.new(15, 0.4, 46.8),
 		stone,
 		Enum.Material.Cobblestone,
 		true
 	)
-	-- Low front fence at Z=47; fourteen-stud open central gateway; no side walls across market or chapel paths.
+	-- Taller churchyard enclosure; existing market and chapel side routes stay open.
 	for _, side in { -1, 1 } do
-		local x = side * 8.0
+		local x = side * 9.0
 		part(
 			garden,
 			"Gate masonry post",
-			Vector3.new(x, 2.55, 47),
-			Vector3.new(1.8, 5.1, 1.8),
+			Vector3.new(x, 4.4, 47),
+			Vector3.new(2.4, 8.8, 2.4),
 			stone,
 			Enum.Material.Cobblestone,
 			true
@@ -537,41 +756,60 @@ function Sanctuary.garden(parent)
 		part(
 			garden,
 			"Gate pier cap",
-			Vector3.new(x, 5.18, 47),
-			Vector3.new(2.3, 0.45, 2.3),
+			Vector3.new(x, 8.95, 47),
+			Vector3.new(2.9, 0.55, 2.9),
 			pale,
 			Enum.Material.Limestone,
+			true
+		)
+		part(
+			garden,
+			"Gate pier footing",
+			Vector3.new(x, 0.65, 47),
+			Vector3.new(2.9, 1.3, 2.9),
+			slate,
+			Enum.Material.Slate,
 			true
 		)
 		beam(
 			garden,
 			"Gate lantern bracket",
-			Vector3.new(x, 4.2, 47.8),
-			Vector3.new(x, 4.2, 48.8),
-			0.18,
-			0.18,
+			Vector3.new(x, 6.9, 48.0),
+			Vector3.new(x, 6.9, 49.15),
+			0.2,
+			0.2,
 			iron,
 			Enum.Material.Metal
 		)
-		light(garden, "Gate lantern", Vector3.new(x, 3.73, 48.8), 20, 1.6)
-		-- Open gate leaves run along the approach, not across its walking clearance.
-		for j = 0, 6 do
+		part(
+			garden,
+			"Gate lantern hanger",
+			Vector3.new(x, 6.66, 49.15),
+			Vector3.new(0.15, 0.55, 0.15),
+			iron,
+			Enum.Material.Metal,
+			false
+		)
+		light(garden, "Gate lantern", Vector3.new(x, 6.05, 49.15), 20, 1.6)
+		-- Tall open oak leaves stay parallel to the path, outside the 14-stud aisle.
+		for j = 0, 8 do
+			local height = 6.2 + 0.65 * math.sin(j * math.pi / 8)
 			part(
 				garden,
 				"Open oak gate slat",
-				Vector3.new(side * 7.1, 1.85, 46 - j * 0.75),
-				Vector3.new(0.2, 3.5, 0.25),
+				Vector3.new(side * 7.65, height / 2 + 0.15, 46 - j * 0.67),
+				Vector3.new(0.28, height, 0.4),
 				wood,
 				Enum.Material.Wood,
 				true
 			)
 		end
-		for _, y in { 0.7, 2.6 } do
+		for _, y in { 0.85, 3.0, 5.65 } do
 			part(
 				garden,
 				"Gate cross rail",
-				Vector3.new(side * 7.1, y, 43.75),
-				Vector3.new(0.32, 0.23, 4.9),
+				Vector3.new(side * 7.65, y, 43.32),
+				Vector3.new(0.38, 0.32, 5.8),
 				wood,
 				Enum.Material.Wood,
 				true
@@ -579,9 +817,19 @@ function Sanctuary.garden(parent)
 		end
 		part(
 			garden,
-			"Low garden wall",
-			Vector3.new(side * 19.8, 0.85, 47),
-			Vector3.new(21.5, 1.7, 1.1),
+			"Gate hinge upright",
+			Vector3.new(side * 7.65, 3.3, 46.3),
+			Vector3.new(0.5, 6.6, 0.52),
+			iron,
+			Enum.Material.Metal,
+			true
+		)
+		-- 3.1-stud masonry base and 3-stud pickets, for a six-stud enclosure.
+		part(
+			garden,
+			"Churchyard masonry wall",
+			Vector3.new(side * 20.4, 1.55, 47),
+			Vector3.new(20.4, 3.1, 1.35),
 			stone,
 			Enum.Material.Cobblestone,
 			true
@@ -589,29 +837,29 @@ function Sanctuary.garden(parent)
 		part(
 			garden,
 			"Garden wall coping",
-			Vector3.new(side * 19.8, 1.8, 47),
-			Vector3.new(21.6, 0.24, 1.4),
+			Vector3.new(side * 20.4, 3.24, 47),
+			Vector3.new(20.5, 0.28, 1.65),
 			pale,
 			Enum.Material.Limestone,
 			true
 		)
-		for i = 0, 17 do
+		for i = 0, 16 do
 			part(
 				garden,
 				"Oak garden picket",
-				Vector3.new(side * (9.5 + i * 1.2), 2.65, 47),
-				Vector3.new(0.17, 1.6, 0.24),
+				Vector3.new(side * (10.8 + i * 1.2), 4.8, 47),
+				Vector3.new(0.23, 3.0, 0.32),
 				wood,
 				Enum.Material.Wood,
 				true
 			)
 		end
-		for _, y in { 2.24, 3.12 } do
+		for _, y in { 3.85, 5.65 } do
 			part(
 				garden,
 				"Garden fence rail",
-				Vector3.new(side * 19.8, y, 47),
-				Vector3.new(21.1, 0.18, 0.25),
+				Vector3.new(side * 20.4, y, 47),
+				Vector3.new(20.4, 0.24, 0.35),
 				wood,
 				Enum.Material.Wood,
 				true
@@ -620,10 +868,19 @@ function Sanctuary.garden(parent)
 		part(
 			garden,
 			"End garden pier",
-			Vector3.new(side * 31, 1.9, 47),
-			Vector3.new(1.7, 3.8, 1.7),
+			Vector3.new(side * 31, 3.35, 47),
+			Vector3.new(2.0, 6.7, 2.0),
 			stone,
 			Enum.Material.Cobblestone,
+			true
+		)
+		part(
+			garden,
+			"End garden pier cap",
+			Vector3.new(side * 31, 6.85, 47),
+			Vector3.new(2.5, 0.35, 2.5),
+			pale,
+			Enum.Material.Limestone,
 			true
 		)
 		for _, z in { 31, 40 } do
@@ -695,4 +952,91 @@ function Sanctuary.garden(parent)
 		end
 	end
 end
+
+-- The churchyard wraps the whole terrace and front garden. The front gate stays
+-- open; the market and chapel are outside the enclosure. All railings are solid.
+function Sanctuary.enclosure(parent)
+	local boundary = folder(parent, "Complete churchyard enclosure")
+	local function run(a, b, base)
+		local length = (b - a).Magnitude
+		local direction = (b - a).Unit
+		local frame = CFrame.lookAt((a + b) / 2, b)
+		local function pieceAt(name, offset, size, tint, material)
+			return Scenery.part(boundary, name, size, frame * CFrame.new(offset), tint, material, true)
+		end
+		pieceAt(
+			"Churchyard boundary masonry",
+			Vector3.new(0, base + 1.55, 0),
+			Vector3.new(1.35, 3.1, length),
+			stone,
+			Enum.Material.Cobblestone
+		)
+		pieceAt(
+			"Churchyard boundary coping",
+			Vector3.new(0, base + 3.24, 0),
+			Vector3.new(1.65, 0.28, length),
+			pale,
+			Enum.Material.Limestone
+		)
+		for _, y in { 3.85, 5.65 } do
+			pieceAt(
+				"Churchyard boundary oak rail",
+				Vector3.new(0, base + y, 0),
+				Vector3.new(0.35, 0.24, length),
+				wood,
+				Enum.Material.Wood
+			)
+		end
+		local count = math.max(1, math.ceil(length / 1.15))
+		for i = 0, count do
+			local at = a + direction * (length * i / count)
+			part(
+				boundary,
+				"Churchyard boundary picket",
+				at + Vector3.new(0, base + 4.8, 0),
+				Vector3.new(0.28, 3, 0.28),
+				wood,
+				Enum.Material.Wood,
+				true
+			)
+		end
+		local spans = math.max(1, math.ceil(length / 12))
+		for i = 1, spans - 1 do
+			local at = a + direction * (length * i / spans)
+			part(
+				boundary,
+				"Churchyard boundary pier",
+				at + Vector3.new(0, base + 3.35, 0),
+				Vector3.new(1.7, 6.7, 1.7),
+				stone,
+				Enum.Material.Cobblestone,
+				true
+			)
+			part(
+				boundary,
+				"Churchyard boundary pier cap",
+				at + Vector3.new(0, base + 6.85, 0),
+				Vector3.new(2.05, 0.35, 2.05),
+				pale,
+				Enum.Material.Limestone,
+				true
+			)
+		end
+	end
+	local function point(x, z)
+		return Vector3.new(x, 0, z)
+	end
+	-- High perimeter on the level terrace, set just inside its edge; the front
+	-- returns end at the garden-side walls. The central 14-stud stairs stay clear.
+	for _, side in { -1, 1 } do
+		run(point(side * 43.1, -63.1), point(side * 43.1, 23.1), 5.7)
+		run(point(side * 43.1, 23.1), point(side * 31, 23.1), 5.7)
+		-- The garden side is at ground level. Its end meets the solid raised
+		-- terrace retaining wall; no gap from the lawn into the road.
+		run(point(side * 31, 24), point(side * 31, 47), 0.15)
+	end
+	run(point(-43.1, -63.1), point(43.1, -63.1), 5.7)
+	-- Existing tall gate and front fence are preserved, rather than duplicated.
+end
+
 return Sanctuary
