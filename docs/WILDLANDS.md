@@ -447,3 +447,25 @@ Adds deterministic exterior weathering, foundation moss, roof seams, doorway fra
 
 ## Update 18.2.15.1 — Residential architectural overhaul
 Distinct lower thatched cottages, taller Wealden and manor roof profiles, deeper Wealden jetties with brackets, manor masonry buttresses and irregular ruin crowns. Existing plots and interactions remain unchanged. Studio traversal and performance remain required.
+
+
+## Update 19.0 — Fallen Kingdom architectural preview (development branch of the design)
+
+[Origins19.0-preview] New standalone local Studio place, not a migration of the live game. Build with `rojo build kingdom-preview.project.json -o build/RiftHarvest-Kingdom190-Preview.rbxlx` using the project's portable Rojo. Press Play to generate the terrain and geometry. The regular `default.project.json` and existing World, NPC, portal, quest, resource, combat and persistence modules are unchanged.
+
+- Planned enclosure: 1,800 x 2,460 studs, 144-stud moat, four 192-stud bridge decks at Y=24, supported stairs and monumental outer walls. The terrain grid extends two studs beyond the north/south wall datum.
+- Architectural generator: 96 residences, 24 commercial shells with differentiated furnishings, a church and cemetery inside the wall, three military halls, a raised royal courtyard and throne hall, two farms with barns and windmills, canals, dead trees, violet crystal growth, lantern posts and atmospheric lighting. Native Roblox part geometry and materials, not custom mesh assets.
+- This is a geometry prototype for stages 19.0.1–19.0.17, not proof of complete implementation of each stage. Region relocation, gameplay integration, actual church/altar and gate interactions, crypt/dungeon migration, custom mesh art, waterfall effects, red moon sky, mobile benchmarks and final visual acceptance are outstanding. The towers are architectural masses, not all explorable rooms. The preview cannot replace the current game place.
+- Acceptance: check all four bridge approaches, church entrance, residential doors and lofts, royal stair and courtyard, throne hall, plot access, collision, terrain seams, instance counts, frame times and memory in Studio. Compare the actual result with the supplied reference art. The preview prints house/shop and part counts on startup.
+
+
+## Update 19.0 restoration — readable kingdom and retained original architecture
+
+[Origins19.0-restoration] Isolated architectural preview only. Reuses original OriginsChurch, OriginsSanctuary, SeraphSculpture, Scenery and HollowPlan modules to restore the detailed church including Bourdon bell and staircase. Church stays inside the northern district. Expanded cemetery with 24 graves, inscription faces, crosses, fencing and lamps. Grass terrain and native decoration, bounded grass/flower clusters, trees, larger outer mountain ranges, continuous unioned raised cobblestone roads, house-specific furnishings, illuminated hearths, bridges and crystal clusters. Daylight is the default, with Studio-only sunny and readable moonlight prompts near arrival. Original playable world and region coordinates are unchanged.
+
+Check all original church interior details and access, cemetery approach, road/bridge seams, mountains and vegetation in Studio. Preview visual quality, full gameplay migration, mesh art and measured mobile performance remain pending.
+
+
+## 19.0 Phase A1 — Last Light Cemetery vertical slice and wall access repair
+
+[Origins19.0-A1] Isolated preview: expands cemetery to 144 × 136 studs with four burial courts, pointed arch entrance, reused Seraph sculptures, open iron gates, 24 varied graves, six noble sarcophagi, two accessible mausoleums, supported pathways, roots, ivy, memorial crystals and localized mist. Adds a separate cemetery inspection waypoint. Raises road slab top to 1.4 studs and reconnects the cemetery entrance. Restores access to each outer curtain wing using supported 192-step stair flights, inner and outer guards and landings; gate towers remain solid, corner continuity and complete fortress redesign are not claimed. Original live-game modules and region coordinates remain unchanged. Native procedural geometry, no new imported mesh or custom texture. Studio traversal, art acceptance, runtime light/particle behavior and mobile profiling remain pending; underground crypt and full building interior redesign remain later work.

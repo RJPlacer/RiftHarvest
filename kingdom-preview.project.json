@@ -1,0 +1,50 @@
+{
+  "name": "RiftHarvest - Fallen Kingdom Restored Preview",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "Gravity": 196.2,
+        "StreamingEnabled": true
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true,
+          "GrassLength": 0.52
+        }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "KingdomPreview": {
+        "$className": "Folder",
+        "FallenKingdomReborn": {
+          "$path": "src/server/FallenKingdomReborn.luau"
+        },
+        "Boot": {
+          "$path": "preview/kingdom/Boot.server.luau"
+        },
+        "OriginsChurch": {
+          "$path": "src/server/OriginsChurch.luau"
+        },
+        "OriginsSanctuary": {
+          "$path": "src/server/OriginsSanctuary.luau"
+        },
+        "SeraphSculpture": {
+          "$path": "src/server/SeraphSculpture.luau"
+        },
+        "Scenery": {
+          "$path": "src/server/Scenery.luau"
+        },
+        "HollowPlan": {
+          "$path": "src/server/HollowPlan.luau"
+        },
+        "LastLightCemetery": {
+          "$path": "src/server/LastLightCemetery.luau"
+        }
+      }
+    }
+  }
+}
