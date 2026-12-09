@@ -41,7 +41,7 @@ function Environment.build(world, World)
 
 	-- The gate uses local X for width, Y for height and Z for depth.
 	local gateCenter = Vector3.new(HollowPlan.PlazaX, HollowPlan.PlazaHeight, HollowPlan.PlazaZ)
-	local gateFrame = CFrame.lookAt(gateCenter, gateCenter + Vector3.new(-1, 0, 0))
+	local gateFrame = CFrame.lookAt(gateCenter, gateCenter + Vector3.new(0, 0, 1))
 	local gate = Instance.new("Model")
 	gate.Name, gate.Parent = "Ancestral Gate Clearing", root
 	local stone = Color3.fromRGB(126, 129, 120)
@@ -58,8 +58,8 @@ function Environment.build(world, World)
 	-- The whole arch is centered on a solid 44-stud diameter circular stone plaza.
 	local plaza = gatePiece(
 		"Ancestral circular plaza",
-		Vector3.new(0, -0.7, 0),
-		Vector3.new(1.4, HollowPlan.PlazaRadius * 2, HollowPlan.PlazaRadius * 2),
+		Vector3.new(0, -HollowPlan.PlazaHeight / 2, 0),
+		Vector3.new(HollowPlan.PlazaHeight, HollowPlan.PlazaRadius * 2, HollowPlan.PlazaRadius * 2),
 		aged,
 		Enum.Material.Cobblestone,
 		true,
@@ -89,21 +89,21 @@ function Environment.build(world, World)
 			CFrame.Angles(0, math.pi / 2 - a, 0)
 		)
 	end
-	-- West entrance joins the imperial road; north and south join the market and east district.
-	for _, yaw in { 0, math.pi / 2, -math.pi / 2 } do
+	-- [Origins18.2.12] Four real stairs: 8 rises from the road surface to Y=6.
+	for _, yaw in { 0, math.pi / 2, math.pi, -math.pi / 2 } do
 		local rotation = CFrame.Angles(0, yaw, 0)
-		for i = 1, 6 do
-			local rise = (HollowPlan.PlazaHeight - 0.15) * i / 6
-			local distance = 21.65 + (6 - i) * 1.03
+		for i = 1, 8 do
+			local rise = (HollowPlan.PlazaHeight - 0.36) * i / 8
+			local distance = 20.5 + (8 - i) * 1.6
 			local offset = rotation:VectorToWorldSpace(
-				Vector3.new(0, 0.15 + rise / 2 - HollowPlan.PlazaHeight, -distance)
+				Vector3.new(0, 0.34 + rise / 2 - HollowPlan.PlazaHeight, -distance)
 			)
 			gatePiece(
 				"Plaza entrance stair",
 				offset,
-				Vector3.new(12, rise, 1.12),
+				Vector3.new(12, rise, 1.6),
 				pale,
-				Enum.Material.Slate,
+				Enum.Material.Cobblestone,
 				true,
 				rotation
 			)
@@ -292,9 +292,9 @@ function Environment.build(world, World)
 	)
 	citySign.CanCollide, citySign.CanQuery = false, false
 	World.label(citySign, "ASHEN HOLLOW\nEast to the road, then north to the western gate")
-	local guide = box("Ancestral Gate trail sign", 10, 1.8, 111.8, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
+	local guide = box("Ancestral Gate trail sign", 11, 1.8, 49, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
 	guide.CanCollide, guide.CanQuery = false, false
-	World.label(guide, "ANCESTRAL GATE\nFollow the east footpath")
+	World.label(guide, "ANCESTRAL GATE\nFollow the north royal road")
 	world.villageForge = marker("Abandoned blacksmith forge", 34, 66, bronze)
 	World.label(world.villageForge, "HOLLOW FORGE")
 	sign(
@@ -305,8 +305,8 @@ function Environment.build(world, World)
 	)
 	sign(
 		"Keeper's warning",
-		24,
-		22,
+		34,
+		26,
 		"The rifts took our roads and gave us their stones. Offer three to cross the First Fracture."
 	)
 	sign(

@@ -1,4 +1,5 @@
 local Scenery = require(script.Parent.Scenery)
+local Village = require(script.Parent.MedievalVillage)
 local HollowPlan = require(script.Parent.HollowPlan)
 local Environment = require(script.Parent.ChapterEnvironment)
 local Highlands = require(script.Parent.Highlands)
@@ -107,22 +108,18 @@ function World.build()
 		awakeningSpawn = AshenHollow.Arrival,
 	}
 	AshenHollow.ground(root)
-	road(root, Vector3.new(-290, 0.25, 15), Vector3.new(-58, 0.25, 15), 15)
-	road(root, Vector3.new(48, 0.25, 15), Vector3.new(290, 0.25, 15), 15)
-	road(root, Vector3.new(0, 0.28, 228), Vector3.new(0, 0.28, 82), 14)
-	road(root, Vector3.new(0, 0.28, -92), Vector3.new(0, 0.28, -190), 14)
-
-	-- Streets are built before the cottages; every cottage faces its local street.
-	for _, street in HollowPlan.Roads do
-		road(
-			root,
-			Vector3.new(street[1], 0.34, street[2]),
-			Vector3.new(street[3], 0.34, street[4]),
-			street[5]
-		)
-	end
+	-- [Origins18.2.13] Roads are united before generating buildings.
+	Village.roads(root, HollowPlan.Roads)
 	for i, home in HollowPlan.Houses do
-		Scenery.house(root, Vector3.new(home[1], 0, home[2]), home[3], i)
+		Village.house(
+			root,
+			({ "Commoner cottage", "Wealden townhouse", "Stone manor" })[home[4]] .. " " .. i,
+			Vector3.new(home[1], 0, home[2]),
+			home[3],
+			home[4],
+			home[5],
+			1800 + i
+		)
 	end
 	-- Roadside remnants and a covered well make the settlement legible from arrival.
 	local well = World.part(
@@ -328,6 +325,7 @@ function World.build()
 	SiteGround.build(self, World)
 	AshenHollow.finishBlackridge()
 	FallenKingdom.build(self)
+	Village.audit(root)
 	-- Check that the actual interaction references moved together. Never alter saved IDs.
 	local moved, expected = 0, 30
 	local function sylvarisCheck(at)

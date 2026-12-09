@@ -1,4 +1,5 @@
 local Scenery = require(script.Parent.Scenery)
+local Village = require(script.Parent.MedievalVillage)
 local OriginsChurch = require(script.Parent.OriginsChurch)
 local Sanctuary = require(script.Parent.OriginsSanctuary)
 local HollowPlan = require(script.Parent.HollowPlan)
@@ -458,75 +459,17 @@ local function bridge(root)
 end
 
 local function townHouse(parent, name, x, z, vacant)
-	local house = group(parent, name)
-	local function add(label, dx, y, dz, w, h, d, tint, material, solid, roll)
-		return piece(house, label, x + dx, y, z + dz, w, h, d, tint, material, solid, 0, 0, roll)
-	end
-	local plaster, plasterDark = Color3.fromRGB(133, 126, 107), Color3.fromRGB(103, 105, 96)
-	add("House threshold", 0, 0.15, 0, 17.5, 0.28, 15, ash, nil, true)
-	add("Stone rear wall", 0, 2.75, -7, 17, 5.5, 0.7, slate, nil, true)
-	add("Plaster rear wall", 0, 8.3, -7, 17, 5.6, 0.65, plasterDark, Enum.Material.Plaster, true)
-	for _, side in { -1, 1 } do
-		add("Stone side wall", side * 8.2, 2.75, 0, 0.8, 5.5, 14, slate, nil, true)
-		add("Plaster side wall", side * 8.2, 8.3, 0, 0.65, 5.6, 14, plaster, Enum.Material.Plaster, true)
-		add("Stone door jamb", side * 5.4, 2.75, 7, 5.5, 5.5, 0.75, ash, nil, true)
-		add("Front window reveal", side * 7, 8.35, 7, 2.4, 5.55, 0.65, plaster, Enum.Material.Plaster, true)
-		add("Corner timber", side * 8.1, 8.32, 7.38, 0.47, 5.65, 0.38, timber, Enum.Material.Wood)
-		add(
-			"Diagonal timber brace",
-			side * 5.9,
-			8.27,
-			7.39,
-			0.42,
-			5.8,
-			0.36,
-			timber,
-			Enum.Material.Wood,
-			false,
-			side * 0.51
-		)
-		if not vacant or side < 0 then
-			add(
-				"Pitched slate roof",
-				side * 4.26,
-				12.68,
-				0,
-				10.35,
-				0.6,
-				15.2,
-				Color3.fromRGB(58, 65, 67),
-				Enum.Material.Slate,
-				true,
-				side * -0.40
-			)
-		end
-	end
-	add("Front gable panel", 0, 9.78, 7, 12.2, 2.87, 0.65, plaster, Enum.Material.Plaster, true)
-	add("Front sill panel", 0, 6.2, 7, 12.2, 1.32, 0.65, plasterDark, Enum.Material.Plaster, true)
-	add("Window divider", 0, 7.93, 7, 0.45, 2.4, 0.68, timber, Enum.Material.Wood, true)
-	add("Door lintel", 0, 5.02, 7, 5.8, 0.8, 0.9, timber, Enum.Material.Wood, true)
-	add("Upper floor", 1.7, 5.75, 0, 12.6, 0.44, 13.3, timber, Enum.Material.WoodPlanks, true)
-	add("Stair landing", -6.1, 5.75, -5.4, 3.1, 0.44, 2.65, timber, Enum.Material.WoodPlanks, true)
-	add("Loft handrail", -4.57, 6.9, 0.75, 0.28, 2, 9.55, timber, Enum.Material.Wood, true)
-	for i = 1, 15 do
-		local rise = i * 0.395
-		add(
-			"Loft staircase",
-			-6.15,
-			0.22 + rise - 0.12,
-			5 - (i - 1) * 0.66,
-			2.95,
-			0.24,
-			0.85,
-			timber,
-			Enum.Material.WoodPlanks,
-			true
-		)
-	end
-	for _, dx in { -2.75, 2.75 } do
-		add("Window sill", dx, 7, 7.45, 4.75, 0.25, 0.65, timber, Enum.Material.Wood)
-	end
-	lamp(house, x + 1.8, 3, z + 5.9, Color3.fromRGB(255, 175, 96), 15)
+	-- Compact historic plots must not expand into the market or defensive ditch.
+	Village.house(
+		parent,
+		name,
+		Vector3.new(x, 0, z),
+		180,
+		1,
+		if vacant then 3 else 2,
+		if vacant then 1910 else 1909,
+		true
+	)
 end
 
 -- Last Light Cemetery: separate from the chapel interior and Blackridge Cavern.
@@ -1094,8 +1037,8 @@ end
 
 local function market(root, world)
 	local street = group(root, "Lantern Market")
-	townHouse(street, "Mara's two-story house", 62, 57, false)
-	townHouse(street, "Abandoned two-story watch house", 112, -46, true)
+	townHouse(street, "Mara's weathered cottage", 62, 57, false)
+	townHouse(street, "Ruined watch house", 112, -46, true)
 	paving(street, Vector3.new(0, 0.46, 54), Vector3.new(37, 0.46, 54), 7.2, 881)
 	paving(street, Vector3.new(37, 0.46, 54), Vector3.new(37, 0.46, 47), 6, 882)
 	local name, x, z = "Mara the Wayfarer", 37, 42

@@ -181,7 +181,7 @@ local function rampart(parent, a, b, seed)
 			local lo, hi = localZ - step / 2, localZ + step / 2
 			if inner then
 				local intervals = { { lo, hi } }
-				for _, landingZ in { -32, 206 } do
+				for _, landingZ in { -32, 150 } do
 					local c = frame:PointToObjectSpace(Vector3.new(a.X, 0, landingZ)).Z
 					local remaining = {}
 					for _, span in intervals do
@@ -1157,45 +1157,26 @@ end
 local function wallStairs(parent, side, startZ)
 	local s = folder(parent, "Ground to rampart stone stair")
 	local x = side * 160
-	local endZ = startZ + 48
+	local direction = if startZ > 0 then -1 else 1
+	local landingZ = if direction < 0 then 150 else -32
+	local endZ = landingZ - direction * 3
+	local footZ = endZ - direction * 40
 	local run = 40 / 48
-	local footZ = endZ - 40
-	local landingZ = endZ + 3
-	-- Keep the original parapet opening at the upper landing. Shorten the lower run
-	-- to leave a free corridor between the stair approach and the neighboring tower.
+	local apron = footZ - direction * 5
+	local lowZ = math.min(apron - 5, landingZ - 3)
+	local highZ = math.max(apron + 5, landingZ + 3)
+	local lo, hi = math.min(side * 152, side * 172), math.max(side * 152, side * 172)
 	local terrain = workspace.Terrain
-	local lo = math.min(side * 152, side * 172)
-	local hi = math.max(side * 152, side * 172)
-	local ground = Region3.new(Vector3.new(lo, -8, footZ - 10), Vector3.new(hi, 4, endZ + 6)):ExpandToGrid(4)
+	local ground = Region3.new(Vector3.new(lo, -8, lowZ), Vector3.new(hi, 4, highZ)):ExpandToGrid(4)
 	terrain:ReplaceMaterial(ground, 4, Enum.Material.Grass, Enum.Material.Ground)
-	local clearance = Region3.new(Vector3.new(lo, 0, footZ - 10), Vector3.new(hi, 4, endZ + 6))
-		:ExpandToGrid(4)
+	local clearance = Region3.new(Vector3.new(lo, 0, lowZ), Vector3.new(hi, 4, highZ)):ExpandToGrid(4)
 	terrain:FillBlock(clearance.CFrame, clearance.Size, Enum.Material.Air)
-	masonry(s, "Paved stair entrance", x, -1.75, footZ - 5, 10, 4.5, 10, trim)
-	local paved = Region3.new(Vector3.new(x - 4, -4, footZ - 10), Vector3.new(x + 4, 4, endZ)):ExpandToGrid(4)
-	terrain:ReplaceMaterial(paved, 4, Enum.Material.Grass, Enum.Material.Ground)
+	masonry(s, "Paved stair entrance", x, -1.75, apron, 10, 4.5, 10, trim)
 	for i = 1, 48 do
 		local top = i * 0.5
-		masonry(
-			s,
-			"Stone stair tread",
-			x,
-			(top - 4) / 2,
-			footZ + (i - 0.5) * run,
-			8,
-			top + 4,
-			run + 0.02,
-			stone
-		)
-	end
-	-- 22-stud bridge spans from stair to existing 12-stud wall deck.
-	masonry(s, "Connected stair landing", side * 166, 23.5, landingZ, 22, 1, 6, trim)
-	masonry(s, "Landing end guard", side * 162.5, 25.35, landingZ + 2.65, 15, 2.7, 0.7, stone)
-	masonry(s, "Landing inner guard", side * 155.35, 25.35, landingZ, 0.7, 2.7, 6, stone)
-	for _, edge in { -1, 1 } do
-		for i = 1, 48 do
-			local top = i * 0.5
-			local z = footZ + (i - 0.5) * run
+		local z = footZ + direction * (i - 0.5) * run
+		masonry(s, "Stone stair tread", x, (top - 4) / 2, z, 8, top + 4, run + 0.02, stone)
+		for _, edge in { -1, 1 } do
 			local guardTop = top + 2.3
 			masonry(
 				s,
@@ -1210,39 +1191,27 @@ local function wallStairs(parent, side, startZ)
 			)
 		end
 	end
-	-- No freestanding posts or low lights in the walking area. Attach a small,
-	-- noncolliding bracket to the inner wall face, well above head level.
-	local lampZ = footZ - 3
-	block(
-		s,
-		"Stair wall lantern bracket",
-		side * 169.65,
-		8.15,
-		lampZ,
-		1.3,
-		0.22,
-		0.24,
-		iron,
-		Enum.Material.Metal,
-		false
-	)
-	lantern(s, Vector3.new(side * 168.9, 7.55, lampZ), 14, 0.65)
-	s:SetAttribute("ExteriorStairRevision", "17.8.3.5")
-	-- Check the actual collision volume over the paved approach, excluding the
-	-- ground and the first tread. Include neighboring tower and wall geometry.
+	-- A real supported turn landing, not a freestanding slab over empty ground.
+	masonry(s, "Connected stair landing", side * 166, 23.5, landingZ, 22, 1, 6, trim)
+	masonry(s, "Landing masonry pier", side * 166, 9.75, landingZ, 4, 19.5, 4, dark)
+	masonry(s, "Landing pier capital", side * 166, 21.25, landingZ, 7, 3.5, 5, trim)
+	masonry(s, "Landing end guard", side * 162.5, 25.35, landingZ + direction * 2.65, 15, 2.7, 0.7, stone)
+	masonry(s, "Landing inner guard", side * 155.35, 25.35, landingZ, 0.7, 2.7, 6, stone)
+	s:SetAttribute("ExteriorStairRevision", "18.2.11")
+	s:SetAttribute("StairAscentDirection", direction)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { parent }
 	local clear = true
-	for _, hit in workspace:GetPartBoundsInBox(CFrame.new(x, 3.6, footZ - 5), Vector3.new(7.5, 6, 9), params) do
+	for _, hit in workspace:GetPartBoundsInBox(CFrame.new(x, 3.6, apron), Vector3.new(7.5, 6, 8.8), params) do
 		if hit.CanCollide then
 			clear = false
-			warn("[Origins17.8.3.5] Approach obstruction", side, startZ, hit.Name)
+			warn("[Origins18.2.11] Approach obstruction", side, startZ, hit.Name)
 		end
 	end
 	s:SetAttribute("ExteriorApproachClear", clear)
-	print("[Origins17.8.3.5] Exterior stair approach", side, startZ, if clear then "CLEAR" else "BLOCKED")
 end
+
 local function defenses(parent)
 	local walls = folder(parent, "Fallen kingdom outer fortifications")
 	local function v(x, z)
@@ -2735,6 +2704,61 @@ local function buildRoyalMountainRunoff(root, kingdom)
 	end
 end
 
+-- [Origins18.2.11] Check actual stone/ceiling support after the shell exists.
+local function mountLegacyLanterns(group)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { group }
+	params.RespectCanCollide = true
+	local mounted, removed = 0, 0
+	for _, obj in group:GetDescendants() do
+		if obj:IsA("BasePart") and obj.Name == "Amber lantern" and obj.Parent then
+			local at = obj.Position + Vector3.new(0, 0.51, 0)
+			local best: Vector3? = nil
+			local distance = 4.1
+			for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis, Vector3.yAxis } do
+				local hit = workspace:Raycast(at, dir * 4, params)
+				if hit and hit.Distance > 0.12 and hit.Distance < distance then
+					best = hit.Position
+					distance = hit.Distance
+				end
+			end
+			if best then
+				beam(
+					obj.Parent,
+					"Verified lantern mounting bracket",
+					at,
+					best,
+					0.19,
+					0.19,
+					iron,
+					Enum.Material.Metal
+				)
+				mounted += 1
+			else
+				-- Remove only this unsupported fixture's closely grouped non-solid cage/caps.
+				for _, sibling in obj.Parent:GetChildren() do
+					if
+						sibling:IsA("BasePart")
+						and not sibling.CanCollide
+						and (sibling.Name == "Lantern cage" or sibling.Name == "Lantern iron cap")
+						and (sibling.Position - obj.Position).Magnitude < 1.1
+					then
+						sibling:Destroy()
+					end
+				end
+				obj:Destroy()
+				removed += 1
+			end
+		end
+	end
+	group:SetAttribute("SupportedLegacyLanterns", mounted)
+	group:SetAttribute("UnsupportedLegacyLanternsRemoved", removed)
+	print(
+		string.format("[Origins18.2.11] Legacy lanterns mounted=%d unsupported removed=%d", mounted, removed)
+	)
+end
+
 function Kingdom.build(world)
 	local root = world.root
 	local group = folder(root, "Ashen Hollow - Fallen Kingdom")
@@ -2771,6 +2795,7 @@ function Kingdom.build(world)
 	citadel(root, group)
 	clearFortressVegetation(root)
 	detailRoyalFortifications(root, group)
+	mountLegacyLanterns(group)
 	buildRoyalMountainRunoff(root, group)
 	auditCitadel(root, group)
 	RoyalStronghold.audit(root, assert(group:FindFirstChild("Accessible royal citadel")))

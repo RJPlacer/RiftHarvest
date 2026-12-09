@@ -375,7 +375,7 @@ local function audit(world)
 		approach(part, world.returnApproaches[race], race .. " return gate")
 	end
 	approach(world.altar, world.altar.Position + Vector3.new(0, 0, 5), "Altar of Origins")
-	approach(world.originGate, world.originGate.Position + Vector3.new(-5, 0, 0), "Ancestral Gate")
+	approach(world.originGate, world.originGate.Position + Vector3.new(0, 0, 5), "Ancestral Gate")
 	print(
 		string.format(
 			"[WorldAudit] %d placement / approach probes; %d warning(s). Studio traversal still required.",
@@ -438,7 +438,8 @@ function SiteGround.build(world, World)
 
 	-- A shared plan keeps the real streets and house footprints clear of voxel grass.
 	for _, home in HollowPlan.Houses do
-		reserve(home[1] - 16, home[1] + 16, home[2] - 18, home[2] + 18)
+		local x1, x2, z1, z2 = HollowPlan.houseBounds(home)
+		reserve(x1, x2, z1, z2)
 	end
 	for _, street in HollowPlan.Roads do
 		local w = street[5] / 2
@@ -453,7 +454,7 @@ function SiteGround.build(world, World)
 	reserve(-8, 8, 80, 228)
 	reserve(-8, 8, -192, -88)
 	-- The plaza is circular, but its flush ground support also covers the three stair approaches.
-	reserve(12, 72, 88, 152)
+	reserve(HollowPlan.PlazaX - 34, HollowPlan.PlazaX + 34, HollowPlan.PlazaZ - 34, HollowPlan.PlazaZ + 34)
 
 	-- Protect the four arterial road surfaces from terrain grass. These are
 	-- the actual World.build road extents from Update 17.4, plus the old north
@@ -593,8 +594,8 @@ function SiteGround.build(world, World)
 		portal(gates, world, World, race, former)
 	end
 	-- Arrive outdoors on the original waygate footpath, never in the raised church.
-	world.hollowReturn = Vector3.new(30, 5.2, 120)
-	world.hollowReturnFacing = Vector3.new(-1, 0, 0)
+	world.hollowReturn = Vector3.new(HollowPlan.PlazaX, HollowPlan.PlazaHeight + 3.5, HollowPlan.PlazaZ + 13)
+	world.hollowReturnFacing = Vector3.new(0, 0, -1)
 	audit(world)
 end
 return SiteGround

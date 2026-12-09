@@ -3,19 +3,33 @@
 local Plan = {}
 -- [Origins18.2.4] Independent western church precinct, beyond the perimeter moat.
 Plan.ChurchX, Plan.ChurchZ = -336, 144
+-- [Origins18.2.14] x,z,yaw,kind,damage. Plots face the existing local lane.
 Plan.Houses = {
-	{ -97, 106, -90 },
-	{ -49, 106, 90 },
-	{ -97, 151, -90 },
-	{ -49, 151, 90 },
-	{ -97, 196, -90 },
-	{ -49, 196, 90 },
-	{ 54, 202, -90 },
-	{ 102, 202, 90 },
+	{ -97, 106, -90, 1, 1 },
+	{ -49, 106, 90, 2, 1 },
+	{ -97, 151, -90, 3, 1 },
+	{ -49, 151, 90, 1, 3 },
+	{ -97, 196, -90, 2, 2 },
+	{ -49, 196, 90, 3, 2 },
+	{ 54, 202, -90, 2, 3 },
+	{ 102, 202, 90, 3, 3 },
 }
+function Plan.houseBounds(home)
+	-- Existing houses face east/west; rotate width and depth into X/Z.
+	local w = ({ 20, 28, 40 })[home[4]]
+	local d = ({ 24, 24, 32 })[home[4]]
+	return home[1] - d / 2 - 2, home[1] + d / 2 + 2, home[2] - w / 2 - 2, home[2] + w / 2 + 2
+end
 -- Each street has a purpose: residential, chapel, market, plaza or eastern district.
 -- { x1, z1, x2, z2, width }; all segments are axis-aligned.
 Plan.Roads = {
+	-- Preserve wooden bridges: paved arterials stop at their approaches.
+	{ -290, 15, -240, 15, 15 },
+	{ -192, 15, -58, 15, 15 },
+	{ 48, 15, 192, 15, 15 },
+	{ 240, 15, 290, 15, 15 },
+	{ 0, 82, 0, 228, 14 },
+	{ 0, -190, 0, -92, 14 },
 	-- Reconnect the former church site to the northern and western royal roads.
 	{ 0, -92, 0, 82, 14 },
 	{ -58, 15, 48, 15, 14 },
@@ -47,18 +61,18 @@ Plan.Roads = {
 	{ 104, -35, 112, -35, 6 },
 	{ 0, 110, -17, 110, 6 },
 	-- Short paths align with all eight front doors.
-	{ -73, 106, -82, 106, 5 },
-	{ -73, 106, -64, 106, 5 },
-	{ -73, 151, -82, 151, 5 },
-	{ -73, 151, -64, 151, 5 },
-	{ -73, 196, -82, 196, 5 },
-	{ -73, 196, -64, 196, 5 },
-	{ 78, 202, 69, 202, 5 },
-	{ 78, 202, 87, 202, 5 },
+	{ -73, 106, -85, 106, 5 },
+	{ -73, 106, -61, 106, 5 },
+	{ -73, 151, -81, 151, 5 },
+	{ -73, 151, -61, 151, 5 },
+	{ -73, 196, -85, 196, 5 },
+	{ -73, 196, -65, 196, 5 },
+	{ 78, 202, 66, 202, 5 },
+	{ 78, 202, 86, 202, 5 },
 }
-Plan.PlazaX, Plan.PlazaZ = 44, 120
+Plan.PlazaX, Plan.PlazaZ = 0, 15
 Plan.PlazaRadius = 22
-Plan.PlazaHeight = 1.2
+Plan.PlazaHeight = 6
 
 local function inRect(x, z, x1, x2, z1, z2, margin)
 	return x >= x1 - margin and x <= x2 + margin and z >= z1 - margin and z <= z2 + margin
@@ -81,7 +95,8 @@ function Plan.reserved(x, z, margin)
 		return true
 	end
 	for _, home in Plan.Houses do
-		if inRect(x, z, home[1] - 16, home[1] + 16, home[2] - 18, home[2] + 18, margin) then
+		local x1, x2, z1, z2 = Plan.houseBounds(home)
+		if inRect(x, z, x1, x2, z1, z2, margin) then
 			return true
 		end
 	end
@@ -101,7 +116,7 @@ function Plan.reserved(x, z, margin)
 			return true
 		end
 	end
-	return (x - Plan.PlazaX) ^ 2 + (z - Plan.PlazaZ) ^ 2 <= (28 + margin) ^ 2
+	return (x - Plan.PlazaX) ^ 2 + (z - Plan.PlazaZ) ^ 2 <= (36 + margin) ^ 2
 		or inRect(x, z, -8, 8, 80, 228, margin)
 		or inRect(x, z, 28, 72, 36, 68, margin)
 		or inRect(x, z, -44, 44, -64, 52, margin)
