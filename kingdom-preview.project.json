@@ -43,6 +43,21 @@
         },
         "LastLightCemetery": {
           "$path": "src/server/LastLightCemetery.luau"
+        },
+        "LastLightCrypt": {
+          "$path": "src/server/LastLightCrypt.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "CemeteryArt": {
+          "$path": "preview/kingdom-art/CemeteryArt.client.luau"
+        },
+        "CemeteryMeshData": {
+          "$path": "preview/kingdom-art/CemeteryMeshData.luau"
         }
       }
     }

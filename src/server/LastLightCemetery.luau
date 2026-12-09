@@ -1,6 +1,8 @@
 -- [Origins19.0-A] Cemetery vertical slice. Existing Seraph sculpture is reused.
 local Scenery = require(script.Parent.Scenery)
 local Seraph = require(script.Parent.SeraphSculpture)
+local Crypt = require(script.Parent.LastLightCrypt)
+local CollectionService = game:GetService("CollectionService")
 local Cemetery = {}
 local stone = Color3.fromRGB(113, 115, 108)
 local pale = Color3.fromRGB(158, 152, 137)
@@ -14,9 +16,10 @@ local limestone = Enum.Material.Limestone
 local origin = Vector3.new(-650, 0, -1065)
 function Cemetery.build(parent)
 	local rng = Random.new(190001)
+	local activeParent: Instance? = nil
 	local function p(name, x, y, z, w, h, d, c, m, solid, rotation: CFrame?, shape: Enum.PartType?)
 		local obj = Scenery.part(
-			parent,
+			activeParent or parent,
 			name,
 			Vector3.new(w, h, d),
 			CFrame.new(origin + Vector3.new(x, y, z)) * (rotation or CFrame.identity),
@@ -29,6 +32,23 @@ function Cemetery.build(parent)
 			obj.CastShadow = false
 		end
 		return obj
+	end
+
+	local function beginMesh(name)
+		local model = Instance.new("Model")
+		model.Name = "Carved " .. name
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		model.Parent = parent
+		activeParent = model
+		return model
+	end
+	local function finishMesh(model, kind, at, size, color)
+		local anchor = p("Mesh anchor", at.X, at.Y, at.Z, size.X, size.Y, size.Z, color, limestone, false)
+		anchor.Transparency = 1
+		model.PrimaryPart = anchor
+		activeParent = nil
+		model:SetAttribute("CemeteryMeshKind", kind)
+		CollectionService:AddTag(model, "RiftCemeteryA2")
 	end
 	local function beam(name, a, b, w, c, m, solid)
 		local delta = b - a
@@ -312,7 +332,15 @@ function Cemetery.build(parent)
 		lamp(s * 12, 56, grade, true)
 		ivy(s * 8, 9, 67.1, 1900 + s)
 	end
+	local entranceMesh = beginMesh("Arch")
 	arch(0, 65, 6, 9, 1.7, 3.6)
+	finishMesh(
+		entranceMesh,
+		"Arch",
+		Vector3.new(0, 9, 65) + Vector3.new(0.00000, 5.93788, 0.14500),
+		Vector3.new(15.39993, 11.82340, 3.89000),
+		pale
+	)
 	-- Piers and low ruined wall segments: missing courses are actual missing geometry.
 	local function boundary(x1, z1, x2, z2)
 		local a, b = Vector3.new(x1, 0, z1), Vector3.new(x2, 0, z2)
@@ -395,7 +423,8 @@ function Cemetery.build(parent)
 			end
 		end
 	end
-	boundary(-70, -66, 70, -66)
+	boundary(-70, -66, -7, -66)
+	boundary(7, -66, 70, -66)
 	boundary(-70, -66, -70, 65)
 	boundary(70, -66, 70, 65)
 	boundary(-70, 65, -11, 65)
@@ -424,6 +453,24 @@ function Cemetery.build(parent)
 			)
 		end
 	end
+	local markerSpecs = {
+		Cross = {
+			size = Vector3.new(3.04000, 3.65000, 1.09000),
+			center = Vector3.new(0.00000, 1.82500, 0.03500),
+		},
+		Rounded = {
+			size = Vector3.new(3.46000, 3.96000, 1.04000),
+			center = Vector3.new(0.00000, 1.98000, 0.00000),
+		},
+		Pointed = {
+			size = Vector3.new(3.36000, 4.25000, 1.11500),
+			center = Vector3.new(0.00000, 2.12500, 0.04750),
+		},
+		Broken = {
+			size = Vector3.new(3.34000, 2.94000, 1.02000),
+			center = Vector3.new(0.00000, 1.47000, 0.00000),
+		},
+	}
 	local graveCount = 0
 	for _, s in { -1, 1 } do
 		for court = 1, 2 do
@@ -439,6 +486,13 @@ function Cemetery.build(parent)
 					p("Grave foundation", x, y + 0.22, z, 5.1, 0.44, 8.0, tint, rock, true)
 					p("Grave slab", x, y + 0.52, z, 4.6, 0.3, 7.45, dark, Enum.Material.Slate, true)
 					local hz = z - 3.0
+					local meshKind = if kind == 0 or (s < 0 and court == 2 and row == 1)
+						then "Cross"
+						elseif kind == 1 then "Rounded"
+						elseif kind == 2 then "Pointed"
+						else "Broken"
+					local markerModel = beginMesh(meshKind)
+
 					if kind == 0 or (s < 0 and court == 2 and row == 1) then
 						p("Soldier stone cross", x, y + 2.45, hz, 0.7, 3.5, 0.8, pale, limestone, true)
 						p("Cross arms", x, y + 3.2, hz, 2.75, 0.65, 0.8, pale, limestone, true)
@@ -515,6 +569,15 @@ function Cemetery.build(parent)
 							CFrame.Angles(0, 0.5, 0)
 						)
 					end
+
+					local spec = markerSpecs[meshKind]
+					finishMesh(
+						markerModel,
+						meshKind,
+						Vector3.new(x, y + 0.67, hz) + spec.center,
+						spec.size,
+						tint
+					)
 					if s > 0 and court == 2 then
 						p("Noble sarcophagus chest", x, y + 1.05, z, 4.2, 1.4, 6.8, tint, limestone, true)
 						p(
@@ -736,7 +799,150 @@ function Cemetery.build(parent)
 		mist.SpreadAngle = Vector2.new(20, 20)
 		mist.Parent = host
 	end
-	parent:SetAttribute("CemeteryRevision", "19.0-A1")
+	-- [Origins19.0-A2] Repeated architectural profiles instead of one flat facade.
+	for _, side in { -1, 1 } do
+		local x = side * 30
+		-- An inset entry framed by carved columns, bases and an archivolt.
+		for _, edge in { -1, 1 } do
+			local xx = x + edge * 4.25
+			p("Carved mausoleum column base", xx, 1.63, -47.65, 1.75, 0.42, 1.65, pale, limestone, true)
+			p("Mausoleum fluted column", xx, 4.95, -47.65, 0.78, 6.2, 0.78, pale, limestone, false)
+			p("Mausoleum capital", xx, 8.18, -47.65, 1.55, 0.58, 1.55, pale, limestone, false)
+			for i = 1, 3 do
+				p(
+					"Vertical column flute",
+					xx + (i - 2) * 0.23,
+					4.95,
+					-47.22,
+					0.075,
+					5.8,
+					0.075,
+					dark,
+					limestone,
+					false
+				)
+			end
+		end
+		-- Relief mouldings remain outside the existing clear doorway.
+		for _, y in { 2.25, 7.9, 10.62 } do
+			for _, edge in { -1, 1 } do
+				p(
+					"Projecting ashlar facade course",
+					x + edge * 5.85,
+					y,
+					-48.08,
+					4.25,
+					0.3,
+					0.42,
+					pale,
+					limestone,
+					false
+				)
+			end
+		end
+		p("Mausoleum carved pediment base", x, 11.5, -48.0, 14, 0.42, 1.15, pale, limestone, false)
+		for j = 1, 8 do
+			local course = 3.4 / 8
+			local width = 14 * (1 - j / 9)
+			p(
+				"Solid pediment infill",
+				x,
+				11.71 + (j - 0.5) * course,
+				-48.1,
+				width,
+				course,
+				0.92,
+				stone,
+				limestone,
+				false
+			)
+		end
+		for _, edge in { -1, 1 } do
+			beam(
+				"Sloping pediment molding",
+				Vector3.new(x + edge * 7, 11.55, -47.8),
+				Vector3.new(x, 15.1, -47.8),
+				0.62,
+				pale,
+				limestone,
+				false
+			)
+		end
+		p("Gable memorial cross", x, 13.65, -47.48, 0.46, 2.2, 0.42, pale, limestone, false)
+		p("Gable cross arms", x, 13.98, -47.48, 1.7, 0.42, 0.42, pale, limestone, false)
+		-- Sidewall base and cornice give depth to the silhouette without blocking entry.
+		for _, edge in { -1, 1 } do
+			p(
+				"Mausoleum side plinth molding",
+				x + edge * 9.05,
+				1.65,
+				-56,
+				0.42,
+				0.55,
+				13.4,
+				dark,
+				rock,
+				false
+			)
+			p(
+				"Mausoleum side cornice molding",
+				x + edge * 9.05,
+				9.8,
+				-56,
+				0.42,
+				0.48,
+				13.4,
+				pale,
+				limestone,
+				false
+			)
+		end
+		-- Broken benches at the side of the forecourt, clear of guardians and paving.
+		local bx = side * 40
+		p("Memorial bench seat", bx, 2.12, 50, 5.2, 0.38, 1.6, pale, limestone, true)
+		for _, edge in { -1, 1 } do
+			p("Bench carved stone foot", bx + edge * 1.8, 1.21, 50, 0.75, 1.42, 1.4, stone, limestone, true)
+		end
+		-- Recessed dark seams and irregular curb stones are shallow, not colliders.
+		for j = 0, 24 do
+			local zz = -58 + j * 4.9
+			local width = 0.65 + 0.13 * math.sin(j * 1.7)
+			p(
+				"Worn processional border stone",
+				side * 4.48,
+				0.805,
+				zz,
+				width,
+				0.05,
+				4.65,
+				pale:Lerp(stone, (j % 4) * 0.13),
+				limestone,
+				false
+			)
+		end
+		-- Grounded, small plant groups in the perimeter belt rather than the paths.
+		for j = 1, 6 do
+			local zz = -45 + j * 13.2
+			local xx = side * 61.8
+			Scenery.flowers(parent, origin + Vector3.new(xx, grade, zz), 190200 + j + (side + 1) * 10)
+			p(
+				"Damp mossy fieldstone",
+				xx + side * 0.65,
+				0.74,
+				zz + 1.25,
+				1.4,
+				0.48,
+				1.05,
+				moss,
+				rock,
+				false,
+				CFrame.Angles(0, j, 0),
+				Enum.PartType.Ball
+			)
+		end
+	end
+
+	parent:SetAttribute("CemeteryRevision", "19.0-A2")
 	parent:SetAttribute("GraveCount", graveCount)
 	-- Verify structural route surfaces at runtime; these are not a substitute for actual traversal.
 	local params = RaycastParams.new()
@@ -753,6 +959,9 @@ function Cemetery.build(parent)
 	end
 	parent:SetAttribute("RouteSamples", samples)
 	parent:SetAttribute("RouteSurfaceIssues", issues)
+	Crypt.build(parent)
+	parent:SetAttribute("CryptRevision", "19.0-A3")
+	-- [Origins19.0-A3] Existing cemetery revision retained for A2 asset compatibility.
 	print(
 		string.format(
 			"[Origins19.0-A1] cemetery graves=%d central path surfaces=%d/%d",
