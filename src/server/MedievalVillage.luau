@@ -20,8 +20,8 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 	local floorY = 0.8
 	local upper = kind ~= 1 and not compact and damage ~= 3
 	local level = floorY + 12
-	local eave = if upper then level + 11 else floorY + 12
-	local rise = if compact then 7 else ({ 10, 12, 14 })[kind]
+	local eave = if upper then level + 11 else floorY + (if kind == 1 then 9.5 else 12)
+	local rise = if compact then 7 else ({ 11, 15, 19 })[kind]
 	local bay = if kind == 3 then 12 else 8
 	local rng = Random.new(seed)
 	local wall = if kind == 3 then rock else plaster:Lerp(rock, rng:NextNumber(0, 0.22))
@@ -84,7 +84,7 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 	end
 	box("Deep masonry footing", -a, a, -2, floorY, -b, b, foot, cobble, true)
 	box("Raised oak floor", -a + 0.6, a - 0.6, floorY - 0.12, floorY, -b + 0.6, b - 0.6, oak, wood, true)
-	local front = -b + (if upper and kind == 2 then 1.5 else 0)
+	local front = -b + (if upper and kind == 2 then 2.5 else 0)
 	for i = 1, 2 do
 		local h = floorY * i / 2
 		box("Stone entry tread", -3, 3, 0, h, -b - 3 + i, -b - 2 + i, rock, cobble, true)
@@ -401,6 +401,9 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 		local angle = math.atan(rise / b)
 		local length = span / math.cos(angle)
 		local ridge = eave + rise
+		local roofTint = if kind == 1 then Color3.fromRGB(143, 112, 63) else slate
+		local roofMat = if kind == 1 then Enum.Material.Grass else Enum.Material.Slate
+		local roofThickness = if kind == 1 then 1.15 else 0.48
 		for _, s in { -1, 1 } do
 			local z = s * span / 2
 			local y = ridge - span * math.tan(angle) / 2
@@ -411,10 +414,10 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 					y,
 					z,
 					w + 2.2,
-					0.48,
+					roofThickness,
 					length,
-					slate,
-					Enum.Material.Slate,
+					roofTint,
+					roofMat,
 					true,
 					CFrame.Angles(s * angle, 0, 0)
 				)
@@ -427,10 +430,10 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 						y,
 						z,
 						section,
-						0.48,
+						roofThickness,
 						length,
-						slate,
-						Enum.Material.Slate,
+						roofTint,
+						roofMat,
 						true,
 						CFrame.Angles(s * angle, 0, 0)
 					)
@@ -622,7 +625,7 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 		for _, side in { -1, 1 } do
 			for j = 1, 5 do
 				local x = -roofWidth / 2 + roofWidth * j / 6
-				if damage == 1 or side < 0 or math.abs(x) >= roofWidth * 0.17 + 0.1 then
+				if kind ~= 1 and (damage == 1 or side < 0 or math.abs(x) >= roofWidth * 0.17 + 0.1) then
 					cosmetic(
 						"Weathered slate seam",
 						x,
@@ -697,7 +700,195 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 			)
 		end
 	end
-	model:SetAttribute("ResidentialRevision", "18.2.15")
+
+	-- [Origins18.2.15.1] Distinct roof silhouettes and architectural massing.
+	if damage ~= 3 then
+		if kind == 1 then
+			-- Thick overlapping thatch courses: outer surface follows the existing roof plane.
+			local span = b + 1.15
+			local angle = math.atan(rise / b)
+			local ridge = eave + rise
+			local straw = Color3.fromRGB(155, 119, 64)
+			for _, side in { -1, 1 } do
+				for j = 1, 7 do
+					local distance = span * (j - 0.5) / 7
+					local y = ridge - distance * math.tan(angle) + 0.65
+					local z = side * distance
+					local course = span / (7 * math.cos(angle))
+					if damage == 1 or side < 0 then
+						cosmetic(
+							"Thick thatch course",
+							0,
+							y,
+							z,
+							w + 2.15,
+							0.52,
+							course + 0.1,
+							straw:Lerp(foot, j % 3 * 0.09),
+							Enum.Material.Grass,
+							CFrame.Angles(side * angle, 0, 0)
+						)
+					else
+						local section = (w + 2.2) * 0.33
+						for _, x in { -(w + 2.2 - section) / 2, (w + 2.2 - section) / 2 } do
+							cosmetic(
+								"Surviving thatch course",
+								x,
+								y,
+								z,
+								section,
+								0.52,
+								course + 0.1,
+								straw,
+								Enum.Material.Grass,
+								CFrame.Angles(side * angle, 0, 0)
+							)
+						end
+					end
+				end
+			end
+			cosmetic(
+				"Rounded thatch ridge",
+				0,
+				ridge + 0.58,
+				0,
+				w + 2.1,
+				0.85,
+				1.25,
+				straw,
+				Enum.Material.Grass
+			)
+			-- Substantial stone plinth on either side of the entrance.
+			for _, side in { -1, 1 } do
+				local x = side * (a + 3) / 2
+				cosmetic(
+					"Cottage stone plinth",
+					x,
+					floorY + 0.85,
+					front - 0.38,
+					a - 3,
+					1.7,
+					0.32,
+					rock,
+					cobble
+				)
+			end
+		elseif kind == 2 and upper then
+			-- Projecting end bays and visible supporting brackets within the footprint.
+			local inner = a - bay
+			for _, side in { -1, 1 } do
+				local x = side * (inner + a) / 2
+				box(
+					"Jetty supported floor",
+					x - bay / 2 + 0.4,
+					x + bay / 2 - 0.4,
+					level - 0.55,
+					level,
+					-b + 0.35,
+					math.min(front, -b + 1.9),
+					oak,
+					wood,
+					true
+				)
+				cosmetic(
+					"Deep jetty fascia",
+					x,
+					level - 0.4,
+					-b - 0.14,
+					bay - 0.1,
+					0.8,
+					0.38,
+					darkTimber,
+					wood
+				)
+				for _, offset in { -bay * 0.29, bay * 0.29 } do
+					local xx = x + offset
+					line(
+						"Jetty diagonal support",
+						xx,
+						level - 3,
+						front - 0.16,
+						xx,
+						level - 0.45,
+						-b + 0.12,
+						0.46,
+						oak,
+						false
+					)
+				end
+			end
+		elseif kind == 3 then
+			-- Broad masonry buttresses at the facade corners, outside the entrance.
+			for _, side in { -1, 1 } do
+				local x = side * (a - 1.4)
+				box(
+					"Manor buttress base",
+					x - 0.95,
+					x + 0.95,
+					floorY,
+					floorY + 4.8,
+					front - 1.25,
+					front,
+					rock,
+					cobble,
+					true
+				)
+				box(
+					"Manor buttress upper",
+					x - 0.65,
+					x + 0.65,
+					floorY + 4.8,
+					floorY + 8.5,
+					front - 0.85,
+					front,
+					rock,
+					cobble,
+					true
+				)
+				cosmetic(
+					"Manor stone door pier",
+					side * 2.9,
+					floorY + 4.1,
+					front - 0.42,
+					0.65,
+					8.2,
+					0.55,
+					weatheredStone,
+					cobble
+				)
+			end
+			cosmetic(
+				"Manor dressed stone lintel",
+				0,
+				floorY + 8.45,
+				front - 0.43,
+				6.45,
+				0.75,
+				0.58,
+				weatheredStone,
+				cobble
+			)
+		end
+	else
+		-- Broken wall crowns sit on existing ruin masonry rather than floating.
+		for j = 1, 5 do
+			local x = 3 + (a - 3) * (j - 0.5) / 5
+			local h = 0.35 + (j % 3) * 0.42
+			cosmetic(
+				"Jagged broken wall crown",
+				x,
+				floorY + 3 + h / 2,
+				front,
+				(a - 3) / 5 * 0.82,
+				h,
+				0.62,
+				weatheredStone,
+				mat
+			)
+		end
+	end
+
+	model:SetAttribute("ResidentialRevision", "18.2.15.1")
 
 	model:SetAttribute("ResidentialType", kind)
 	model:SetAttribute("Deterioration", damage)

@@ -443,3 +443,7 @@ Replaces the temporary 18.2.5 castle geometry with a single coordinated 200 × 1
 
 ## Update 18.2.15 — Medieval residential architecture refinement
 Adds deterministic exterior weathering, foundation moss, roof seams, doorway framing, grounded ruin debris, Wealden jetty return infill and compact furnishings. Existing plot dimensions, road layout, door widths and gameplay systems remain unchanged. Cosmetic parts disable collision, touch, query and shadows. Inspect every damage variant and loft route in Studio; performance has not yet been measured.
+
+
+## Update 18.2.15.1 — Residential architectural overhaul
+Distinct lower thatched cottages, taller Wealden and manor roof profiles, deeper Wealden jetties with brackets, manor masonry buttresses and irregular ruin crowns. Existing plots and interactions remain unchanged. Studio traversal and performance remain required.
