@@ -131,7 +131,7 @@ local function warmLight(group, at)
 end
 
 -- Expanded Origins nave v17.1. The entrance remains at Z=16; extend north into the court.
-function Church.build(parent)
+function Church.build(parent, churchOffset)
 	local nave = Instance.new("Folder")
 	nave.Name, nave.Parent = "Church of Origins", parent
 	local function p(name, x, y, z, w, h, d, shade, solid, material, rotation)
@@ -139,7 +139,12 @@ function Church.build(parent)
 	end
 	-- The existing court raises this entire model by 5.2 studs after construction.
 	-- Excavate only the extended church footprint; the masonry foundation supports it.
-	workspace.Terrain:FillBlock(CFrame.new(0, 2, -20), Vector3.new(44, 12, 76), Enum.Material.Air)
+	-- Excavate at the destination, never the former central road.
+	workspace.Terrain:FillBlock(
+		CFrame.new(Vector3.new(0, 2, -20) + (churchOffset or Vector3.zero)),
+		Vector3.new(44, 12, 76),
+		Enum.Material.Air
+	)
 	p("Nave floor", 0, 0.17, -20.5, 44, 0.8, 74, stone, true, Enum.Material.Slate)
 	for row = 0, 23 do
 		for col = -6, 6 do

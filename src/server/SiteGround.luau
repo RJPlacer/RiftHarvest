@@ -122,8 +122,8 @@ local function auditVillageGrade()
 		probe(home[1], home[2], "Cottage " .. i)
 	end
 	probe(37, 42, "Mara stall")
-	probe(0, 58, "Church approach")
-	probe(0, 0, "Church foundation")
+	probe(HollowPlan.ChurchX, HollowPlan.ChurchZ + 58, "Church approach")
+	probe(HollowPlan.ChurchX, HollowPlan.ChurchZ, "Church foundation")
 	probe(-73, 106, "West residential road")
 	probe(-100, 52, "Meadow")
 	print(string.format("[Origins17.4.2] Village terrain probes: %d checked, %d warnings", checked, issues))
@@ -387,14 +387,18 @@ end
 
 function SiteGround.build(world, World)
 	calibrateGrade()
+	-- Grid-aligned local terrain at the new church site and lane. The precinct
+	-- is outside the normal village scan; do not excavate the moat or pond.
+	terrainGrade(-384, -288, 76, 236, Enum.Material.Ground)
+	terrainGrade(-280, -264, 12, 236, Enum.Material.Ground)
+	terrainGrade(-336, -264, 220, 236, Enum.Material.Ground)
 	local parent = Instance.new("Folder")
 	parent.Name, parent.Parent = "Protected site foundations", world.root
 	-- Built footprints only. Do not fill the defensive ditch, ponds, open meadows or rivers.
 	-- These pads end at Y=0.15, below the original slabs, tiles and raised floors.
 	local sites = {
-		{ "Castle courtyard support", -48, 48, -68, 40 },
-		{ "Church forecourt ground", -32, 32, 24, 52 },
-		{ "Church approach ground", -8, 8, 52, 84 },
+		{ "Former church royal approach", -8, 8, -92, 84 },
+		{ "Central crossroad", -58, 48, 8, 22 },
 		{ "Chapel and front stair support", -70, -46, -32, 8 },
 		{ "Market approach", 28, 48, 36, 52 },
 		{ "Forge and cart approach", 12, 40, 60, 76 },
@@ -412,10 +416,9 @@ function SiteGround.build(world, World)
 		{ "Grimhorn stable support", 44, 72, 560, 584 },
 		{ "Grimhorn upper camp approach", -40, -32, 604, 616 },
 		{ "Grimhorn lower camp approach", -40, -28, 640, 652 },
-		{ "Sylvaris mine floor support", -232, -204, -72, -24 },
+
 		{ "Irondeep mine and lower gallery support", 292, 324, -108, -12 },
 
-		{ "Sylvaris outdoor return landing", -268, -252, 32, 48 },
 		{ "Irondeep outdoor return landing", 252, 268, 32, 48 },
 		{ "Grimhorn vendor row support", 8, 24, 580, 624 },
 	}
@@ -553,6 +556,34 @@ function SiteGround.build(world, World)
 			gradeCells
 		)
 	)
+	-- [Origins18.2.2] Remote woodland grade and disjoint protected pads.
+	terrainGrade(-504, -284, -10160, -9904, Enum.Material.Grass)
+	level(parent, "Sylvaris remote site support", -388, -372, -10108, -9952, Enum.Material.Ground, dirt, true)
+	level(
+		parent,
+		"Sylvaris remote site support",
+		-352,
+		-324,
+		-10072,
+		-10024,
+		Enum.Material.Ground,
+		dirt,
+		true
+	)
+	level(
+		parent,
+		"Sylvaris remote site support",
+		-372,
+		-332,
+		-10024,
+		-10016,
+		Enum.Material.Ground,
+		dirt,
+		true
+	)
+	level(parent, "Sylvaris remote site support", -400, -388, -9988, -9952, Enum.Material.Ground, dirt, true)
+	level(parent, "Sylvaris remote site support", -372, -360, -9988, -9952, Enum.Material.Ground, dirt, true)
+	level(parent, "Sylvaris remote site support", -424, -400, -9980, -9972, Enum.Material.Ground, dirt, true)
 	auditVillageGrade()
 	-- The old rectangular return blocks are now arches in all five regions.
 	local gates = Instance.new("Folder")

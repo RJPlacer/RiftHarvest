@@ -275,6 +275,23 @@ function Environment.build(world, World)
 	)
 	world.originGate.Transparency = 1
 	World.label(world.originGate, "ANCESTRAL GATE\nTravel to your homeland")
+	local churchSign =
+		box("Church precinct trail sign", -282, 1.8, 17, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
+	churchSign.CanCollide, churchSign.CanQuery = false, false
+	World.label(churchSign, "CHURCH OF ORIGINS\nFollow the southern side road")
+	local citySign = box(
+		"Kingdom trail sign",
+		HollowPlan.ChurchX + 10,
+		1.8,
+		HollowPlan.ChurchZ + 76,
+		1.1,
+		3.6,
+		1.1,
+		bronze,
+		Enum.Material.Wood
+	)
+	citySign.CanCollide, citySign.CanQuery = false, false
+	World.label(citySign, "ASHEN HOLLOW\nEast to the road, then north to the western gate")
 	local guide = box("Ancestral Gate trail sign", 10, 1.8, 111.8, 1.1, 3.6, 1.1, bronze, Enum.Material.Wood)
 	guide.CanCollide, guide.CanQuery = false, false
 	World.label(guide, "ANCESTRAL GATE\nFollow the east footpath")
@@ -282,8 +299,8 @@ function Environment.build(world, World)
 	World.label(world.villageForge, "HOLLOW FORGE")
 	sign(
 		"Broken town register",
-		-16,
-		30,
+		HollowPlan.ChurchX + 9,
+		HollowPlan.ChurchZ + 53,
 		"The Great Fracture split Vaeltharyn. The last wardens carried survivors to the Altar of Origins."
 	)
 	sign(
@@ -325,27 +342,37 @@ function Environment.build(world, World)
 	camp(17, 53)
 	for race, home in world.homes do
 		local x = home.X
+		local dz = home.Z - 28
 		world.mentors[race] = marker(
 			if race == "Elf" then "Sylvaris trail mentor" else "Irondeep guild mentor",
 			x + 6,
-			20,
+			20 + dz,
 			bronze
 		)
 		World.label(world.mentors[race], "CHOOSE YOUR ROLE")
-		world.forges[race] = marker("Homeland forge", x + 16, 17, bronze)
-		camp(x - 13, 35)
+		world.forges[race] = marker("Homeland forge", x + 16, 17 + dz, bronze)
+		camp(x - 13, 35 + dz)
 	end
 	-- Shallow river and falls are scenery pieces and leave the starter path open.
-	local river =
-		box("Sylvaris river", -314, 0.3, -8, 11, 0.24, 91, Color3.fromRGB(65, 125, 137), Enum.Material.Glass)
+	local river = box(
+		"Sylvaris river",
+		-434,
+		0.3,
+		-10008,
+		11,
+		0.24,
+		91,
+		Color3.fromRGB(65, 125, 137),
+		Enum.Material.Glass
+	)
 	river.CanCollide = false
 	river.CanQuery = false
-	box("Waterfall rock", -314, 6, -51, 15, 12, 8, slate, Enum.Material.Rock)
+	box("Waterfall rock", -434, 6, -10051, 15, 12, 8, slate, Enum.Material.Rock)
 	local falls = box(
 		"Sylvaris waterfall",
-		-314,
+		-434,
 		5.8,
-		-46,
+		-10046,
 		9,
 		11.5,
 		0.45,
@@ -357,9 +384,9 @@ function Environment.build(world, World)
 	-- The expanded Irondeep mine is built by ResourceLandscape.
 	box("Fracture spur", 11, 3, -400, 5, 6, 12, Color3.fromRGB(75, 63, 86), Enum.Material.Rock)
 	node("RiftCrystal", -22, -411, "Nature_Common", true)
-	for _, x in { -297, -303 } do
+	for _, x in { -417, -423 } do
 		local russet = Color3.fromRGB(154, 130, 98)
-		local at = Vector3.new(x, 0.65, 14)
+		local at = Vector3.new(x, 0.65, -9986)
 		Scenery.part(
 			root,
 			"Sylvaris hare",
@@ -393,7 +420,7 @@ function Environment.build(world, World)
 		end
 	end
 	for i = 1, 3 do
-		Scenery.tree(root, Vector3.new(-286 + i * 4, 0, -55), 1.1, 1)
+		Scenery.tree(root, Vector3.new(-406 + i * 4, 0, -10055), 1.1, 1)
 	end
 end
 return Environment

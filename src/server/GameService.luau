@@ -61,7 +61,7 @@ function GameService.new(world, data, net)
 		return math.max(1, amount - (defense or 0)) * multiplier
 	end)
 	for _, g in world.guards do
-		self.monsters:spawn(g.position, false, g.kind, false, g.hunt)
+		self.monsters:spawn(g.position, false, g.kind, false, g.hunt, g.citadel)
 	end
 	return self
 end
@@ -448,7 +448,11 @@ function GameService:onMonsterDeath(m, killer)
 		if not m.rift or Profile.count(s.data) < Catalog.Capacity - 2 then
 			Profile.add(s.data, "RiftHide", 1)
 		end
-		self:send(killer, "Wretch defeated. Harvest its exposed mana stones before it reforms.")
+		if m.citadel then
+			self:send(killer, "Citadel enemy defeated. You earned experience and coin.")
+		else
+			self:send(killer, "Wretch defeated. Harvest its exposed mana stones before it reforms.")
+		end
 	end
 end
 function GameService:releaseAttack(player, s, root, role, strikePose)

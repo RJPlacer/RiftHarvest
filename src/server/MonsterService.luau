@@ -9,7 +9,49 @@ function MonsterService.new(world, onDeath, emit, mitigate)
 		MonsterService
 	)
 end
-function MonsterService:spawn(position, boss, kind, rift, hunt)
+-- [Origins18.2] Existing combat service, distinct encounter profiles.
+-- Routes are local offsets from the validated 18.1 spawn positions.
+-- Each waypoint remains on the same level and is checked by citadelStepAllowed.
+local CITADEL_PROFILES = {
+	["Fallen Royal Guard"] = {
+		health = 80,
+		damage = 13,
+		speed = 9,
+		cooldown = 2.4,
+		windup = 0.9,
+		respawn = 30,
+		patrol = { Vector3.new(-3, 0, 0), Vector3.new(3, 0, 0), Vector3.zero },
+	},
+	["Throne Hall Revenant"] = {
+		health = 95,
+		damage = 16,
+		speed = 8,
+		cooldown = 2.6,
+		windup = 1,
+		respawn = 36,
+		patrol = { Vector3.new(-5, 0, 0), Vector3.new(4, 0, 0), Vector3.zero },
+	},
+	["Dungeon Gaoler"] = {
+		health = 110,
+		damage = 18,
+		speed = 6.5,
+		cooldown = 3,
+		windup = 1.2,
+		respawn = 40,
+		patrol = { Vector3.new(0, 0, -4), Vector3.new(0, 0, 4), Vector3.zero },
+	},
+	["Crypt Watcher"] = {
+		health = 75,
+		damage = 11,
+		speed = 11,
+		cooldown = 1.9,
+		windup = 0.75,
+		respawn = 28,
+		patrol = { Vector3.new(0, 0, -5), Vector3.new(0, 0, 5), Vector3.zero },
+	},
+}
+
+function MonsterService:spawn(position, boss, kind, rift, hunt, citadel)
 	local model = Instance.new("Model")
 	model.Name = kind or (if boss then "Fracture Sentinel" else "Rift-touched Wretch")
 	model.Parent = self.world.root
@@ -24,7 +66,8 @@ function MonsterService:spawn(position, boss, kind, rift, hunt)
 	model.PrimaryPart = part
 	part.Transparency = 1
 	local visual = Visual.build(model, part, boss, hunt)
-	local health = if boss then 180 elseif hunt then 52 else 65
+	local profile = if citadel then CITADEL_PROFILES[model.Name] else nil
+	local health = if profile then profile.health elseif boss then 180 elseif hunt then 52 else 65
 	local m = {
 		model = model,
 		visual = visual,
@@ -33,6 +76,11 @@ function MonsterService:spawn(position, boss, kind, rift, hunt)
 		hp = health,
 		max = health,
 		hunt = hunt == true,
+		citadel = citadel == true,
+		citadelProfile = profile,
+		patrolIndex = 1,
+		patrolWait = 0,
+		citadelReturning = false,
 		contributors = if hunt then {} else nil,
 		boss = boss,
 		rift = boss or rift == true,
@@ -42,6 +90,9 @@ function MonsterService:spawn(position, boss, kind, rift, hunt)
 	}
 	model:SetAttribute("Health", m.hp)
 	model:SetAttribute("MaxHealth", m.max)
+	if m.citadel then
+		model:SetAttribute("CitadelEncounter", true)
+	end
 	table.insert(self.monsters, m)
 	return m
 end
@@ -55,24 +106,96 @@ function MonsterService:nearest(position, range, eligible)
 	end
 	return best
 end
+
+-- [Origins18.1] Flat-level citadel enemies must stay on their own floor.
+local function citadelStepAllowed(world, m, at)
+	if (at - m.home).Magnitude > 10.5 then
+		return false
+	end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { world.root }
+	ray.RespectCanCollide = true
+	local ground = m.home.Y - 3.15
+	for _, offset in
+		{
+			Vector3.zero,
+			Vector3.new(-1.6, 0, -1.6),
+			Vector3.new(-1.6, 0, 1.6),
+			Vector3.new(1.6, 0, -1.6),
+			Vector3.new(1.6, 0, 1.6),
+		}
+	do
+		local hit = workspace:Raycast(at + offset, Vector3.new(0, -4.5, 0), ray)
+		if not hit or math.abs(hit.Position.Y - ground) > 0.15 then
+			return false
+		end
+		if
+			hit.Instance.Name ~= "Citadel flagstone terrace"
+			and hit.Instance.Name ~= "Underground flagstone floor"
+		then
+			return false
+		end
+	end
+	return true
+end
+
 function MonsterService:move(m, direction, distance, character)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = if character then { m.model, character } else { m.model }
 	params.RespectCanCollide = true
-	local size = Vector3.new(m.part.Size.X * 0.8, 2.5, m.part.Size.Z * 0.8)
+	local size = if m.citadel
+		then Vector3.new(3.6, 5.8, 3.6)
+		else Vector3.new(m.part.Size.X * 0.8, 2.5, m.part.Size.Z * 0.8)
 	local origin = m.part.Position
 	-- Prefer a direct step, then slide along either side of an obstruction.
 	for _, turn in { 0, -0.82, 0.82, -1.35, 1.35 } do
 		local step = CFrame.Angles(0, turn, 0):VectorToWorldSpace(direction) * distance
-		if not workspace:Blockcast(CFrame.new(origin), size, step, params) then
-			local nextPosition = origin + step
+		local nextPosition = origin + step
+		if
+			(not m.citadel or citadelStepAllowed(self.world, m, nextPosition))
+			and not workspace:Blockcast(CFrame.new(origin), size, step, params)
+		then
 			m.model:PivotTo(CFrame.lookAt(nextPosition, nextPosition + direction))
 			return true
 		end
 	end
 	return false
 end
+-- A chase takes priority over patrols. Return home before restarting the route.
+-- A blocked waypoint is skipped after four seconds rather than forcing movement.
+-- All steps reuse the existing collision sweep and supported-floor checks.
+local function patrolCitadel(service, m, dt, now)
+	local profile = m.citadelProfile
+	if now < m.patrolWait then
+		return false
+	end
+	local destination = if m.citadelReturning then m.home else m.home + profile.patrol[m.patrolIndex]
+	local delta = (destination - m.part.Position) * Vector3.new(1, 0, 1)
+	if delta.Magnitude <= 0.35 then
+		if m.citadelReturning then
+			m.citadelReturning = false
+			m.patrolIndex = 1
+		else
+			m.patrolIndex = m.patrolIndex % #profile.patrol + 1
+		end
+		m.patrolDeadline = nil
+		m.patrolWait = now + 0.7
+		return false
+	end
+	m.patrolDeadline = m.patrolDeadline or now + 4
+	if now >= m.patrolDeadline then
+		if not m.citadelReturning then
+			m.patrolIndex = m.patrolIndex % #profile.patrol + 1
+		end
+		m.patrolDeadline = nil
+		m.patrolWait = now + 0.6
+		return false
+	end
+	return service:move(m, delta.Unit, math.min(delta.Magnitude, dt * 3.5, 0.8))
+end
+
 function MonsterService:damage(m, amount, player)
 	if m.dead then
 		return
@@ -97,18 +220,25 @@ function MonsterService:damage(m, amount, player)
 			table.clear(m.contributors)
 		end
 		if not m.rift then
-			task.delay(if m.hunt then 50 else 22, function()
-				m.hp = m.max
-				m.dead = false
-				m.ready = 0
-				m.part.Transparency = 1
-				Visual.dead(m, false)
-				Visual.health(m)
-				m.part.CanQuery = true
-				m.part.Color = Color3.fromRGB(92, 68, 112)
-				m.model:PivotTo(CFrame.new(m.home))
-				m.model:SetAttribute("Health", m.hp)
-			end)
+			task.delay(
+				if m.citadelProfile then m.citadelProfile.respawn elseif m.hunt then 50 else 22,
+				function()
+					m.hp = m.max
+					m.dead = false
+					m.ready = 0
+					m.patrolIndex = 1
+					m.patrolWait = 0
+					m.patrolDeadline = nil
+					m.citadelReturning = false
+					m.part.Transparency = 1
+					Visual.dead(m, false)
+					Visual.health(m)
+					m.part.CanQuery = true
+					m.part.Color = Color3.fromRGB(92, 68, 112)
+					m.model:PivotTo(CFrame.new(m.home))
+					m.model:SetAttribute("Health", m.hp)
+				end
+			)
 		end
 	end
 end
@@ -125,7 +255,7 @@ function MonsterService:step(dt, now)
 		if m.dead then
 			continue
 		end
-		local target, dist = nil, 28
+		local target, dist = nil, if m.citadel then 14 else 28
 		for _, player in Players:GetPlayers() do
 			local c = player.Character
 			local r = c and c:FindFirstChild("HumanoidRootPart")
@@ -133,7 +263,17 @@ function MonsterService:step(dt, now)
 			local allowed = if m.rift then player:GetAttribute("InRift") else player:GetAttribute("Awakened")
 			if allowed and r and h and h.Health > 0 and (r.Position - m.home).Magnitude < 42 then
 				local d = (r.Position - m.part.Position).Magnitude
-				if d < dist then
+				if
+					d < dist
+					and (
+						not m.citadel
+						or (
+							math.abs(r.Position.Y - m.home.Y) <= 3.5
+							and (r.Position - m.home).Magnitude <= 14
+							and World.visible(c, m.model, m.part.Position)
+						)
+					)
+				then
 					target, dist = player, d
 				end
 			end
@@ -171,6 +311,9 @@ function MonsterService:step(dt, now)
 				and h.Health > 0
 				and (r.Position - m.part.Position).Magnitude <= range
 				and (not m.rift or pending.player:GetAttribute("InRift"))
+				and (not m.citadel or (pending.player:GetAttribute("Awakened") and math.abs(
+					r.Position.Y - m.home.Y
+				) <= 3.5 and (r.Position - m.home).Magnitude <= 16))
 				and World.visible(c, m.model, m.part.Position)
 			then
 				local ward = (pending.player:GetAttribute("WardUntil") or 0) > now
@@ -179,7 +322,11 @@ function MonsterService:step(dt, now)
 						self.emit("Evade", r.CFrame)
 					end
 				else
-					local damage = if strong then 33 elseif m.boss then 22 else 12
+					local damage = if m.citadelProfile
+						then m.citadelProfile.damage
+						elseif strong then 33
+						elseif m.boss then 22
+						else 12
 					if self.mitigate then
 						damage = self.mitigate(pending.player, damage, strong, now)
 					end
@@ -190,16 +337,27 @@ function MonsterService:step(dt, now)
 				end
 			end
 		end
+		local patrolMoving = false
+		if target and m.citadelProfile then
+			m.citadelReturning = true
+			m.patrolDeadline = nil
+			m.patrolWait = 0
+		end
 		if target and not m.pending then
 			local r = target.Character.HumanoidRootPart
 			if dist <= 6 and now >= m.ready then
 				m.swings = (m.swings or 0) + 1
 				local strong = m.boss and m.hp <= m.max / 2 and m.swings % 2 == 0
-				m.pending = { player = target, at = now + (if strong then 1.15 else 0.85), strong = strong }
+				m.pending = {
+					player = target,
+					at = now
+						+ (if m.citadelProfile then m.citadelProfile.windup elseif strong then 1.15 else 0.85),
+					strong = strong,
+				}
 				if self.emit then
 					self.emit(if strong then "HeavyWindup" else "EnemyWindup", m.part.CFrame)
 				end
-				m.ready = now + 2.2
+				m.ready = now + (if m.citadelProfile then m.citadelProfile.cooldown else 2.2)
 				m.part.Color = Color3.fromRGB(221, 106, 85)
 			elseif dist > 5 then
 				local delta =
@@ -208,11 +366,15 @@ function MonsterService:step(dt, now)
 					self:move(
 						m,
 						delta.Unit,
-						math.min(delta.Magnitude, dt * (if m.boss then 8 else 10)),
+						if m.citadelProfile
+							then math.min(delta.Magnitude, dt * m.citadelProfile.speed, 0.8)
+							else math.min(delta.Magnitude, dt * (if m.boss then 8 else 10)),
 						target.Character
 					)
 				end
 			end
+		elseif not target and not m.pending and m.citadelProfile then
+			patrolMoving = patrolCitadel(self, m, dt, now)
 		elseif not target and not m.pending then
 			local delta = m.home - m.part.Position
 			if delta.Magnitude > 0.5 then
@@ -225,7 +387,7 @@ function MonsterService:step(dt, now)
 				self:move(m, Vector3.new(math.cos(angle), 0, math.sin(angle)), dt * 2)
 			end
 		end
-		Visual.pose(m, now, target ~= nil and dist > 5)
+		Visual.pose(m, now, patrolMoving or (target ~= nil and dist > 5))
 	end
 end
 return MonsterService

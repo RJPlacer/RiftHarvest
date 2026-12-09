@@ -347,9 +347,15 @@ local function towerInterior(parent, at, entranceSide)
 			)
 		end
 		for _, side in { -1, 1 } do
-			local railX = x + side * 2.75
-			local a = frame:PointToWorldSpace(Vector3.new(railX, base + 1.65, start))
-			local b = frame:PointToWorldSpace(Vector3.new(railX, base + 9.65, -start))
+			local railX = x + side * 2.42
+			local first = if flight == 1 then 4 else 1
+			local postSteps = if flight == 1 then { 4, 8, 12, 16 } else { 1, 5, 9, 13, 16 }
+			local a = frame:PointToWorldSpace(
+				Vector3.new(railX, base + first * 0.5 + 1.4, start + direction * (first - 0.5) * 0.7)
+			)
+			local b = frame:PointToWorldSpace(
+				Vector3.new(railX, base + 16 * 0.5 + 1.4, start + direction * 15.5 * 0.7)
+			)
 			part(
 				room,
 				"Stair handrail",
@@ -359,8 +365,7 @@ local function towerInterior(parent, at, entranceSide)
 				Enum.Material.Wood,
 				true
 			)
-			for i = 1, 4 do
-				local n = (i - 1) * 4 + 1
+			for _, n in ipairs(postSteps) do
 				p(
 					"Stair railing post",
 					railX,
@@ -586,7 +591,7 @@ local function buildBentGate(g, frame)
 	masonryLocal("Gatehouse stone ceiling", 0, 13.5, 26, 40, 1.6, 20, dark)
 	masonryLocal("Gate connector ceiling", 0, 13.5, 10.5, 18, 1.6, 11, dark)
 	-- Decorative voussoirs and ribs leave the walking envelope completely clear.
-	for _, z in { 35.95, 29, 23.5 } do
+	for _, z in { 35.95, 32, 28.5 } do
 		for i = 0, 11 do
 			local a = (i + 0.5) * math.pi / 12
 			p(
@@ -602,6 +607,13 @@ local function buildBentGate(g, frame)
 				false,
 				a - math.pi / 2
 			)
+		end
+	end
+	-- [Origins18.2.3] Continuous piers support the two interior arch ribs.
+	for _, z in { 32, 28.5 } do
+		for _, x in { -14.5, -5.5 } do
+			p("Vault rib pilaster", x, 4.15, z, 0.65, 7.3, 0.8, trim, Enum.Material.Limestone, false)
+			p("Vault rib spring capital", x, 7.65, z, 0.85, 0.45, 0.9, trim, Enum.Material.Limestone, false)
 		end
 	end
 	for _, x in { -14.7, -5.3 } do
@@ -1158,17 +1170,19 @@ local function wallStairs(parent, side, startZ)
 	local clearance = Region3.new(Vector3.new(lo, 0, footZ - 10), Vector3.new(hi, 4, endZ + 6))
 		:ExpandToGrid(4)
 	terrain:FillBlock(clearance.CFrame, clearance.Size, Enum.Material.Air)
-	masonry(s, "Paved stair entrance", x, -0.375, footZ - 5, 10, 1.25, 10, trim)
+	masonry(s, "Paved stair entrance", x, -1.75, footZ - 5, 10, 4.5, 10, trim)
+	local paved = Region3.new(Vector3.new(x - 4, -4, footZ - 10), Vector3.new(x + 4, 4, endZ)):ExpandToGrid(4)
+	terrain:ReplaceMaterial(paved, 4, Enum.Material.Grass, Enum.Material.Ground)
 	for i = 1, 48 do
 		local top = i * 0.5
 		masonry(
 			s,
 			"Stone stair tread",
 			x,
-			(top - 0.9) / 2,
+			(top - 4) / 2,
 			footZ + (i - 0.5) * run,
 			8,
-			top + 0.9,
+			top + 4,
 			run + 0.02,
 			stone
 		)
@@ -1178,28 +1192,20 @@ local function wallStairs(parent, side, startZ)
 	masonry(s, "Landing end guard", side * 162.5, 25.35, landingZ + 2.65, 15, 2.7, 0.7, stone)
 	masonry(s, "Landing inner guard", side * 155.35, 25.35, landingZ, 0.7, 2.7, 6, stone)
 	for _, edge in { -1, 1 } do
-		local a = Vector3.new(x + edge * 4.2, 1.8, footZ)
-		local b = Vector3.new(x + edge * 4.2, 25.8, endZ)
-		part(
-			s,
-			"Stone stair side rail",
-			CFrame.lookAt((a + b) / 2, b),
-			Vector3.new(0.65, 1.5, (b - a).Magnitude),
-			trim,
-			Enum.Material.Cobblestone,
-			true
-		)
-		for i = 0, 6 do
+		for i = 1, 48 do
+			local top = i * 0.5
+			local z = footZ + (i - 0.5) * run
+			local guardTop = top + 2.3
 			masonry(
 				s,
-				"Stair rail support",
+				"Stone stair side rail",
 				x + edge * 4.2,
-				i * 3.75 + 0.85,
-				footZ + i * 7.5 * run,
+				(guardTop - 4) / 2,
+				z,
 				0.65,
-				1.7,
-				0.65,
-				stone
+				guardTop + 4,
+				run + 0.015,
+				trim
 			)
 		end
 	end
@@ -1643,7 +1649,7 @@ local function buildCitadelUnderground(root, castle)
 	-- Original terrace: X=-148..-52, Z=-340..-264, Y=46.
 	-- Excavation is strictly inside it, away from the moat and mountain perimeter.
 	-- Leave at least four studs of original foundation on every side.
-	local region = Region3.new(Vector3.new(-132, 32, -324), Vector3.new(-68, 48, -268))
+	local region = Region3.new(Vector3.new(-136, 32, -328), Vector3.new(-64, 48, -264))
 	workspace.Terrain:FillBlock(region.CFrame, region.Size, Enum.Material.Air)
 	b("Citadel foundation base", -148, -52, -340, -264, -4, 32, dark)
 	b("Citadel west foundation pier", -148, -132, -340, -264, 32, 45, dark)
@@ -1678,8 +1684,8 @@ local function buildCitadelUnderground(root, castle)
 	-- South end borders the existing curtain wall; the guard is above the shaft only.
 	guard(-80.3, -276, -67.7, -276)
 	for _, x in { -79.35, -68.65 } do
-		local a = Vector3.new(x, 47.1, -300)
-		local c = Vector3.new(x, 36.1, -278)
+		local a = Vector3.new(x, 46.9, -299.5)
+		local c = Vector3.new(x, 36.9, -279.5)
 		part(
 			below,
 			"Underground stair handrail",
@@ -1689,15 +1695,30 @@ local function buildCitadelUnderground(root, castle)
 			Enum.Material.Wood,
 			false
 		)
+		for _, n in { 1, 6, 11, 16, 21 } do
+			local top = 46 - n * 0.5
+			p(
+				"Underground rail support",
+				x - 0.16,
+				x + 0.16,
+				-300 + n - 0.66,
+				-300 + n - 0.34,
+				top,
+				top + 1.5,
+				oak,
+				Enum.Material.Wood,
+				false
+			)
+		end
 	end
 	-- Hallway along the south side stays open; the shaft discharges into it.
 	-- Two separate north-facing chambers, each with a six-stud doorway.
 	b("Dungeon crypt dividing wall", -112, -110, -324, -284, 35, 43, stone)
 	b("Crypt east dividing wall", -92, -90, -324, -284, 35, 43, stone)
 	local function entrance(x1, x2, door)
-		b("Underground chamber doorway pier", x1, door - 3, -286, -284, 35, 43, stone)
-		b("Underground chamber doorway pier", door + 3, x2, -286, -284, 35, 43, stone)
-		b("Underground arched lintel", door - 3, door + 3, -286, -284, 41.5, 43, trim)
+		b("Underground chamber doorway pier", x1, door - 3.75, -286, -284, 35, 43, stone)
+		b("Underground chamber doorway pier", door + 3.75, x2, -286, -284, 35, 43, stone)
+		b("Underground arched lintel", door - 3.75, door + 3.75, -286, -284, 42, 43, trim)
 	end
 	entrance(-132, -112, -122)
 	entrance(-110, -92, -101)
@@ -1742,11 +1763,24 @@ local function buildCitadelUnderground(root, castle)
 			Vector3.new(-93.2, 40, -296),
 			Vector3.new(-86, 40, -269.2),
 			Vector3.new(-113, 40, -269.2),
-			Vector3.new(-81, 40, -282),
+			Vector3.new(-85, 41.4, -279),
 		}
 	do
 		lantern(below, at, 13, 0.65)
 	end
+	-- Ceiling-mounted pendant: the old fixture floated alongside the open stair shaft.
+	p(
+		"Crypt landing lantern hanger",
+		-85.08,
+		-84.92,
+		-279.08,
+		-278.92,
+		41.9,
+		43,
+		iron,
+		Enum.Material.Metal,
+		false
+	)
 	below:SetAttribute("CitadelUndergroundRevision", "17.11")
 	-- Check the actual stair surfaces and dungeon/crypt navigation lanes.
 	local ray = RaycastParams.new()
@@ -1856,17 +1890,22 @@ local function citadel(root, parent)
 			masonry(castle, "Royal ascent stone tread", x, (top - 4) / 2, z, 8, top + 4, 1.02, stone)
 		end
 		for _, side in { -1, 1 } do
-			local a = Vector3.new(x + side * 4.35, base + 1.3, startZ)
-			local b = Vector3.new(x + side * 4.35, base + n * 0.5 + 1.3, startZ + direction * n)
-			part(
-				castle,
-				"Royal ascent stair guard",
-				CFrame.lookAt((a + b) / 2, b),
-				Vector3.new(0.7, 2.5, (b - a).Magnitude),
-				trim,
-				Enum.Material.Cobblestone,
-				true
-			)
+			for i = 1, n do
+				local top = base + i * 0.5
+				local z = startZ + direction * (i - 0.5)
+				local guardTop = top + 2.5
+				masonry(
+					castle,
+					"Royal ascent stair guard",
+					x + side * 4.35,
+					(guardTop - 4) / 2,
+					z,
+					0.7,
+					guardTop + 4,
+					1.015,
+					trim
+				)
+			end
 		end
 	end
 	flight(-16, -312, -1, 45, 0.5)
@@ -1880,13 +1919,44 @@ local function citadel(root, parent)
 	for _, x in { -47, -33 } do
 		box("Royal ascent bridge pier", x - 2.5, x + 2.5, -309, -301, -4, 44, dark)
 	end
-	rail(-52, -299.35, -27, -299.35, 46)
+	rail(-44, -299.35, -27, -299.35, 46)
 	rail(-27.35, -299.35, -27.35, -311, 46)
-	rail(-52, -310.65, -36.35, -310.65, 46)
+	rail(-44, -310.65, -36.35, -310.65, 46)
 	-- Continuous load-bearing stone terrace. Flat stone surface is Y=46.
 
 	buildCitadelUnderground(root, castle)
 	buildCitadelInteriors(root, castle)
+	-- [Origins18.2.5] Expanded royal platform; keep the previous hall and crypt
+	-- operational during the phased rebuild. All new slabs finish at Y=46.
+	-- Clear terrain only above the future foundation; the moat lies farther south.
+	local expansionBounds = {
+		{ -244, -44, -424, -340 },
+		{ -244, -148, -340, -264 },
+		{ -52, -44, -340, -311 },
+		{ -52, -44, -299, -264 },
+	}
+	for _, bounds in expansionBounds do
+		-- Terrain resolution is four studs. Snap only Z for the narrow bypass
+		-- next to the existing bridge; the bridge floor remains untouched.
+		local minZ = math.floor(bounds[3] / 4) * 4
+		local maxZ = math.ceil(bounds[4] / 4) * 4
+		clear(bounds[1], bounds[2], minZ, maxZ, 40)
+		box("Expanded citadel foundation", bounds[1], bounds[2], bounds[3], bounds[4], -4, 45, dark)
+		box("Expanded citadel flagstone terrace", bounds[1], bounds[2], bounds[3], bounds[4], 45, 46, trim)
+	end
+	-- Continuous perimeter protection, leaving the existing eastern bridge open.
+	-- The former west/north curtain walls and parapets remain as temporary inner
+	-- barriers; the new courtyard is reached via the eight-stud eastern bypass.
+	rail(-243.65, -423.65, -44.35, -423.65, 46)
+	rail(-243.65, -423.65, -243.65, -264.35, 46)
+	rail(-243.65, -264.35, -147.5, -264.35, 46)
+	rail(-52.5, -264.35, -44.35, -264.35, 46)
+	rail(-44.35, -423.65, -44.35, -311, 46)
+	rail(-44.35, -299, -44.35, -264.35, 46)
+	castle:SetAttribute("RoyalExpansionRevision", "18.2.5")
+	castle:SetAttribute("RoyalFootprintWidth", 200)
+	castle:SetAttribute("RoyalFootprintDepth", 160)
+
 	-- Guard exposed deck edges, leaving only the aligned east gate bridge.
 	rail(-147.5, -339.5, -52.5, -339.5, 46)
 	rail(-147.5, -264.5, -52.5, -264.5, 46)
@@ -1908,7 +1978,7 @@ local function citadel(root, parent)
 				local function hits(x1, x2, z1, z2)
 					return x + r > x1 and x - r < x2 and z + r > z1 and z - r < z2
 				end
-				if hits(-148, -52, -340, -264) or hits(-40, 16, -368, -299) then
+				if hits(-244, -44, -424, -264) or hits(-40, 16, -368, -299) then
 					obj:Destroy()
 				end
 			end
@@ -2467,22 +2537,30 @@ local function buildInnerWard(root, group)
 		sideBox(side, "Royal terrace flagstones", 28, 54, -178, -112, 11, 12, trim)
 		-- Lower stair: starts at x=8.8, clear of the 16-stud north road.
 		sideBox(side, "Terrace stair approach", 8, 8.8, -148, -140, -2, 0.5, trim)
+		local x1, x2 = math.min(side * 8, side * 28), math.max(side * 8, side * 28)
+		local pad = Region3.new(Vector3.new(x1, -4, -152), Vector3.new(x2, 4, -136))
+		terrain:FillBlock(pad.CFrame, pad.Size, Enum.Material.Air)
+		sideBox(side, "Terrace stair paved foundation", 8, 28, -152, -136, -4, 0.25, trim)
 		for i = 1, 24 do
 			local a = 8.8 + (i - 1) * 0.8
 			sideBox(side, "Lower terrace stair tread", a, a + 0.82, -148, -140, -2, i * 0.5, stone)
 		end
-		for _, z in { -148.3, -139.7 } do
-			local a = Vector3.new(side * 9.2, 2, z)
-			local b = Vector3.new(side * 27.6, 13.5, z)
+		for _, z in { -147.7, -140.3 } do
+			local a = Vector3.new(side * 9.2, 1.9, z)
+			local b = Vector3.new(side * 27.6, 13.4, z)
 			part(
 				ward,
 				"Lower terrace stair rail",
 				CFrame.lookAt((a + b) / 2, b),
-				Vector3.new(0.36, 0.7, (b - a).Magnitude),
+				Vector3.new(0.36, 0.4, (b - a).Magnitude),
 				oak,
 				Enum.Material.Wood,
 				true
 			)
+			for _, n in { 1, 5, 9, 13, 17, 21, 24 } do
+				local x = side * (8.8 + (n - 0.5) * 0.8)
+				masonry(ward, "Lower terrace rail post", x, n * 0.5 + 0.7, z, 0.3, 1.4, 0.3, dark)
+			end
 		end
 		-- Terrace edge protection, with an opening at the arrival of the lower stairs.
 		rail(side * 28.35, -178, side * 28.35, -148.5, 12, "Terrace balustrade")
@@ -2500,9 +2578,9 @@ local function buildInnerWard(root, group)
 			masonry(ward, "Upper ward stair tread", x, (12 + top) / 2, z, 8, top - 12, 0.87, stone)
 		end
 		for _, edge in { -1, 1 } do
-			local rx = x + edge * 4.24
-			local a = Vector3.new(rx, 13.75, -116.425)
-			local b = Vector3.new(rx, 45.5, -169.975)
+			local rx = x + edge * 3.75
+			local a = Vector3.new(rx, 13.9, -116.425)
+			local b = Vector3.new(rx, 45.4, -169.975)
 			part(
 				ward,
 				"Upper ward stair rail",
@@ -2512,8 +2590,7 @@ local function buildInnerWard(root, group)
 				Enum.Material.Wood,
 				true
 			)
-			for i = 1, 8 do
-				local n = 1 + (i - 1) * 8
+			for _, n in { 1, 9, 17, 25, 33, 41, 49, 57, 64 } do
 				masonry(
 					ward,
 					"Upper stair rail post",
@@ -3152,6 +3229,131 @@ local function detailCitadelEnvironment(root, group)
 	end
 end
 
+-- [Origins18.1] Register ordinary enemies only after the citadel is built.
+-- The existing guard spawning path handles combat, death and respawn.
+local function registerCitadelEncounters(world, group)
+	local castle = assert(group:FindFirstChild("Accessible royal citadel"))
+	local floorRay = RaycastParams.new()
+	floorRay.FilterType = Enum.RaycastFilterType.Include
+	floorRay.FilterDescendantsInstances = { castle }
+	floorRay.RespectCanCollide = true
+	local terrainRay = RaycastParams.new()
+	terrainRay.FilterType = Enum.RaycastFilterType.Include
+	terrainRay.FilterDescendantsInstances = { workspace.Terrain }
+	terrainRay.IgnoreWater = true
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances = { world.root }
+	local encounters = {
+		{ kind = "Fallen Royal Guard", x = -74, y = 46, z = -306 },
+		{ kind = "Throne Hall Revenant", x = -98, y = 46, z = -306 },
+		{ kind = "Dungeon Gaoler", x = -119, y = 35, z = -307 },
+		{ kind = "Crypt Watcher", x = -101, y = 35, z = -307 },
+	}
+	local count = 0
+	for _, site in encounters do
+		local ground = Vector3.new(site.x, site.y, site.z)
+		local hit = workspace:Raycast(ground + Vector3.new(0, 0.4, 0), Vector3.new(0, -0.8, 0), floorRay)
+		local clear = hit ~= nil and math.abs(hit.Position.Y - site.y) < 0.12
+		local rock = workspace:Raycast(ground + Vector3.new(0, 7.2, 0), Vector3.new(0, -7.1, 0), terrainRay)
+		if rock then
+			clear = false
+		end
+		for _, obj in
+			workspace:GetPartBoundsInBox(
+				CFrame.new(ground + Vector3.new(0, 3.65, 0)),
+				Vector3.new(4.4, 7, 4.4),
+				overlap
+			)
+		do
+			if obj.CanCollide then
+				clear = false
+				break
+			end
+		end
+		if clear then
+			table.insert(world.guards, {
+				position = ground + Vector3.new(0, 3.15, 0),
+				kind = site.kind,
+				citadel = true,
+			})
+			count += 1
+		else
+			warn("[Origins18.1] Skipped obstructed encounter:", site.kind, ground)
+		end
+	end
+	world.root:SetAttribute("CitadelEncounterCount", count)
+	local report = string.format("[Origins18.1] Citadel encounters registered: %d/%d", count, #encounters)
+	if count == #encounters then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
+-- [Origins18.2.5] Sample the real bridge/bypass/courtyard surface after building.
+local function auditRoyalExpansion(root, group)
+	local castle = assert(group:FindFirstChild("Accessible royal citadel"))
+	local floorRay = RaycastParams.new()
+	floorRay.FilterType = Enum.RaycastFilterType.Include
+	floorRay.FilterDescendantsInstances = { castle }
+	floorRay.RespectCanCollide = true
+	local terrainRay = RaycastParams.new()
+	terrainRay.FilterType = Enum.RaycastFilterType.Include
+	terrainRay.FilterDescendantsInstances = { workspace.Terrain }
+	terrainRay.IgnoreWater = true
+	local overlaps = OverlapParams.new()
+	overlaps.FilterType = Enum.RaycastFilterType.Include
+	overlaps.FilterDescendantsInstances = { root }
+	local samples, issues = 0, 0
+	local function sample(x, z)
+		samples += 1
+		local point = Vector3.new(x, 46, z)
+		local hit = workspace:Raycast(point + Vector3.new(0, 0.4, 0), Vector3.new(0, -0.8, 0), floorRay)
+		local rock = workspace:Raycast(point + Vector3.new(0, 6, 0), Vector3.new(0, -5.85, 0), terrainRay)
+		local good = hit ~= nil and math.abs(hit.Position.Y - 46) < 0.1 and not rock
+		for _, obj in workspace:GetPartBoundsInBox(CFrame.new(x, 49.5, z), Vector3.new(4, 5.8, 4), overlaps) do
+			if obj.CanCollide then
+				good = false
+				break
+			end
+		end
+		if not good then
+			issues += 1
+			if issues <= 12 then
+				warn("[Origins18.2.5] Expansion route obstruction", x, z)
+			end
+		end
+	end
+	for x = -40, -48, -4 do
+		sample(x, -306)
+	end
+	for z = -306, -378, -4 do
+		sample(-48, z)
+	end
+	for x = -48, -236, -4 do
+		sample(x, -378)
+	end
+	for z = -378, -274, 4 do
+		sample(-236, z)
+	end
+	for z = -306, -274, 4 do
+		sample(-48, z)
+	end
+	root:SetAttribute("RoyalExpansionSamples", samples)
+	root:SetAttribute("RoyalExpansionObstructions", issues)
+	local report = string.format(
+		"[Origins18.2.5] Expanded courtyard routes: %d/%d samples clear",
+		samples - issues,
+		samples
+	)
+	if issues == 0 then
+		print(report)
+	else
+		warn(report)
+	end
+end
+
 function Kingdom.build(world)
 	local root = world.root
 	local group = folder(root, "Ashen Hollow - Fallen Kingdom")
@@ -3190,6 +3392,8 @@ function Kingdom.build(world)
 	detailRoyalFortifications(root, group)
 	detailCitadelEnvironment(root, group)
 	auditCitadel(root, group)
+	auditRoyalExpansion(root, group)
+	registerCitadelEncounters(world, group)
 	auditFortress(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
 	auditTowerFloors(root, assert(group:FindFirstChild("Fallen kingdom outer fortifications")))
 	local total, clear = 0, 0

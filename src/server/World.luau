@@ -99,9 +99,11 @@ function World.build()
 		root = root,
 		nodes = {},
 		guards = {},
-		homes = { Elf = Vector3.new(-260, 5, 28), Dwarf = Vector3.new(260, 5, 28) },
+		homes = { Elf = Vector3.new(-380, 5, -9972), Dwarf = Vector3.new(260, 5, 28) },
 		homeFacing = {},
 		returnPads = {},
+		mentors = {} :: { [string]: BasePart },
+		forges = {} :: { [string]: BasePart },
 		awakeningSpawn = AshenHollow.Arrival,
 	}
 	AshenHollow.ground(root)
@@ -164,32 +166,35 @@ function World.build()
 	spawn.Parent = root
 	for race, pos in self.homes do
 		local elf = race == "Elf"
-		Scenery.disk(
-			root,
-			race .. " ancestral clearing",
-			Vector3.new(pos.X, 0.18, -20),
-			86,
-			112,
-			if elf then Color3.fromRGB(102, 125, 79) else Color3.fromRGB(130, 123, 100),
-			if elf then Enum.Material.Grass else Enum.Material.Ground
-		)
-		road(root, Vector3.new(pos.X, 0.35, 38), Vector3.new(pos.X, 0.35, -104), 9)
+		local dz = pos.Z - 28
+		if not elf then
+			Scenery.disk(
+				root,
+				race .. " ancestral clearing",
+				Vector3.new(pos.X, 0.18, -20),
+				86,
+				112,
+				Color3.fromRGB(130, 123, 100),
+				Enum.Material.Ground
+			)
+		end
+		road(root, Vector3.new(pos.X, 0.35, 38 + dz), Vector3.new(pos.X, 0.35, -104 + dz), 9)
 		local shrine = World.part(
 			root,
 			if elf then "Sylvaris Forest waystone" else "Irondeep waystone",
 			Vector3.new(3, 6, 3),
-			Vector3.new(pos.X, 3, 41)
+			Vector3.new(pos.X, 3, 41 + dz)
 		)
 		World.label(
 			shrine,
 			if elf
-				then "SYLVARIS FOREST\nReturn to Ashen Hollow"
+				then "SYLVARIS WOODLAND\nReturn to Ashen Hollow"
 				else "IRONDEEP MOUNTAINS\nReturn to Ashen Hollow"
 		)
 		self.returnPads[race] = shrine
 		for _, side in { -1, 1 } do
 			if elf then
-				Scenery.tree(root, Vector3.new(pos.X + side * 34, 0, 36), 1.6, 1)
+				Scenery.tree(root, Vector3.new(pos.X + side * 34, 0, 36 + dz), 1.6, 1)
 			else
 				World.part(
 					root,
@@ -221,7 +226,7 @@ function World.build()
 				false
 		end
 		for i = 1, 3 do
-			local position = Vector3.new(pos.X + (i - 2) * 16, 2.8, -82 - i % 2 * 14)
+			local position = Vector3.new(pos.X + (i - 2) * 16, 2.8, -82 - i % 2 * 14 + dz)
 			local node = World.part(
 				root,
 				if elf then "Nature mana stone" else "Earth mana stone",
@@ -236,10 +241,33 @@ function World.build()
 			self.nodes[race .. i] =
 				{ part = node, item = if elf then "Nature_Common" else "Earth_Common", ready = 0 }
 		end
-		table.insert(
-			self.guards,
-			{ position = Vector3.new(pos.X, 3, -100), kind = if elf then "Forest Wraith" else "Stone Golem" }
-		)
+		table.insert(self.guards, {
+			position = Vector3.new(pos.X, 3, -100 + dz),
+			kind = if elf then "Forest Wraith" else "Stone Golem",
+		})
+	end
+	-- [Origins18.2.2] Sylvaris has its own remote woodland, not a bridge-side camp.
+	-- Trails lead to the original gathering sites; the ancestral gate still teleports
+	-- to self.homes.Elf and the return gate remains bound to self.returnPads.Elf.
+	road(root, Vector3.new(-380, 0.35, -9976), Vector3.new(-419, 0.35, -9976), 8)
+	road(root, Vector3.new(-380, 0.35, -10020), Vector3.new(-338, 0.35, -10020), 8)
+	local woodland = Instance.new("Folder")
+	woodland.Name, woodland.Parent = "Sylvaris Woodland", root
+	local sign = World.part(
+		woodland,
+		"Sylvaris woodland marker",
+		Vector3.new(6, 4, 1.2),
+		Vector3.new(-391, 2, -9966),
+		Color3.fromRGB(104, 121, 99),
+		Enum.Material.Slate
+	)
+	World.label(sign, "SYLVARIS WOODLAND")
+	-- Decorative border trees are outside the spawn, trails, river and resource footprints.
+	for _, x in { -467, -453, -310, -304 } do
+		for i = 1, 5 do
+			local z = -10110 + i * 29
+			Scenery.tree(woodland, Vector3.new(x + (i % 2) * 3, 0, z), 0.85 + (i % 3) * 0.14, 1)
+		end
 	end
 	CentralFracture.build(self, World)
 	self.arena = Vector3.new(0, 4, -400)
@@ -300,6 +328,51 @@ function World.build()
 	SiteGround.build(self, World)
 	AshenHollow.finishBlackridge()
 	FallenKingdom.build(self)
+	-- Check that the actual interaction references moved together. Never alter saved IDs.
+	local moved, expected = 0, 30
+	local function sylvarisCheck(at)
+		if at and at.X >= -480 and at.X <= -300 and at.Z >= -10140 and at.Z <= -9930 then
+			moved += 1
+		end
+	end
+	sylvarisCheck(self.homes.Elf)
+	for _, target in { self.returnPads.Elf, self.mentors.Elf, self.forges.Elf } do
+		if target then
+			sylvarisCheck(target.Position)
+		end
+	end
+	for i = 1, 3 do
+		local node = self.nodes["Elf" .. i]
+		if node then
+			sylvarisCheck(node.part.Position)
+		end
+	end
+	for id, node in self.nodes do
+		if
+			string.match(id, "^ElfOre%d+$")
+			or string.match(id, "^ElfWood%d+$")
+			or string.match(id, "^ElfHerbs%d+$")
+		then
+			sylvarisCheck(node.part.Position)
+		end
+	end
+	-- The guard and existing resource ids are also logged; actual traversal is a Studio test.
+	for _, guard in self.guards do
+		if guard.kind == "Forest Wraith" then
+			sylvarisCheck(guard.position)
+		end
+	end
+	root:SetAttribute("SylvarisRelocationChecked", moved)
+	local report = string.format(
+		"[Origins18.2.2] Sylvaris relocation: %d/%d registered locations in woodland",
+		moved,
+		expected
+	)
+	if moved == expected then
+		print(report)
+	else
+		warn(report)
+	end
 	CentralFracture.finish()
 	self.clanMarkets = GrimhornMarket.build(self, World)
 	GrimhornRoutines.start(self)

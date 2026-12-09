@@ -21,9 +21,9 @@ local regions: { Region } = {
 	{
 		id = "Elf",
 		name = "Sylvaris",
-		mine = Vector3.new(-218, 0, -48),
-		wood = Vector3.new(-295, 0, 10),
-		herbs = Vector3.new(-281, 0, -24),
+		mine = Vector3.new(-338, 0, -10048),
+		wood = Vector3.new(-415, 0, -9990),
+		herbs = Vector3.new(-401, 0, -10024),
 		tree = "Silverleaf timber tree",
 		mineName = "Sylvaris rootstone quarry",
 		vein = "Rootstone iron seam",

@@ -1,10 +1,11 @@
 local Scenery = require(script.Parent.Scenery)
 local OriginsChurch = require(script.Parent.OriginsChurch)
 local Sanctuary = require(script.Parent.OriginsSanctuary)
+local HollowPlan = require(script.Parent.HollowPlan)
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Hollow = {}
-Hollow.Arrival = Vector3.new(0, 4.5, 58)
+Hollow.Arrival = Vector3.new(HollowPlan.ChurchX, 4.5, HollowPlan.ChurchZ + 58)
 
 local slate = Color3.fromRGB(73, 78, 80)
 local ash = Color3.fromRGB(98, 103, 98)
@@ -29,6 +30,8 @@ function Hollow.ground(root)
 		)
 	end
 	ground(-492, 68, -552, 352, Enum.Material.Grass)
+	-- Remote Sylvaris terrain only; no 10,000-stud connecting slab.
+	ground(-504, -284, -10160, -9904, Enum.Material.Grass)
 	ground(88, 492, -552, 352, Enum.Material.Grass)
 	ground(68, 88, -552, -60, Enum.Material.Grass)
 	ground(68, 88, -8, 352, Enum.Material.Grass)
@@ -61,7 +64,7 @@ function Hollow.ground(root)
 			{ -292, 292, 8, 24 },
 			{ -8, 8, -192, 132 },
 			{ -144, -92, -152, -92 },
-			{ -232, -204, -72, -24 },
+
 			{ 292, 324, -108, -16 },
 			{ 0, 56, 112, 128 },
 			{ 32, 56, 108, 132 },
@@ -270,7 +273,8 @@ end
 local function court(root, world)
 	local ruins = group(root, "Castle of Origins")
 	paving(ruins, Vector3.new(0, 0.40, 84), Vector3.new(0, 0.40, 37.2), 15, 72)
-	local church = OriginsChurch.build(ruins)
+	local churchOffset = Vector3.new(HollowPlan.ChurchX, 0, HollowPlan.ChurchZ)
+	local church = OriginsChurch.build(ruins, churchOffset)
 	local sanctuary = group(church, "Awakening sanctuary")
 	Scenery.disk(sanctuary, "Split altar mosaic", Vector3.new(0, 0.62, 0), 14, 11, ash, Enum.Material.Slate)
 	for i = 0, 11 do
@@ -350,6 +354,15 @@ local function court(root, world)
 	Sanctuary.terrace(ruins)
 	Sanctuary.garden(ruins)
 	Sanctuary.enclosure(ruins)
+	-- Move every part, including the existing altar interaction reference,
+	-- nave, terrace, garden, enclosure and the processional paving together.
+	for _, child in ruins:GetDescendants() do
+		if child:IsA("BasePart") then
+			child.CFrame += churchOffset
+		end
+	end
+	ruins:SetAttribute("ChurchPrecinctRevision", "18.2.4")
+	print("[Origins18.2.4] Church relocated", churchOffset, "altar", world.altar.Position)
 	print("[Origins17.4] level village grade and complete churchyard enclosure generated")
 end
 

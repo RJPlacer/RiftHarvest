@@ -383,3 +383,47 @@ Hollow a bounded chamber in the existing royal terrace foundation, retaining the
 ### Update 17.12 — Citadel environmental detailing
 
 Add deterministic weathered stone coloration, wall-mounted masonry accents and moss stains, six faded royal standards with fractured-diamond heraldry, six burial seals with carved inscription bands, and two underground chamber lintel reliefs. Existing interior and crypt lights retain their range and brightness with a subtly warmer color. All added decorative parts are noncolliding, non-touchable, non-queryable and non-shadow-casting. No terrain, floor, staircase, furniture collision, wall opening, gameplay, quest or loot changes. The runtime environmental audit reports decoration counts and unsafe parts; Studio visual testing remains necessary.
+
+## Update 18.1 — Citadel enemy encounters
+
+Four ordinary, awakened-player encounters are registered after geometry generation: Fallen Royal Guard (east courtyard), Throne Hall Revenant (great hall), Dungeon Gaoler (prison), and Crypt Watcher (crypt). Obstructed spawn points are skipped and reported. They use the existing 65 HP, 12 base damage, windup, mitigation, 22-second respawn, and normal XP/role XP/coin/RiftHide reward rules. Citadel enemies have a bounded home radius and same-level line-of-sight acquisition; movement requires support from the original terrace or underground floor. No new boss, loot item, quest, persistence field, or terrain change is introduced.
+
+Studio: verify `[Origins18.1] Citadel encounters registered: 4/4`. Test each enemy as an awakened character, dodge/block, kill and wait for respawn; verify enemies do not attack through floors, fall from terraces, or alter existing rift encounters.
+
+## Update 18.2 — Citadel patrols and combat balance
+
+Citadel encounters use room-local patrols (3.5 studs/s), existing same-level sight checks and bounded floor-supported movement. A chase interrupts a patrol; the enemy attempts to return to its spawn before restarting. Blocked patrol waypoints time out, never teleport. A blocked return is retried. Existing rewards and rift, hunt and overworld encounters are unchanged.
+
+| Enemy | HP | Base damage | Chase speed (studs/s) | Attack interval (s) | Windup (s) | Respawn (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Fallen Royal Guard | 80 | 13 | 9 | 2.4 | 0.9 | 30 |
+| Throne Hall Revenant | 95 | 16 | 8 | 2.6 | 1.0 | 36 |
+| Dungeon Gaoler | 110 | 18 | 6.5 | 3.0 | 1.2 | 40 |
+| Crypt Watcher | 75 | 11 | 11 | 1.9 | 0.75 | 28 |
+
+Studio: watch the patrols without entering aggro range. Test chase interruption, home return, blocking/dodging, enemy health and respawn, and compare a normal overworld enemy. Combat values are initial tuning, not playtested difficulty targets. No navigation mesh or new enemy model is added.
+
+
+## Update 18.2.1 — Remote Sylvaris Woodland
+
+Sylvaris is relocated by (-120, 0, -400) studs from its original homeland coordinates. Elf arrival is now (-380, 5, -372), with the return gate, role mentor, forge, hearth, nature stones, Forest Wraith, quarry, timber, herbs, river and local wildlife translated together. Its original resource and race IDs remain unchanged. The existing Ancestral Gate continues to provide travel to the homeland. The western fortress drawbridge remains a normal exterior road crossing; no moat or castle geometry is edited. The old mine and return-pad foundation reservations are replaced, not duplicated. Native terrain and new short local trails support the remote woodland. Studio: test Elf arrival and return, mentor/forge interaction, all resource sites, and the now-empty former bridge-side camp.
+
+
+## Update 18.2.2 — Remote Sylvaris homeland
+
+Sylvaris now occupies its own 220 by 256 stud native-terrain island, centered near (-380, 0, -9972). The entire original homeland is translated by (-120, 0, -10000) studs, including Elf arrival, return gate, mentor, forge, hearth, nature stones, Forest Wraith, quarry, timber, herbs, river and local wildlife. Existing resource IDs and Ancestral Gate travel remain unchanged. Only the destination region is built; no road or terrain strip connects it to Ashen Hollow. Protected ground is graded locally using the existing SiteGround helpers, with no expanded global scan. Test both long-distance teleports in Studio with StreamingEnabled, then gathering and role selection. The old bridge-side homeland is not generated. Other homelands and fortress geometry are unchanged.
+
+
+### Update 18.2.3 — Fortress and citadel architectural cleanup
+
+Support the bastion and inner-ward handrails on actual stair treads, terminate low rails within the first flight, use step-aligned masonry guards on outer and royal ascent stairs, pave lower terrace approaches, support gatehouse arch ribs in the straight corridor, and widen underground chamber entrances. The crypt clearance is extended into the retained foundation piers to reduce voxel clipping; a landing lantern is attached to the vault ceiling. No combat changes or Sylvaris relocation changes. Studio traversal and existing route audits remain required.
+
+
+## Update 18.2.4 — Church of Origins precinct
+
+[Origins18.2.4] The church, altar, complete terrace, churchyard, enclosure and processional paving move together by (-336, 0, 144) studs. New players start at (-336, 4.5, 202). The western drawbridge road branches south at X=-272 and connects to the new church approach at Z=228. The old church site is an open north/south royal route and east/west crossroad. The Ancestral Gate, chapel, fortress, moats, citadel, Sylvaris and existing combat systems are unchanged. The existing altar and inscription interaction references are retained. Check arrival, awakening, the route through the western drawbridge, ancestral travel and the open central road in Studio.
+
+
+## Update 18.2.5 — Enlarged royal fortress foundations and courtyard
+
+The royal platform expands from 96 × 76 studs (X=-148..-52, Z=-340..-264) to 200 × 160 studs (X=-244..-44, Z=-424..-264), at the same Y=46 walking level. New complementary foundation and deck slabs extend north and west; the existing eastern approach fills the small gap in the eight-stud bypass. Outer safety parapets protect the new terrace. The old castle, underground rooms, existing four enemy encounters and stairs remain operational during this foundation phase. The enlarged north courtyard connects to the bridge via the east bypass and wraps around to the west terrace. New terrain cuts are north of the moat and do not touch the remote church or Sylvaris. Future phases replace the old curtain walls, towers, hall and dungeon as one coordinated plan; no new tower interiors, throne room or enlarged dungeon are claimed in this phase. Verify the route audit and traversal in Studio.
