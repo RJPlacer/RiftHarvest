@@ -439,3 +439,7 @@ Replaces the temporary 18.2.5 castle geometry with a single coordinated 200 × 1
 - Connected cobblestone roads use non-overlapping slabs; existing wooden drawbridges and distant homeland trails stay in place.
 - Reusable residential generator: cottage (20×24), Wealden-inspired townhouse (28×24), stone manor (40×32), with weathered, partial and heavily ruined variants. Two constrained market sites use compact cottages. No commercial or military expansion is included in this patch.
 - Studio acceptance: check all four stair exits, lamp brackets, four plaza approaches, gate/return prompts, house doors and lofts, roof junctions, and mobile performance. No claim of engine testing from source checks alone.
+
+
+## Update 18.2.15 — Medieval residential architecture refinement
+Adds deterministic exterior weathering, foundation moss, roof seams, doorway framing, grounded ruin debris, Wealden jetty return infill and compact furnishings. Existing plot dimensions, road layout, door widths and gameplay systems remain unchanged. Cosmetic parts disable collision, touch, query and shadows. Inspect every damage variant and loft route in Studio; performance has not yet been measured.

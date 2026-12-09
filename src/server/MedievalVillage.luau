@@ -518,6 +518,187 @@ function Village.house(parent, name, position, yaw, kind, damage, seed, compact:
 			false
 		)
 	end
+
+	-- [Origins18.2.15] Surface details stay within existing plot boundaries.
+	-- Independent random stream preserves the original damage layout.
+	local detailRng = Random.new(seed + 18215)
+	local darkTimber = oak:Lerp(foot, 0.35)
+	local weatheredStone = rock:Lerp(foot, 0.4)
+	local function cosmetic(label, x, y, z, sx, sy, sz, color, material, rot: CFrame?)
+		local obj = p(label, x, y, z, sx, sy, sz, color, material, false, rot)
+		obj.CanQuery = false
+		obj.CanTouch = false
+		return obj
+	end
+	-- Face patches and irregular exposed masonry, never across door openings.
+	for _, side in { -1, 1 } do
+		local x = side * (a + (if damage == 3 then -0.02 else 0.36))
+		local maxZ = if damage == 3 and side > 0 then b * 0.25 - 0.8 else b - 1
+		local maxY = if damage == 3 then (if side > 0 then 2.7 else 5.7) else 8.5
+		for j = 1, 5 do
+			local z = -b + 1 + (maxZ + b - 1) * j / 6
+			local y = floorY + detailRng:NextNumber(0.5, maxY - 0.5)
+			cosmetic(
+				"Weathered wall patch",
+				x,
+				y,
+				z,
+				0.06,
+				detailRng:NextNumber(0.35, 0.75),
+				detailRng:NextNumber(0.8, 1.6),
+				weatheredStone,
+				cobble
+			)
+		end
+		-- Low damp patches meet the exterior footing, not the interior floor.
+		for j = 1, 3 do
+			local z = -b + 1 + (maxZ + b - 1) * j / 4
+			cosmetic(
+				"Foundation damp moss",
+				side * (a + 0.03),
+				0.38,
+				z,
+				0.08,
+				0.42,
+				1.3,
+				moss,
+				Enum.Material.Ground
+			)
+		end
+	end
+	if damage == 3 then
+		-- Resting rubble and snapped posts remain outside the central entry route.
+		for j = 1, 4 do
+			local z = -b + 2 + j * (b - 3) / 5
+			cosmetic(
+				"Collapsed wall rubble",
+				-a + 1.2,
+				floorY + 0.24,
+				z,
+				1.1,
+				0.48,
+				0.9,
+				weatheredStone,
+				cobble,
+				CFrame.Angles(0, detailRng:NextNumber(-0.6, 0.6), 0)
+			)
+		end
+		if kind ~= 3 then
+			cosmetic(
+				"Fallen oak beam",
+				-a + 2.3,
+				floorY + 0.24,
+				-b + 4,
+				0.4,
+				0.48,
+				3.2,
+				darkTimber,
+				wood,
+				CFrame.Angles(0, 0.18, 0)
+			)
+		end
+	else
+		-- Door frame is visible without narrowing the original 4.8-stud opening.
+		for _, side in { -1, 1 } do
+			cosmetic(
+				"Weathered door jamb",
+				side * 2.57,
+				floorY + 4,
+				front - 0.39,
+				0.32,
+				8,
+				0.18,
+				darkTimber,
+				wood
+			)
+		end
+		cosmetic("Door head timber", 0, floorY + 8.18, front - 0.39, 5.46, 0.32, 0.18, darkTimber, wood)
+		-- Roof seam strips follow exactly the same slope as the original planes.
+		local span = b + 1.15
+		local angle = math.atan(rise / b)
+		local ridge = eave + rise
+		local roofLength = span / math.cos(angle)
+		local roofWidth = w + 2.2
+		for _, side in { -1, 1 } do
+			for j = 1, 5 do
+				local x = -roofWidth / 2 + roofWidth * j / 6
+				if damage == 1 or side < 0 or math.abs(x) >= roofWidth * 0.17 + 0.1 then
+					cosmetic(
+						"Weathered slate seam",
+						x,
+						ridge - span * math.tan(angle) / 2 + 0.31,
+						side * span / 2,
+						0.13,
+						0.09,
+						roofLength - 0.16,
+						slate:Lerp(foot, 0.25),
+						Enum.Material.Slate,
+						CFrame.Angles(side * angle, 0, 0)
+					)
+				end
+			end
+		end
+		if kind == 2 and upper then
+			-- Close the two small returns created by the jettied upper end bays.
+			local inner = a - bay
+			for _, side in { -1, 1 } do
+				box(
+					"Jetty hall return infill",
+					side * inner - 0.26,
+					side * inner + 0.26,
+					level,
+					eave,
+					-b,
+					front,
+					wall,
+					mat,
+					true
+				)
+				cosmetic(
+					"Jetty return upright",
+					side * inner,
+					(level + eave) / 2,
+					-b - 0.34,
+					0.3,
+					eave - level,
+					0.2,
+					darkTimber,
+					wood
+				)
+			end
+		end
+		-- Ground-level furnishings tucked beside the front wall, clear of central door and loft stairs.
+		local fx = if upper then 3.65 else a - 2.0
+		cosmetic("Abandoned low bench", fx, floorY + 0.85, front + 1.4, 1.5, 0.24, 1.1, darkTimber, wood)
+		for _, side in { -1, 1 } do
+			cosmetic(
+				"Bench support",
+				fx + side * 0.52,
+				floorY + 0.36,
+				front + 1.4,
+				0.22,
+				0.72,
+				0.82,
+				darkTimber,
+				wood
+			)
+		end
+		if kind == 3 then
+			cosmetic(
+				"Manor woven floor runner",
+				0,
+				floorY + 0.035,
+				front + 4,
+				2.4,
+				0.07,
+				4.8,
+				Color3.fromRGB(91, 53, 43),
+				Enum.Material.Fabric
+			)
+		end
+	end
+	model:SetAttribute("ResidentialRevision", "18.2.15")
+
 	model:SetAttribute("ResidentialType", kind)
 	model:SetAttribute("Deterioration", damage)
 	model:SetAttribute("GeneratedParts", count)
