@@ -4,6 +4,7 @@
 local Kingdom = {}
 local OriginsChurch = require(script.Parent.OriginsChurch)
 local Cemetery = require(script.Parent.LastLightCemetery)
+local CemeteryLandscape = require(script.Parent.LastLightLandscape)
 local Scenery = require(script.Parent.Scenery)
 local terrain = workspace.Terrain
 local stone = Color3.fromRGB(99, 91, 91)
@@ -1067,7 +1068,7 @@ end
 function Kingdom.build()
 	assert(not workspace:FindFirstChild("FallenKingdomReborn"), "Kingdom already built")
 	local root = group(workspace, "FallenKingdomReborn")
-	root:SetAttribute("DevelopmentStage", "19.0-A1 cemetery and wall access preview")
+	root:SetAttribute("DevelopmentStage", "19.0-A5 cemetery acceptance preparation")
 	root:SetAttribute("CityWidth", 1800)
 	root:SetAttribute("CityLength", 2460)
 	root:SetAttribute("MoatWidth", 144)
@@ -1549,6 +1550,13 @@ function Kingdom.build()
 		local target = destination.at
 		marker(name, if i <= 4 then -25 else 25, 78 + ((i - 1) % 4) * 7, target, 0)
 		marker("Return to plaza", target.X + 5, target.Z, Vector3.new(0, 4, 75), target.Y - 4)
+	end
+	-- [Origins19.0-A4] Audit only after all geometry and inspection markers exist.
+	local cemeteryRoot = root:FindFirstChild("Last Light Cemetery")
+	if cemeteryRoot then
+		-- [Origins19.0-A5] Finish the entrance only after royal roads exist.
+		CemeteryLandscape.finish(cemeteryRoot)
+		CemeteryLandscape.audit(cemeteryRoot)
 	end
 	root:SetAttribute("ResidentialCount", n)
 	root:SetAttribute("CommercialCount", count)

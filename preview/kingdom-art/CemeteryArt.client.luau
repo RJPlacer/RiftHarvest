@@ -47,12 +47,46 @@ for name, spec in data do
 		end
 	end
 end
+-- [Origins19.0-A5] Report currently streamed models, not the whole server population.
+local reportQueued = false
+local function report()
+	if reportQueued then
+		return
+	end
+	reportQueued = true
+	task.delay(2, function()
+		reportQueued = false
+		local visible, mesh, fallback = 0, 0, 0
+		for _, model in CollectionService:GetTagged(tag) do
+			if model:IsA("Model") and model:IsDescendantOf(workspace) then
+				visible += 1
+				local visual = live[model]
+				if visual and visual.Parent == model then
+					mesh += 1
+				else
+					fallback += 1
+				end
+			end
+		end
+		print(
+			string.format(
+				"[Origins19.0-A5] Streamed cemetery models: %d | custom meshes: %d | native fallback: %d",
+				visible,
+				mesh,
+				fallback
+			)
+		)
+	end)
+end
 local function attach(model)
 	if live[model] or not model:IsA("Model") then
 		return
 	end
 	local anchor = model:FindFirstChild("Mesh anchor") or model:WaitForChild("Mesh anchor", 4)
 	if not anchor or not anchor:IsA("BasePart") then
+		return
+	end
+	if live[model] or not model:IsDescendantOf(workspace) or not CollectionService:HasTag(model, tag) then
 		return
 	end
 	local name = model:GetAttribute("CemeteryMeshKind")
@@ -91,9 +125,13 @@ local function attach(model)
 	end
 end
 CollectionService:GetInstanceAddedSignal(tag):Connect(function(model)
-	task.defer(attach, model)
+	task.defer(function()
+		attach(model)
+		report()
+	end)
 end)
 CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model)
+	report()
 	local visual = live[model]
 	if visual then
 		visual:Destroy()
@@ -108,6 +146,7 @@ end)
 for _, model in CollectionService:GetTagged(tag) do
 	attach(model)
 end
+report()
 local n = 0
 for _ in templates do
 	n += 1

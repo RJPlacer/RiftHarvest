@@ -479,3 +479,13 @@ Check all original church interior details and access, cemetery approach, road/b
 ## 19.0 Phase A3 — Last Light crypt and burial interiors
 
 [Origins19.0-A3] Isolated architectural preview. Preserves existing cemetery layout and A2 mesh assets when installed. Adds a rear gate opening and a connected processional approach, 28 one-stud treads descending from 0.78 to -14 studs, supported retaining masonry and parapets, an excavated chamber with continuous floor and roof, vault ribs, six sarcophagi, memorial lights and two furnished mausoleums. No quest, teleport, gameplay region migration or production asset upload. Surface ray probes do not substitute for player traversal, headroom or visual testing. A2 should be installed before this patch: its earlier installer uses strict A1 hashes and cannot subsequently be installed on A3 without rebasing.
+
+
+## 19.0 Phase A4 — Last Light weathered gardens
+
+[Origins19.0-A4] Adds bounded, ray-grounded planting pockets between existing grave rows and in the perimeter belt, with low moss hummocks, grass blades, ferns, mushrooms, leafy groundcover and two candidate surviving yews. The existing burial courts remain the collision surface; this pass does not sculpt native terrain or replace A2 meshes. Adds staggered flagstone faces to the central path and damp stains, ivy and fracture seams attached to mausoleum exterior masonry. Keeps the rear crypt opening and A3 stairs unchanged. Final Studio-only route diagnostics sample the cemetery and crypt after the full preview finishes generation, using floor rays, headroom rays and a clearance box. These are diagnostic probes, not a player traversal or mobile benchmark. No production gameplay or region relocation changes.
+
+
+## 19.0 Phase A5 — Cemetery approach and visual acceptance preparation
+
+[Origins19.0-A5] Adds a supported transition step only when the actual cemetery path and adjoining royal road match their expected grades (0.78 and 1.4 studs). Adds 15 static entrance/rear-approach probes; retains all A4 full-route diagnostics. Prevents duplicate client mesh attachment after a streaming wait and reports counts of currently streamed custom meshes versus native fallback. No new asset ID, world relocation, publishing or gameplay changes. Actual screenshots, manual traversal, mesh rendering and desktop/mobile performance acceptance remain outstanding.

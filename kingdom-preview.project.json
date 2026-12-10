@@ -46,6 +46,9 @@
         },
         "LastLightCrypt": {
           "$path": "src/server/LastLightCrypt.luau"
+        },
+        "LastLightLandscape": {
+          "$path": "src/server/LastLightLandscape.luau"
         }
       }
     },

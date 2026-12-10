@@ -2,6 +2,7 @@
 local Scenery = require(script.Parent.Scenery)
 local Seraph = require(script.Parent.SeraphSculpture)
 local Crypt = require(script.Parent.LastLightCrypt)
+local Landscape = require(script.Parent.LastLightLandscape)
 local CollectionService = game:GetService("CollectionService")
 local Cemetery = {}
 local stone = Color3.fromRGB(113, 115, 108)
@@ -960,6 +961,7 @@ function Cemetery.build(parent)
 	parent:SetAttribute("RouteSamples", samples)
 	parent:SetAttribute("RouteSurfaceIssues", issues)
 	Crypt.build(parent)
+	Landscape.build(parent)
 	parent:SetAttribute("CryptRevision", "19.0-A3")
 	-- [Origins19.0-A3] Existing cemetery revision retained for A2 asset compatibility.
 	print(
