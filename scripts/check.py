@@ -44,3 +44,54 @@ assert len(sources)==len(list((ROOT/'src').rglob('*.luau')))
 print('PASS: Rojo build, XML parse, all embedded scripts exactly match source')
 
 run(TOOLS/"luau-lsp.exe","analyze","--platform=roblox","--definitions=.tools/roblox.d.luau","--sourcemap=sourcemap.json","src")
+
+# Validate each isolated city preview and the dependency mappings it inherits.
+def preview_tree(filename):
+    return json.loads((ROOT / filename).read_text(encoding="utf-8"))["tree"]
+
+
+def check_preview(project, output, spec, modules, inherited_modules):
+    for name, mapping in inherited_modules.items():
+        if name not in {"$className", "Boot"}:
+            assert modules.get(name) == mapping, f"{project} changed accepted mapping for {name}"
+
+    paths = {name: entry["$path"] for name, entry in modules.items() if name != "$className"}
+    sources = [spec, *paths.values()]
+    run(TOOLS / "stylua.exe", "--check", *sources)
+    run(TOOLS / "selene.exe", *sources)
+    for path in sources:
+        run(TOOLS / "luau-compile.exe", "--null", path)
+    run(TOOLS / "luau.exe", spec)
+
+    place = ROOT / "outputs" / output
+    run(TOOLS / "rojo.exe", "build", project, "-o", place)
+    embedded = {}
+    for item in ET.parse(place).findall(".//Item"):
+        code = item.find("Properties/*[@name='Source']")
+        if code is not None:
+            name = item.findtext("Properties/*[@name='Name']")
+            assert name not in embedded, f"Duplicate script {name} in {project}"
+            embedded[name] = (code.text or "").strip()
+    assert embedded == {
+        name: (ROOT / path).read_text(encoding="utf-8").strip() for name, path in paths.items()
+    }, f"{project} scripts differ from their exact source mappings"
+    print(f"PASS: {project} Rojo build and exact source mappings")
+
+
+(ROOT / "outputs").mkdir(exist_ok=True)
+d1_project = "city-masterplan.project.json"
+d2_project = "city-streets.project.json"
+d3_project = "city-residences.project.json"
+c9 = preview_tree("fortress-c9-optimized.project.json")
+d1 = preview_tree(d1_project)
+d2 = preview_tree(d2_project)
+d3 = preview_tree(d3_project)
+c9_modules = c9["ServerScriptService"]["FortressRuins"]
+d1_modules = d1["ServerScriptService"]["CityMasterplan"]
+d2_modules = d2["ServerScriptService"]["CityMasterplan"]
+d3_modules = d3["ServerScriptService"]["CityMasterplan"]
+assert d3["Workspace"] == d2["Workspace"] == d1["Workspace"] == c9["Workspace"], "City preview streaming settings changed"
+assert d3["Lighting"] == d2["Lighting"] == d1["Lighting"], "City preview global lighting settings changed"
+check_preview(d1_project, "RiftHarvest-CityD1.rbxlx", "tests/city-plan.spec.luau", d1_modules, c9_modules)
+check_preview(d2_project, "RiftHarvest-CityD2.rbxlx", "tests/city-streets.spec.luau", d2_modules, d1_modules)
+check_preview(d3_project, "RiftHarvest-CityD3.rbxlx", "tests/city-residences.spec.luau", d3_modules, d2_modules)

@@ -1,0 +1,1 @@
+Extract into E:\RiftHarvest. Requires B3.1. Run python riftharvest_kingdom_190_phaseB32.py --dry-run, then without --dry-run. Build timber-preview.project.json.

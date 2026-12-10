@@ -1,0 +1,24 @@
+{
+  "name": "RiftHarvest - C4 Fortress Watchtowers",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressWatchtowers": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-watchtowers/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        }
+      }
+    }
+  }
+}

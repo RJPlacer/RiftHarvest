@@ -1,0 +1,13 @@
+# C4 — Functional corner watchtowers
+
+Independent preview of the C3 fortress with four purpose-driven watchtowers. Accepted C3 source and portcullis behavior are unchanged. No production world integration.
+
+- Each tower is 32 × 32 studs, centered at X = +/-108, Z = +/-96. Ground guardroom at elevation 0, wall-walk transfer/equipment floor at 12, lookout at 24. Crenellated top approximately 28.86 studs. Larger footprints replace the provisional 18 × 18 markers so stairs and circulation fit.
+- Two 12-step flights per level, 0.5-stud rise, 1.1-stud tread run, 5.6-stud tread width (less rail clearance), six-stud half landing, actual slab openings. 48 treads per tower. Sloping rails, landing guards and roof parapets; structural stringers and deck supports.
+- Ground entry on courtyard-facing Z wall, offset to avoid the side curtain core. Both adjacent wall walks enter at elevation 12 via 8-stud openings. The curtain cores and parapets stop at tower faces; original gatehouse remains intact. Each tower has two outward arrow-slit directions per enclosed floor, with an unobstructed accessible standing approach. These are open defensive slits, not glazed residential windows.
+- Ground guardroom and upper transfer floor have bench, storage chest, decorative equipment rack and lantern. No weapon pickup, faction permissions, enemy AI or dynamic damage. Roof lookout has continuous breastwork and merlons. Towers are intact for now; C8 handles deterioration.
+- Existing C3 checks retained with wall-route endpoints adjusted. C4 adds 15 checks per tower: floor/headroom rays for ground approach, both wall connections, stair approaches/exits, half-landings and 72 samples per stair pair; roof aisle, slit approach/sightline and breastwork. Inspect `[C4 RESULT]` and `Workspace > C4 Fortress Watchtower Workshop > AcceptanceReport`. Raycast probes are not avatar traversal, interaction or performance tests.
+
+Build `fortress-watchtowers.project.json` and press F5. Enter each tower from the courtyard and both wall walks. Walk both levels and return without jumping. Inspect wall joins, stair headroom, landing guards, slits and roof edges. Retest the C3 gate from both controls and occupancy behavior. Note part count and performance. C3 gatehouse roof remains inaccessible as previously accepted.
+
+Installer checks the normalized local C3 source against the recovered accepted installer baseline and rejects differing source rather than silently dropping local changes. New files only; no old workshop edits, git commit, push, or publish. Real Roblox tool validation runs locally; static checks do not establish in-game success.

@@ -1,0 +1,39 @@
+{
+  "name": "RiftHarvest - C8 Fallen Fortress",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressRuins": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-ruins/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "CitadelKit": {
+          "$path": "preview/fortress-ruins/ColdCitadelKit.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        },
+        "ServiceKit": {
+          "$path": "preview/fortress-ruins/ColdServiceKit.luau"
+        },
+        "UndergroundKit": {
+          "$path": "src/server/UndergroundKit.luau"
+        },
+        "FortressRuinKit": {
+          "$path": "src/server/FortressRuinKit.luau"
+        }
+      }
+    }
+  }
+}

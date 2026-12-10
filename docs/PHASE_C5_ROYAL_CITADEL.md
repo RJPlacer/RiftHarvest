@@ -1,0 +1,6 @@
+# C5 Royal Citadel
+
+Extends the accepted C4 preview; does not modify C4 or the shared masonry/opening modules. Coordinates in studs: terrace Y=6, upper wing floors Y=16, main eaves Y=29, ridge Y=37. The reserved room footprints are replaced by an occupied ceremonial hall and two distinct wings. Main entrance is an open arch for inspection, with fitted interactive side doors separating the public hall and wings. Private wing has an antechamber, furnished upper bedroom and working hearth; council wing has a meeting table and upper archive. Each separate stair serves different circulation. Glazed Gothic openings illuminate actual rooms. Stone ribs and pitched slate roofs enclose the hall; this is not a simulated masonry vault.
+
+## Local checks
+Run installer dry run, then install. Build fortress-citadel.project.json. Press F5, inspect [C5 RESULT] and manually walk all routes, operate both interior doors and hearth, verify C3 controls, all four tower roofs, glazing, and absence of unintended intersections. Runtime physics and visual quality must be verified in Studio. The chimney uses visual smoke, not simulated airflow. Royal doors have no faction permissions; furniture is mostly decorative.

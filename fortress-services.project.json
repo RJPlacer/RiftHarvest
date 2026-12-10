@@ -1,0 +1,33 @@
+{
+  "name": "RiftHarvest - C6 Fortress Service Buildings",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressServices": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-services/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "CitadelKit": {
+          "$path": "src/server/CitadelKit.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        },
+        "ServiceKit": {
+          "$path": "src/server/ServiceKit.luau"
+        }
+      }
+    }
+  }
+}

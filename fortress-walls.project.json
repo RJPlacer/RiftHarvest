@@ -1,0 +1,24 @@
+{
+  "name": "RiftHarvest - C2 Fortress Walls",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressWalls": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-walls/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        }
+      }
+    }
+  }
+}

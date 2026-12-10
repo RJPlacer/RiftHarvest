@@ -1,0 +1,33 @@
+{
+  "name": "RiftHarvest - B5.1 Purpose-driven Wealden Residence",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "TimberWorkshop": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/timber/Boot.server.luau"
+        },
+        "TimberKit": {
+          "$path": "src/server/TimberKit.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "RoofKit": {
+          "$path": "src/server/RoofKit.luau"
+        },
+        "InteriorKit": {
+          "$path": "src/server/InteriorKit.luau"
+        }
+      }
+    }
+  }
+}

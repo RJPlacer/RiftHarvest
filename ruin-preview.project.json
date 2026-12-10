@@ -1,0 +1,36 @@
+{
+  "name": "RiftHarvest - B6 Ruin Comparison",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "RuinWorkshop": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/ruin/Boot.server.luau"
+        },
+        "TimberKit": {
+          "$path": "src/server/TimberKit.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "RoofKit": {
+          "$path": "src/server/RoofKit.luau"
+        },
+        "InteriorKit": {
+          "$path": "src/server/InteriorKit.luau"
+        },
+        "RuinKit": {
+          "$path": "src/server/RuinKit.luau"
+        }
+      }
+    }
+  }
+}

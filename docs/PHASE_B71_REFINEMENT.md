@@ -1,0 +1,5 @@
+# B7.1 — Purpose-driven Gothic masonry and openings
+
+The Gothic door and glass follow the equilateral inner arch curve with a conservative clearance from straight stone segments. Native strips approximate the curves; no EditableMesh is allocated. The door retains two approach prompts and pivot movement. The window has translucent glass and lead cames below the tracery. All openings retain their collision behavior. Gate initial Open attribute is now explicit.
+
+Finished wall, pier and buttress options are opt-in (last argument true); existing calls remain compatible. Foundation is a separate reusable load-spreading profile with its origin at its underside. The finished wall keeps nominal height but projects beyond nominal thickness and width; account for this in adjacent modules. B7 uses these options and tests fitted glass and upper door collision. Existing house foundations use the original wall mode. Do not add decorative supports without an actual structural role. Test door operation from both approaches and manually check clearances in Studio. Native faceted curves and simple lead lattice are not custom beveled meshes.

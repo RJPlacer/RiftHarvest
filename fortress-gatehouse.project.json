@@ -1,0 +1,24 @@
+{
+  "name": "RiftHarvest - C3 Functional Gatehouse",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressGatehouse": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-gatehouse/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        }
+      }
+    }
+  }
+}

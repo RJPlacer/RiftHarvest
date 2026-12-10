@@ -1,0 +1,42 @@
+{
+  "name": "RiftHarvest - B7 Architecture Acceptance",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "ArchitectureAcceptance": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/architecture-acceptance/Boot.server.luau"
+        },
+        "TimberKit": {
+          "$path": "src/server/TimberKit.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "RoofKit": {
+          "$path": "src/server/RoofKit.luau"
+        },
+        "InteriorKit": {
+          "$path": "src/server/InteriorKit.luau"
+        },
+        "RuinKit": {
+          "$path": "src/server/RuinKit.luau"
+        },
+        "AdvancedRuinKit": {
+          "$path": "src/server/AdvancedRuinKit.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        }
+      }
+    }
+  }
+}

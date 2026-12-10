@@ -1,0 +1,59 @@
+{
+  "name": "RiftHarvest - C9 Baseline",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 192
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressRuins": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-c9/baseline/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "CitadelKit": {
+          "$path": "preview/fortress-ruins/ColdCitadelKit.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        },
+        "ServiceKit": {
+          "$path": "preview/fortress-ruins/ColdServiceKit.luau"
+        },
+        "UndergroundKit": {
+          "$path": "src/server/UndergroundKit.luau"
+        },
+        "FortressRuinKit": {
+          "$path": "src/server/FortressRuinKit.luau"
+        },
+        "AdvancedFortressWear": {
+          "$path": "src/server/AdvancedFortressWear.luau"
+        },
+        "FortressWorld": {
+          "$path": "src/server/FortressWorld.luau"
+        },
+        "FortressPerformance": {
+          "$path": "src/server/FortressPerformance.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "C9ClientProfile": {
+          "$path": "preview/fortress-c9/ClientProfile.client.luau"
+        }
+      }
+    }
+  }
+}

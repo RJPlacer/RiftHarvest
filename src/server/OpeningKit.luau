@@ -5,6 +5,15 @@ local stone = Color3.fromRGB(129, 123, 111)
 local trim = Color3.fromRGB(168, 156, 136)
 local oak = Color3.fromRGB(88, 59, 38)
 local iron = Color3.fromRGB(54, 53, 49)
+local glass = Color3.fromRGB(151, 192, 199)
+-- Equilateral pointed arch, inset to avoid the chord-shaped native stone proxies.
+local function profileTop(span, spring, x)
+	local a = span / 2
+	return spring + math.sqrt(math.max(0, (2 * a) ^ 2 - (a + math.abs(x)) ^ 2))
+end
+local function clearance(span)
+	return math.max(0.09, span * 0.018)
+end
 local tag = "RiftOpeningsB2"
 local function group(parent, name)
 	local model = Instance.new("Model")
@@ -54,11 +63,30 @@ function Kit.arch(parent, frame, span, spring, depth)
 		stonePart(
 			m,
 			"Jamb plinth",
-			frame * CFrame.new(x, 0.25, 0),
-			Vector3.new(thickness + 0.22, 0.5, depth + 0.28),
+			frame * CFrame.new(x, 0.22, 0),
+			Vector3.new(thickness + 0.22, 0.44, depth + 0.36),
 			trim,
 			true
 		)
+		stonePart(
+			m,
+			"Jamb base molding",
+			frame * CFrame.new(x, 0.49, 0),
+			Vector3.new(thickness + 0.12, 0.16, depth + 0.24),
+			stone,
+			false
+		)
+		for _, face in { -1, 1 } do
+			local z = face * (depth / 2 + 0.13)
+			stonePart(
+				m,
+				"Jamb raised outer molding",
+				frame * CFrame.new(x + s * thickness * 0.22, spring / 2, z),
+				Vector3.new(thickness * 0.19, spring - 0.65, 0.18),
+				trim,
+				false
+			)
+		end
 		stonePart(
 			m,
 			"Springing capital",
@@ -104,6 +132,23 @@ function Kit.arch(parent, frame, span, spring, depth)
 				true
 			)
 			obj:SetAttribute("OpeningFallback", true)
+			-- Two bands on each exposed face; neither projects into the clear opening.
+			for _, face in { -1, 1 } do
+				local outward = Vector3.new(-math.sin(rot), math.cos(rot), 0) * -s
+				for _, band in { 0.10, 0.32 } do
+					local pos = (p + q) / 2
+						+ outward * thickness * band
+						+ Vector3.new(0, 0, face * (depth / 2 + 0.07))
+					stonePart(
+						ring,
+						"Raised archivolt molding",
+						frame * CFrame.new(pos) * CFrame.Angles(0, 0, rot),
+						Vector3.new(d.Magnitude + 0.045, thickness * 0.17, 0.16),
+						trim,
+						false
+					)
+				end
+			end
 		end
 	end
 	CollectionService:AddTag(ring, tag)
@@ -165,6 +210,58 @@ function Kit.window(parent, frame, span, sill, spring, depth)
 			true
 		)
 	end
+	-- Glass sits inside the stone profile, behind the tracery; no rectangular pane extends outside the arch.
+	local glazing = group(m, "Leaded Gothic glazing")
+	local inset = clearance(span)
+	local half = span / 2 - inset
+	local count = 64
+	local pitch = 2 * half / count
+	for j = 0, count - 1 do
+		local x0 = -half + j * pitch
+		local x1 = x0 + pitch
+		local top = sill + profileTop(span, spring, math.max(math.abs(x0), math.abs(x1))) - inset
+		local bottom = sill + 0.04
+		local pane = part(
+			glazing,
+			"Fitted glass pane",
+			frame * CFrame.new((x0 + x1) / 2, (bottom + top) / 2, 0),
+			Vector3.new(pitch, top - bottom, 0.10),
+			glass,
+			Enum.Material.Glass,
+			true
+		)
+		pane.Transparency, pane.Reflectance, pane.CastShadow = 0.38, 0.06, false
+	end
+	-- Lead came lattice clipped to the lower rectangular portion; stone tracery stays visible above.
+	local function came(x0, y0, x1, y1)
+		local p, q = Vector3.new(x0, y0, 0), Vector3.new(x1, y1, 0)
+		local d = q - p
+		if d.Magnitude < 0.06 then
+			return
+		end
+		part(
+			glazing,
+			"Diamond lead came",
+			frame * CFrame.new((p + q) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)),
+			Vector3.new(d.Magnitude, 0.045, 0.13),
+			iron,
+			Enum.Material.Metal,
+			false
+		)
+	end
+	local step = math.max(0.55, span / 7)
+	local low, high = sill + 0.06, sill + spring - 0.06
+	for _, slope in { -1, 1 } do
+		for k = -math.ceil((spring + half) / step), math.ceil((spring + half) / step) do
+			local b = sill + k * step
+			local xa, xb = (low - b) / slope, (high - b) / slope
+			local x0, x1 = math.max(-half, math.min(xa, xb)), math.min(half, math.max(xa, xb))
+			if x1 > x0 then
+				came(x0, b + slope * x0, x1, b + slope * x1)
+			end
+		end
+	end
+	m:SetAttribute("Glazed", true)
 	-- A window is not a player entrance; invisible barrier behind open tracery.
 	local barrier = stonePart(
 		m,
@@ -222,60 +319,98 @@ function Kit.door(parent, frame, span, height, depth)
 		local leaf = group(m, "Oak leaf")
 		local hinge = frame * CFrame.new(s * span / 2, 0, 0)
 		local w = span / 2
-		local center = -s * w / 2
-		local panel = part(
-			leaf,
-			"Solid oak backing",
-			hinge * CFrame.new(center, height / 2, 0),
-			Vector3.new(w - 0.06, height - 0.12, 0.32),
-			oak,
-			Enum.Material.WoodPlanks,
-			true
-		)
-		leaf.PrimaryPart = panel
-		for j = 1, 5 do
-			local x = -s * (j - 0.5) * w / 5
-			part(
+		local inset = clearance(span)
+		local usable = w - inset - 0.025
+		local center = -s * (inset + usable / 2)
+		local bottom = 0.06
+		local strips = 48
+		local pitch = usable / strips
+		-- Each narrow solid strip is fitted to the same inner arch profile. No rectangular backing.
+		for j = 0, strips - 1 do
+			local near = inset + j * pitch
+			local far = near + pitch
+			local x = -s * (near + far) / 2
+			local top = profileTop(span, height, w - near) - inset
+			local color = oak:Lerp(trim, 0.035 * (math.floor(j / 8) % 3))
+			local panel = part(
 				leaf,
-				"Raised oak board",
-				hinge * CFrame.new(x, height / 2, 0.19),
-				Vector3.new(w / 5 - 0.035, height - 0.16, 0.12),
-				oak:Lerp(trim, (j % 3) * 0.045),
-				Enum.Material.Wood,
-				false
+				"Fitted oak plank",
+				hinge * CFrame.new(x, (bottom + top) / 2, 0),
+				Vector3.new(pitch, top - bottom, 0.32),
+				color,
+				Enum.Material.WoodPlanks,
+				true
 			)
+			if j == 0 then
+				leaf.PrimaryPart = panel
+			end
 		end
-		for _, y in { height * 0.19, height * 0.52, height * 0.83 } do
+		-- Vertical seams and ironwork on both faces, all within the fitted silhouette.
+		for j = 1, 5 do
+			local near = inset + j * usable / 6
+			local top = profileTop(span, height, w - near) - inset - 0.04
+			for _, face in { -1, 1 } do
+				part(
+					leaf,
+					"Oak board seam",
+					hinge * CFrame.new(-s * near, (bottom + top) / 2, face * 0.166),
+					Vector3.new(0.025, top - bottom, 0.022),
+					oak:Lerp(iron, 0.5),
+					Enum.Material.Wood,
+					false
+				)
+			end
+		end
+		for _, face in { -1, 1 } do
+			for _, y in { height * 0.19, height * 0.52, height * 0.83 } do
+				part(
+					leaf,
+					"Forged hinge strap",
+					hinge * CFrame.new(center, y, face * 0.22),
+					Vector3.new(usable * 0.91, 0.24, 0.12),
+					iron,
+					Enum.Material.Metal,
+					false
+				)
+				for j = 1, 4 do
+					part(
+						leaf,
+						"Iron rivet",
+						hinge * CFrame.new(-s * (inset + j * usable / 5), y, face * 0.30),
+						Vector3.new(0.12, 0.12, 0.08),
+						iron,
+						Enum.Material.Metal,
+						false
+					)
+				end
+			end
+			local hx = -s * (inset + usable * 0.83)
+			local hy = height * 0.42
 			part(
 				leaf,
-				"Forged hinge strap",
-				hinge * CFrame.new(center, y, 0.29),
-				Vector3.new(w * 0.91, 0.24, 0.12),
+				"Handle backplate",
+				hinge * CFrame.new(hx, hy, face * 0.23),
+				Vector3.new(0.28, 0.38, 0.12),
 				iron,
 				Enum.Material.Metal,
 				false
 			)
-			for j = 1, 4 do
+			for j = 0, 11 do
+				local a, b = j * math.pi / 6, (j + 1) * math.pi / 6
+				local p = Vector3.new(hx + 0.19 * math.cos(a), hy - 0.14 + 0.19 * math.sin(a), face * 0.34)
+				local q = Vector3.new(hx + 0.19 * math.cos(b), hy - 0.14 + 0.19 * math.sin(b), face * 0.34)
+				local d = q - p
 				part(
 					leaf,
-					"Iron rivet",
-					hinge * CFrame.new(-s * j * w / 5, y, 0.37),
-					Vector3.new(0.12, 0.12, 0.08),
+					"Iron ring pull",
+					hinge * CFrame.new((p + q) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)),
+					Vector3.new(d.Magnitude + 0.02, 0.055, 0.055),
 					iron,
 					Enum.Material.Metal,
 					false
 				)
 			end
 		end
-		part(
-			leaf,
-			"Pull handle",
-			hinge * CFrame.new(-s * w * 0.81, height * 0.42, 0.42),
-			Vector3.new(0.18, 0.55, 0.22),
-			iron,
-			Enum.Material.Metal,
-			false
-		)
 		table.insert(
 			leaves,
 			{ model = leaf, hinge = hinge, closed = hinge:ToObjectSpace(leaf:GetPivot()), side = s }
@@ -290,7 +425,7 @@ function Kit.door(parent, frame, span, height, depth)
 	local sweepDepth = sweepMax - sweepMin
 	local sweepFrame = frame * CFrame.new(0, 0, (sweepMin + sweepMax) / 2)
 	local function toggle()
-		if occupied(sweepFrame, span * 1.30 + 1, height + 1, sweepDepth) then
+		if occupied(sweepFrame, span * 1.30 + 1, height + span * 0.866 + 1, sweepDepth) then
 			print(
 				"[Origins19.0-B2.2] Door movement blocked: step clear of the threshold and swinging leaves, then press E."
 			)
@@ -316,6 +451,7 @@ function Kit.door(parent, frame, span, height, depth)
 		table.insert(controls, control)
 	end
 	m:SetAttribute("Open", false)
+	m:SetAttribute("FittedGothicDoor", true)
 	return m
 end
 -- Gate is raised as one model. Rails and bars remain anchored; no moving physics assemblies.
@@ -382,6 +518,7 @@ function Kit.portcullis(parent, frame, span, height, depth)
 		control.ActionText = if raised then "Lower gate" else "Raise gate"
 		m:SetAttribute("Open", raised)
 	end)
+	m:SetAttribute("Open", false)
 	return m
 end
 return Kit

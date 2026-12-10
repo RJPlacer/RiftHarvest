@@ -1,0 +1,36 @@
+{
+  "name": "RiftHarvest - C7 Fortress Underground",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressUnderground": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/fortress-underground/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "CitadelKit": {
+          "$path": "src/server/CitadelKit.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        },
+        "ServiceKit": {
+          "$path": "src/server/ServiceKit.luau"
+        },
+        "UndergroundKit": {
+          "$path": "src/server/UndergroundKit.luau"
+        }
+      }
+    }
+  }
+}

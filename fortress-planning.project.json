@@ -1,0 +1,11 @@
+{
+  "name": "RiftHarvest - C1 Fortress Planning",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$className": "Workspace", "$properties": { "StreamingEnabled": false } },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "FortressPlanning": { "$className": "Folder", "Boot": { "$path": "preview/fortress-planning/Boot.server.luau" } }
+    }
+  }
+}
