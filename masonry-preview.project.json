@@ -1,0 +1,36 @@
+{
+  "name": "RiftHarvest - B1.1 Masonry Workshop",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "MasonryWorkshop": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/masonry/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "MasonryArt": {
+          "$path": "preview/masonry/MasonryArt.client.luau"
+        },
+        "MasonryMeshData": {
+          "$path": "preview/masonry/MasonryMeshData.luau"
+        }
+      }
+    }
+  }
+}

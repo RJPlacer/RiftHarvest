@@ -1,0 +1,45 @@
+{
+  "name": "RiftHarvest - B2 Gothic Openings Workshop",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "OpeningWorkshop": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/openings/Boot.server.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "OpeningArt": {
+          "$path": "preview/openings/OpeningArt.client.luau"
+        },
+        "OpeningMeshData": {
+          "$path": "preview/openings/OpeningMeshData.luau"
+        },
+        "B2MasonryArt": {
+          "$path": "preview/masonry/MasonryArt.client.luau"
+        },
+        "MasonryMeshData": {
+          "$path": "preview/masonry/MasonryMeshData.luau"
+        }
+      }
+    }
+  }
+}
