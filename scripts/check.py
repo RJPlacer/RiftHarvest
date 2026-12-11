@@ -134,3 +134,16 @@ check_preview(
     regional["ServerScriptService"]["CityMasterplan"],
     prior_modules,
 )
+
+# E2 retains all E1 mappings and settings, then adds the woodland resource preview.
+woodland_project = "regional-e2.project.json"
+woodland = preview_tree(woodland_project)
+assert woodland["Workspace"] == regional["Workspace"], "E2 changed inherited streaming settings"
+assert woodland["Lighting"] == regional["Lighting"], "E2 changed inherited lighting"
+check_preview(
+    woodland_project,
+    "RiftHarvest-RegionalE2.rbxlx",
+    "tests/regional-e2.spec.luau",
+    woodland["ServerScriptService"]["CityMasterplan"],
+    regional["ServerScriptService"]["CityMasterplan"],
+)

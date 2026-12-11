@@ -1,0 +1,21 @@
+{
+  "name": "RiftHarvest - Limestone Workshop",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "ReplicatedStorage": {
+      "SculptureCatalog": { "$path": "preview/limestone-workshop/SculptureCatalog.luau" }
+    },
+    "ServerScriptService": {
+      "Boot": { "$path": "preview/sculpture-workshop/Boot.server.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "SculptureArt": { "$path": "preview/sculpture-workshop/SculptureArt.client.luau" },
+        "SculptureRenderer": { "$path": "preview/sculpture-workshop/SculptureRenderer.luau" },
+        "SculptureMeshData": { "$path": "preview/limestone-workshop/SculptureMeshData.luau" }
+      }
+    }
+  }
+}
+

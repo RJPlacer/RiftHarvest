@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "seed": 19051,
+  "authoring_units": "meters, Z up, -Y forward",
+  "roblox_studs_per_meter": 5,
+  "position_quantization_per_stud": 1024,
+  "per_mesh_triangle_budget": 16000,
+  "plinth_height_m": 0.448,
+  "statues": {
+    "Knight": {
+      "name": "Knight of Vaeltharyn",
+      "obj": "Knight.obj",
+      "surfaces": [
+        {
+          "name": "Plate harness",
+          "vertices": 7648,
+          "triangles": 15208,
+          "closed_shells": 22,
+          "material": "basalt",
+          "runtime_payload_sha256": "da7806819d01ec3c32ab242becdfb69aae3b93b5d4748bed8965b79a5a6f658a"
+        },
+        {
+          "name": "Armor joints and sword",
+          "vertices": 3972,
+          "triangles": 7788,
+          "closed_shells": 39,
+          "material": "weathered_basalt",
+          "runtime_payload_sha256": "d3ab1c500ed62d575efe02f0f469b8ff299c171c3eca3b69eb4b6568265208d1"
+        },
+        {
+          "name": "Plinth",
+          "vertices": 450,
+          "triangles": 896,
+          "closed_shells": 1,
+          "material": "granite",
+          "runtime_payload_sha256": "3034d6df31e4452de53fffe37beff2416f951e9f2fcb1f0ce48e33e2998c86ed"
+        }
+      ],
+      "pose_origin_m": [
+        0,
+        0,
+        0.448
+      ],
+      "vertices": 12070,
+      "triangles": 23892,
+      "bounds_m": [
+        [
+          -0.705,
+          -0.546,
+          0
+        ],
+        [
+          0.705,
+          0.546,
+          2.273
+        ]
+      ],
+      "collider_studs": [
+        2.85,
+        8.55,
+        1.85
+      ],
+      "obj_sha256": "8bbaa88a2fd25e44c8cff2b035d601b42055ea8cd0879921b9ea0cb5bef6f24d"
+    },
+    "Guardian": {
+      "name": "Guardian of the Last Light",
+      "obj": "Guardian.obj",
+      "surfaces": [
+        {
+          "name": "Mantle and habit",
+          "vertices": 4722,
+          "triangles": 9424,
+          "closed_shells": 5,
+          "material": "aged_limestone",
+          "runtime_payload_sha256": "dccc165d75881b52fc260ec3eeea707d5c5b05f4b2a81cc777b0c522d51fc4e0"
+        },
+        {
+          "name": "Face, hands and relic",
+          "vertices": 5022,
+          "triangles": 9940,
+          "closed_shells": 26,
+          "material": "limestone",
+          "runtime_payload_sha256": "7b04c99c0fbbbb8792195c891c44179b4c486e077c7daf5d3730058d48a79d64"
+        },
+        {
+          "name": "Plinth",
+          "vertices": 450,
+          "triangles": 896,
+          "closed_shells": 1,
+          "material": "granite",
+          "runtime_payload_sha256": "3034d6df31e4452de53fffe37beff2416f951e9f2fcb1f0ce48e33e2998c86ed"
+        }
+      ],
+      "pose_origin_m": [
+        0,
+        0,
+        0.448
+      ],
+      "vertices": 10194,
+      "triangles": 20260,
+      "bounds_m": [
+        [
+          -0.705,
+          -0.546,
+          0
+        ],
+        [
+          0.705,
+          0.546,
+          2.317
+        ]
+      ],
+      "collider_studs": [
+        2.6,
+        8.3,
+        2.2
+      ],
+      "obj_sha256": "09200edc15f3bb726d1d068fcacd5df8e8a004cc0d70a8587ef170799b6c42aa"
+    },
+    "Seraph": {
+      "name": "Celestial Seraph",
+      "obj": "Seraph.obj",
+      "surfaces": [
+        {
+          "name": "Wind-drawn chiton",
+          "vertices": 4114,
+          "triangles": 8196,
+          "closed_shells": 8,
+          "material": "shadow_marble",
+          "runtime_payload_sha256": "ab645f3f0c449af697a544e6b2381ddee6a27e7693b788ae7f6ed18672756936"
+        },
+        {
+          "name": "Face, hands and limbs",
+          "vertices": 6774,
+          "triangles": 13416,
+          "closed_shells": 33,
+          "material": "marble",
+          "runtime_payload_sha256": "763640934f424942028f1151e5789c17f0b9a76cbed4ffd0ade25b6c063725fd"
+        },
+        {
+          "name": "Left wing",
+          "vertices": 4004,
+          "triangles": 7780,
+          "closed_shells": 57,
+          "material": "wing_marble",
+          "runtime_payload_sha256": "da25aea003cfd795fd30fdd99ae54fc06b68f490441b5eef3d0176b7d751f33d"
+        },
+        {
+          "name": "Right wing",
+          "vertices": 4004,
+          "triangles": 7780,
+          "closed_shells": 57,
+          "material": "wing_marble",
+          "runtime_payload_sha256": "9668bb1db55bf6290577e3c7acb82cb75df85a1bece5ce43ee37b5fcdadaae68"
+        },
+        {
+          "name": "Plinth",
+          "vertices": 450,
+          "triangles": 896,
+          "closed_shells": 1,
+          "material": "granite",
+          "runtime_payload_sha256": "3034d6df31e4452de53fffe37beff2416f951e9f2fcb1f0ce48e33e2998c86ed"
+        }
+      ],
+      "pose_origin_m": [
+        0,
+        0,
+        0.448
+      ],
+      "vertices": 19346,
+      "triangles": 38068,
+      "bounds_m": [
+        [
+          -1.9304,
+          -0.546,
+          0
+        ],
+        [
+          1.92851,
+          0.546,
+          2.60274
+        ]
+      ],
+      "collider_studs": [
+        1.95,
+        8.25,
+        1.6
+      ],
+      "obj_sha256": "b1f68ff24a016f7dad6e54ddbcdf5542673ca389a4ff745fd20b2de0a994ab3a"
+    }
+  }
+}

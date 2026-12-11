@@ -1,0 +1,185 @@
+{
+  "MPFB2_data_revision": "3dd4b202ab5c2f1ac47e391d89302e0258ca3803",
+  "geometry3luau_revision": "a93cef1feb5bc66f40625c13647b653a70f5949e",
+  "MPFB2_morph_targets": {
+    "Angel": [
+      [
+        "forehead/forehead-scale-vert-incr.target.gz",
+        0.18
+      ],
+      [
+        "chin/chin-height-decr.target.gz",
+        0.28
+      ]
+    ],
+    "Mage": [
+      [
+        "forehead/forehead-temple-decr.target.gz",
+        0.34
+      ],
+      [
+        "chin/chin-bones-incr.target.gz",
+        0.43
+      ]
+    ]
+  },
+  "geometry3luau_methods_executed": [
+    "MeshArrays.FromArrays",
+    "MeshAutoRepair.Apply",
+    "Reducer.ReduceToTriangleCount",
+    "DMesh3.IsClosed",
+    "DMesh3.CheckValidity",
+    "MeshArrays.ToArrays"
+  ],
+  "models": {
+    "Angel": {
+      "bounds_m": [
+        [
+          -0.6687378079239201,
+          -0.47,
+          0
+        ],
+        [
+          0.6687378079239201,
+          0.47,
+          2.353039451850244
+        ]
+      ],
+      "groups": [
+        {
+          "name": "Layered angel robes",
+          "vertices": 3305,
+          "triangles": 6566,
+          "closed_shells": 11,
+          "payload_sha256": "ae70df7b2475e1300ff1c5223f1bb97c57df0588aadecdd1fe50890b8961ec4a"
+        },
+        {
+          "name": "Face, hands and circlet",
+          "vertices": 5618,
+          "triangles": 11048,
+          "closed_shells": 47,
+          "payload_sha256": "ab28480041f14d9f8a8862c0d487a0c5326f6f9202ddd99858a6a75a8b44be48"
+        },
+        {
+          "name": "Folded wing left",
+          "vertices": 4262,
+          "triangles": 8256,
+          "closed_shells": 67,
+          "payload_sha256": "bb9f8657c2d118adf45d20ff9e81fcc90dde1b536d897b737e3a1356ba058cac"
+        },
+        {
+          "name": "Folded wing right",
+          "vertices": 4262,
+          "triangles": 8256,
+          "closed_shells": 67,
+          "payload_sha256": "185f295b82e05cf1c455d8b7f0685a370facd7e99b3c908778f9185348cc2e5e"
+        },
+        {
+          "name": "Plinth",
+          "vertices": 102,
+          "triangles": 192,
+          "closed_shells": 3,
+          "payload_sha256": "7b7cfdb9678b9debfc7dd80e78c6651416b1605677176b22abdee195bc451e1a"
+        }
+      ],
+      "triangles": 34318
+    },
+    "Knight": {
+      "bounds_m": [
+        [
+          -0.591,
+          -0.47,
+          0
+        ],
+        [
+          0.591,
+          0.4793160412391717,
+          2.273
+        ]
+      ],
+      "groups": [
+        {
+          "name": "Plate harness",
+          "vertices": 5762,
+          "triangles": 11472,
+          "closed_shells": 13,
+          "payload_sha256": "64f2458db115d9a041c5ff008cc481e92bccc27290e8f6b21164c483483f6444"
+        },
+        {
+          "name": "Armor joints and sword",
+          "vertices": 1852,
+          "triangles": 3608,
+          "closed_shells": 24,
+          "payload_sha256": "71277e9fe3373b584ed91e19a12a619d8926c3acc847b11e1066a94c25c39c45"
+        },
+        {
+          "name": "Cloak and carved shield",
+          "vertices": 1063,
+          "triangles": 2106,
+          "closed_shells": 5,
+          "payload_sha256": "353c03c542f079224bf9e6b252469647144e4c5865e3b01a57103d80d4e7b47b"
+        },
+        {
+          "name": "Gauntlets and sword",
+          "vertices": 2501,
+          "triangles": 4902,
+          "closed_shells": 25,
+          "payload_sha256": "1008ed0313a3d7baf8323d3615c2dba1381238afd9abcd483e7ef328d1196f85"
+        },
+        {
+          "name": "Plinth",
+          "vertices": 102,
+          "triangles": 192,
+          "closed_shells": 3,
+          "payload_sha256": "7b7cfdb9678b9debfc7dd80e78c6651416b1605677176b22abdee195bc451e1a"
+        }
+      ],
+      "triangles": 22280
+    },
+    "Mage": {
+      "bounds_m": [
+        [
+          -0.591,
+          -0.47,
+          0
+        ],
+        [
+          0.591,
+          0.47,
+          2.542078713650644
+        ]
+      ],
+      "groups": [
+        {
+          "name": "Hood and layered mage robes",
+          "vertices": 4182,
+          "triangles": 8312,
+          "closed_shells": 13,
+          "payload_sha256": "d00c552bfd091db2abe9ca2bca3a38a204128d6d502b77bfa80d1f95dd750452"
+        },
+        {
+          "name": "Hands, face and open book",
+          "vertices": 4446,
+          "triangles": 8776,
+          "closed_shells": 29,
+          "payload_sha256": "74f1f1557365cf77f328da74b9955aa252516ca783667edd9bd5e80c43c96889"
+        },
+        {
+          "name": "Staff and carved relief",
+          "vertices": 1692,
+          "triangles": 3336,
+          "closed_shells": 12,
+          "payload_sha256": "f08ba2840cd5b86f25da77498e2aabbed40e16449c2474dd06eab5a2416f3b92"
+        },
+        {
+          "name": "Plinth",
+          "vertices": 102,
+          "triangles": 192,
+          "closed_shells": 3,
+          "payload_sha256": "7b7cfdb9678b9debfc7dd80e78c6651416b1605677176b22abdee195bc451e1a"
+        }
+      ],
+      "triangles": 20616
+    }
+  }
+}

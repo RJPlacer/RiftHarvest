@@ -1,0 +1,20 @@
+{
+  "name": "RiftHarvest - S1 Sculpture Workshop",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "ReplicatedStorage": {
+      "SculptureCatalog": { "$path": "preview/sculpture-workshop/SculptureCatalog.luau" }
+    },
+    "ServerScriptService": {
+      "Boot": { "$path": "preview/sculpture-workshop/Boot.server.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "SculptureArt": { "$path": "preview/sculpture-workshop/SculptureArt.client.luau" },
+        "SculptureRenderer": { "$path": "preview/sculpture-workshop/SculptureRenderer.luau" },
+        "SculptureMeshData": { "$path": "preview/sculpture-workshop/SculptureMeshData.luau" }
+      }
+    }
+  }
+}

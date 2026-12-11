@@ -1,0 +1,17 @@
+{
+  "name": "RiftHarvest - Angel Hair and Crown Review",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false },
+      "AngelReviewRoom": { "$path": "preview/angel-face/ReviewRoom.rbxmx" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "HeadReview": { "$path": "preview/angel-face/FaceReview.client.luau" },
+        "HeadData": { "$path": "preview/angel-face/HeadData.luau" },
+        "SculptureRenderer": { "$path": "preview/sculpture-workshop/SculptureRenderer.luau" }
+      }
+    }
+  }
+}

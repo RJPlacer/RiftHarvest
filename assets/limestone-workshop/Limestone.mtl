@@ -1,0 +1,24 @@
+newmtl granite
+Kd 0.61569 0.58431 0.51765
+Ks 0.02 0.02 0.02
+Ns 11
+
+newmtl limestone
+Kd 0.73725 0.69804 0.61961
+Ks 0.02 0.02 0.02
+Ns 11
+
+newmtl aged_limestone
+Kd 0.68627 0.64706 0.57255
+Ks 0.02 0.02 0.02
+Ns 11
+
+newmtl shadow_marble
+Kd 0.62745 0.59216 0.53333
+Ks 0.02 0.02 0.02
+Ns 11
+
+newmtl wing_marble
+Kd 0.71373 0.67451 0.59216
+Ks 0.02 0.02 0.02
+Ns 11

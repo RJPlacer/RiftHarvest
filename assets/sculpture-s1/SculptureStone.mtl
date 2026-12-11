@@ -1,0 +1,48 @@
+# RiftHarvest S1 original stone palette
+newmtl granite
+Kd 0.4392 0.4275 0.4118
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl limestone
+Kd 0.7686 0.7098 0.6118
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl aged_limestone
+Kd 0.6863 0.6196 0.5176
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl marble
+Kd 0.8706 0.8510 0.7922
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl shadow_marble
+Kd 0.7843 0.7569 0.7020
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl wing_marble
+Kd 0.8353 0.8039 0.7490
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl basalt
+Kd 0.5882 0.5882 0.5686
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2
+
+newmtl weathered_basalt
+Kd 0.4588 0.4627 0.4510
+Ks 0.070 0.070 0.070
+Ns 18
+illum 2

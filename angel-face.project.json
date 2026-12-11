@@ -1,0 +1,17 @@
+{
+  "name": "RiftHarvest - Angel Face Review",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false },
+      "AngelReviewRoom": { "$path": "preview/angel-face/ReviewRoom.rbxmx" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "FaceReview": { "$path": "preview/angel-face/FaceReview.client.luau" },
+        "FaceData": { "$path": "preview/angel-face/FaceData.luau" },
+        "SculptureRenderer": { "$path": "preview/sculpture-workshop/SculptureRenderer.luau" }
+      }
+    }
+  }
+}

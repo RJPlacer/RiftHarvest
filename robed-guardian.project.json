@@ -1,0 +1,27 @@
+{
+  "name": "RiftHarvest - Robed Guardian Workshop",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "GuardianMeshData": {
+        "$path": "preview/robed-guardian/GuardianMeshData"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "SculptureWorkshop": {
+        "$path": "preview/robed-guardian/Boot.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "SculpturePreview": {
+          "$path": "preview/robed-guardian/Boot.client.luau"
+        }
+      }
+    }
+  }
+}

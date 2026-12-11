@@ -1,0 +1,19 @@
+{
+  "vertices": 9497,
+  "triangles": 18998,
+  "bounds_min": [
+    -1.2613246440887451,
+    0.0,
+    -0.9953860342502594
+  ],
+  "bounds_max": [
+    1.2613246440887451,
+    7.575908760540187,
+    0.9953860342502594
+  ],
+  "connected_components": 1,
+  "closed_edges": true,
+  "minimum_double_triangle_area": 2.1117344864652447e-09,
+  "signed_volume": 11.992423375476642,
+  "source_triangles": 22400
+}

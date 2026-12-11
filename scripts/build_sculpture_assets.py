@@ -1,0 +1,267 @@
+"""Build original S1 meshes, with optional Blender scene and rendering.
+
+python scripts/build_sculpture_assets.py [--check]
+blender --background --factory-startup --python scripts/build_sculpture_assets.py -- --blend [--render]
+"""
+
+import argparse
+import base64
+from collections import Counter
+from hashlib import sha256
+import json
+from math import isfinite, sqrt
+from pathlib import Path
+from struct import iter_unpack, pack
+import sys
+from textwrap import wrap
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from sculpture_geometry import cross, dot, mul, plinth, signed_volume, sub
+from sculpture_models import PLINTH_HEIGHT, SEED, STATUES, STONE, STUDS_PER_METER
+
+ASSETS = ROOT / "assets" / "sculpture-s1"
+PREVIEW = ROOT / "preview" / "sculpture-workshop"
+QUANTIZATION = 1024
+MAX_FACES = 16000
+
+
+def bounds(vertices):
+    axes = list(zip(*vertices))
+    return tuple(map(min, axes)), tuple(map(max, axes))
+
+
+def xyz_to_roblox(point):
+    x, y, z = point
+    return x, z, -y
+
+
+def validate_shells(vertices, surface):
+    assert len(vertices) <= 60000 and 0 < len(surface.triangles) <= MAX_FACES, surface.name
+    assert all(isfinite(x) for vertex in vertices for x in vertex), surface.name
+    for name, start, end, face_start, face_end in surface.pieces:
+        faces = surface.triangles[face_start:face_end]
+        assert signed_volume(vertices, faces) > 0, (surface.name, name, "volume or winding")
+        assert set(range(start, end)) == {i for f in faces for i in f}, (name, "unused vertex")
+        edges = Counter()
+        for a, b, c in faces:
+            assert len({a, b, c}) == 3, name
+            twice_area = cross(sub(vertices[b], vertices[a]), sub(vertices[c], vertices[a]))
+            assert dot(twice_area, twice_area) > 1e-20, (surface.name, name, "degenerate triangle")
+            edges.update(((a, b), (b, c), (c, a)))
+        assert all(n == 1 and edges[b, a] == 1 for (a, b), n in edges.items()), (name, "non-manifold edge")
+
+
+def encode_surface(surface, points):
+    validate_shells(points, surface)
+    author_normals = surface.normals()
+    assert all(abs(dot(n, n) - 1) < 1e-8 for n in author_normals), surface.name
+    coords = [tuple(round(c*STUDS_PER_METER*QUANTIZATION) for c in xyz_to_roblox(p)) for p in points]
+    encoded_normals = [
+        tuple(round(n*32767) for n in xyz_to_roblox(p)) for p in author_normals
+    ]
+    # Validate data at the actual Roblox precision, where fine details could collapse.
+    validate_shells(coords, surface)
+    vertices = b"".join(pack("<6h", *p, *n) for p, n in zip(coords, encoded_normals))
+    faces = b"".join(pack("<3H", *face) for face in surface.triangles)
+    assert list(iter_unpack("<3H", faces)) == surface.triangles
+    runtime_bounds = bounds([row[:3] for row in iter_unpack("<6h", vertices)])
+    low, high = runtime_bounds
+    assert all(a < b for a, b in zip(low, high)), surface.name
+    assert all(.9999 < sqrt(dot(n, n))/32767 < 1.0001 for n in encoded_normals)
+    payload = vertices + faces
+    return author_normals, runtime_bounds, payload
+
+
+def obj_number(value):
+    return f"{value:.8f}"
+
+
+def obj_surface(surface, points, normals, offset):
+    lines = ["o " + surface.name.replace(" ", "_"), f"usemtl {surface.material}", "s 1"]
+    lines.extend("v " + " ".join(map(obj_number, p)) for p in points)
+    lines.extend("vn " + " ".join(map(obj_number, n)) for n in normals)
+    for name, _start, _end, start, end in surface.pieces:
+        lines.append("g " + name.replace(" ", "_"))
+        for face in surface.triangles[start:end]:
+            indices = [i + offset for i in face]
+            lines.append("f " + " ".join(f"{index}//{index}" for index in indices))
+    return lines
+
+
+def mesh_luau(surface, runtime_bounds, payload):
+    color, material = STONE[surface.material]
+    low, high = runtime_bounds
+    center = [(a+b)/(2*QUANTIZATION) for a,b in zip(low, high)]
+    bounds_line = ", ".join(f"{v:.11f}".rstrip("0").rstrip(".") if v else "0" for v in center)
+    # The buffer is an ASCII long string so the Rojo XML build embeds it losslessly.
+    encoded = "\n".join(wrap(base64.b64encode(payload).decode("ascii"), 96))
+    return [
+        "\t\t{", f"\t\t\tname = {json.dumps(surface.name)},",
+        f'\t\t\tmaterial = "{material}",', f"\t\t\tcolor = {{ {', '.join(map(str,color))} }},",
+        f"\t\t\tcenter = {{ {bounds_line} }},",
+        f"\t\t\tvertices = {len(surface.vertices)},",
+        f"\t\t\ttriangles = {len(surface.triangles)},",
+        "\t\t\tdata = [[", encoded, "]],", "\t\t},",
+    ]
+
+
+def mtl():
+    lines = ["# RiftHarvest S1 original stone palette"]
+    for key, (rgb, _) in STONE.items():
+        color = " ".join(f"{c/255:.4f}" for c in rgb)
+        lines += [f"newmtl {key}", f"Kd {color}", "Ks 0.070 0.070 0.070", "Ns 18", "illum 2", ""]
+    return "\n".join(lines)
+
+
+def build():
+    files = {}
+    blender_meshes = {}
+    luau = ["-- Generated by scripts/build_sculpture_assets.py. S1 packed mesh format v1.", "return {"]
+    catalog = [
+        "-- Generated by scripts/build_sculpture_assets.py. Positions and collision are in studs.",
+        f"local PLINTH_HEIGHT = {PLINTH_HEIGHT * STUDS_PER_METER:.2f}",
+        "",
+        "return {",
+        "\tPlinthHeight = PLINTH_HEIGHT,",
+        "\tStatues = {",
+    ]
+    manifest = {
+        "schema": 1, "seed": SEED, "authoring_units": "meters, Z up, -Y forward",
+        "roblox_studs_per_meter": STUDS_PER_METER, "position_quantization_per_stud": QUANTIZATION,
+        "per_mesh_triangle_budget": MAX_FACES, "plinth_height_m": PLINTH_HEIGHT, "statues": {},
+    }
+    for key, title, x, sculpt, collider in STATUES:
+        surfaces = sculpt()
+        contacts = []
+        for surface in surfaces:
+            for name, start, end, _, _ in surface.pieces:
+                points = surface.vertices[start:end]
+                contact = [p for p in points if p[2] < .0011]
+                if contact:
+                    assert all(-.003 <= z and abs(x) < .54 and abs(y) < .40 for x, y, z in contact), (key, name)
+                    contacts.append(name)
+        assert sum("sandal" in name.lower() or "sabaton" in name for name in contacts) == 2, (key, contacts)
+        if key != "Seraph":
+            required = "blade" if key == "Knight" else "shaft"
+            assert any(required in name for name in contacts), (key, contacts)
+        surfaces.append(plinth())
+        obj = [f"# {title} | original RiftHarvest geometry | meters, Z up, -Y forward",
+               "mtllib SculptureStone.mtl"]
+        luau += [f"\t{key} = {{"]
+        statue = {"name": title, "obj": f"{key}.obj", "surfaces": [], "pose_origin_m": [0, 0, PLINTH_HEIGHT]}
+        blender_meshes[key] = []
+        vertices = 0
+        triangles = 0
+        all_points = []
+        for surface in surfaces:
+            height = PLINTH_HEIGHT if surface.name != "Plinth" else 0
+            points = [(a, b, c + height) for a, b, c in surface.vertices]
+            normals, mesh_bounds, payload = encode_surface(surface, points)
+            blender_meshes[key].append((surface, points, normals))
+            obj.extend(obj_surface(surface, points, normals, vertices + 1))
+            luau.extend(mesh_luau(surface, mesh_bounds, payload))
+            vertices += len(points)
+            triangles += len(surface.triangles)
+            all_points.extend(points)
+            statue["surfaces"].append({
+                "name": surface.name, "vertices": len(points), "triangles": len(surface.triangles),
+                "closed_shells": len(surface.pieces), "material": surface.material,
+                "runtime_payload_sha256": sha256(payload).hexdigest(),
+            })
+        lo, hi = bounds(all_points)
+        assert lo[2] == 0 and 2.15 <= hi[2] <= 2.70, (key, "overall height")
+        assert triangles < 40000, (key, "total budget")
+        width, depth, height = mul(collider, STUDS_PER_METER)
+        catalog.extend([
+            "\t\t{",
+            f'\t\t\tkey = "{key}",',
+            f'\t\t\ttitle = "{title}",',
+            f"\t\t\tx = {x},",
+            f"\t\t\tbody = Vector3.new({width:.2f}, {height:.2f}, {depth:.2f}),",
+            "\t\t},",
+        ])
+        statue.update(vertices=vertices, triangles=triangles,
+                     bounds_m=[list(map(lambda v: round(v, 5), p)) for p in (lo, hi)],
+                     collider_studs=[round(value, 2) for value in (width, height, depth)])
+        manifest["statues"][key] = statue
+        luau += ["\t},"]
+        path = ASSETS / statue["obj"]
+        files[path] = "\n".join(obj) + "\n"
+        # Read back records before writing so interchange output is tested too.
+        assert sum(line.startswith("v ") for line in obj) == vertices
+        assert sum(line.startswith("vn ") for line in obj) == vertices
+        assert sum(line.startswith("f ") for line in obj) == triangles
+        assert all(1 <= int(item.split("//")[0]) <= vertices
+                   for line in obj if line.startswith("f ") for item in line.split()[1:])
+        statue["obj_sha256"] = sha256(files[path].encode()).hexdigest()
+        print(f"[S1 MESH] {key}: {vertices:,} vertices, {triangles:,} triangles, {len(surfaces)} mesh groups")
+    luau.append("}")
+    catalog.extend(("\t},", "}", ""))
+    files[ASSETS / "SculptureStone.mtl"] = mtl()
+    files[ASSETS / "manifest.json"] = json.dumps(manifest, indent=2) + "\n"
+    files[PREVIEW / "SculptureMeshData.luau"] = "\n".join(luau) + "\n"
+    files[PREVIEW / "SculptureCatalog.luau"] = "\n".join(catalog)
+    return files, blender_meshes
+
+
+def check_place(place):
+    project = json.loads((ROOT / "sculpture-workshop.project.json").read_text(encoding="utf-8"))
+    tree = project["tree"]
+    groups = [tree["ReplicatedStorage"], tree["ServerScriptService"],
+              tree["StarterPlayer"]["StarterPlayerScripts"]]
+    expected = {name: (ROOT / entry["$path"]).read_text(encoding="utf-8")
+                for group in groups for name, entry in group.items()}
+    sources = {}
+    for item in ET.parse(place).findall(".//Item"):
+        code = item.find("Properties/*[@name='Source']")
+        if code is not None:
+            name = item.findtext("Properties/*[@name='Name']")
+            assert name not in sources, f"Duplicate embedded script: {name}"
+            sources[name] = code.text
+    assert sources == expected, f"{place} does not embed the exact S1 source mappings"
+    print(f"[S1 ROJO] Verified {len(expected)} exact embedded source mappings")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="regenerate in memory and verify exact bytes")
+    parser.add_argument("--blend", action="store_true", help="write the review scene using Blender 4.2+")
+    parser.add_argument("--place", type=Path, help="verify an already built Rojo place against exact source mappings")
+    parser.add_argument("--render", action="store_true", help="render the Blender review scene")
+    args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else sys.argv[1:])
+    if args.place and not args.check:
+        parser.error("--place requires --check")
+    if args.check and (args.blend or args.render):
+        parser.error("--check cannot be combined with Blender output")
+    if args.render and not args.blend:
+        parser.error("--render requires --blend")
+    write_blender_scene = None
+    if args.blend:
+        try:
+            from sculpture_blender import write_blender_scene
+        except ModuleNotFoundError as error:
+            if error.name != "bpy":
+                raise
+            parser.error("--blend must run inside Blender 4.2 or newer")
+    files, blender_meshes = build()
+    for path, data in files.items():
+        if args.check:
+            if not path.is_file() or path.read_text(encoding="utf-8") != data:
+                parser.exit(1, f"[S1 MESH] Missing or stale: {path.relative_to(ROOT)}\n")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(data, encoding="utf-8", newline="\n")
+    if write_blender_scene:
+        write_blender_scene(blender_meshes, ROOT / "outputs", args.render)
+    print("[S1 MESH] Manifold shells, winding, smooth normals, packed precision, support, OBJ and budgets passed")
+    if args.check:
+        print(f"[S1 MESH] All {len(files)} generated files match with LF normalization")
+    if args.place:
+        check_place(args.place)
+
+
+if __name__ == "__main__":
+    main()
