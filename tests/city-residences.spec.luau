@@ -27,6 +27,11 @@ for _, house in Plan.Plots do
 		house.name .. " wall footprint is outside its envelope"
 	)
 	assert(not City.overlaps(City.Fortress, envelope), house.name .. " intrudes on the fortress")
+	if house.use == "manor" then
+		-- Rear wall to flue center, plus half the opening and the crown masonry.
+		local crownNorth = house.z - house.halfDepth - 2.72 - (1.44 / 2 + 0.95)
+		assert(envelope.z1 <= crownNorth, "Manor envelope must include the open chimney crowns")
+	end
 	assert(
 		not City.overlaps(City.accessBounds(site.entry), envelope),
 		house.name .. " obstructs its approved frontage"

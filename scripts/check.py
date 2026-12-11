@@ -82,16 +82,55 @@ def check_preview(project, output, spec, modules, inherited_modules):
 d1_project = "city-masterplan.project.json"
 d2_project = "city-streets.project.json"
 d3_project = "city-residences.project.json"
+d4_project = "city-market.project.json"
+d5_project = "city-workshops.project.json"
 c9 = preview_tree("fortress-c9-optimized.project.json")
 d1 = preview_tree(d1_project)
 d2 = preview_tree(d2_project)
 d3 = preview_tree(d3_project)
+d4 = preview_tree(d4_project)
+d5 = preview_tree(d5_project)
 c9_modules = c9["ServerScriptService"]["FortressRuins"]
 d1_modules = d1["ServerScriptService"]["CityMasterplan"]
 d2_modules = d2["ServerScriptService"]["CityMasterplan"]
 d3_modules = d3["ServerScriptService"]["CityMasterplan"]
-assert d3["Workspace"] == d2["Workspace"] == d1["Workspace"] == c9["Workspace"], "City preview streaming settings changed"
-assert d3["Lighting"] == d2["Lighting"] == d1["Lighting"], "City preview global lighting settings changed"
+d4_modules = d4["ServerScriptService"]["CityMasterplan"]
+d5_modules = d5["ServerScriptService"]["CityMasterplan"]
+assert d5["Workspace"] == d4["Workspace"] == d3["Workspace"] == d2["Workspace"] == d1["Workspace"] == c9["Workspace"], "City preview streaming settings changed"
+assert d5["Lighting"] == d4["Lighting"] == d3["Lighting"] == d2["Lighting"] == d1["Lighting"], "City preview global lighting settings changed"
 check_preview(d1_project, "RiftHarvest-CityD1.rbxlx", "tests/city-plan.spec.luau", d1_modules, c9_modules)
 check_preview(d2_project, "RiftHarvest-CityD2.rbxlx", "tests/city-streets.spec.luau", d2_modules, d1_modules)
 check_preview(d3_project, "RiftHarvest-CityD3.rbxlx", "tests/city-residences.spec.luau", d3_modules, d2_modules)
+check_preview(d4_project, "RiftHarvest-CityD4.rbxlx", "tests/city-market.spec.luau", d4_modules, d3_modules)
+check_preview(d5_project, "RiftHarvest-CityD5.rbxlx", "tests/city-workshops.spec.luau", d5_modules, d4_modules)
+
+# Each later preview extends the preceding build with the same inherited mappings.
+late_previews = (
+    ("city-cathedral.project.json", "RiftHarvest-CityD6.rbxlx"),
+    ("city-defenses.project.json", "RiftHarvest-CityD7.rbxlx"),
+    ("city-outskirts.project.json", "RiftHarvest-CityD8.rbxlx"),
+    ("city-weathered.project.json", "RiftHarvest-CityD9.rbxlx"),
+    ("city-completion.project.json", "RiftHarvest-CityD10.rbxlx"),
+)
+prior_modules = d5_modules
+for project_name, filename in late_previews:
+    tree = preview_tree(project_name)
+    assert tree["Workspace"] == d5["Workspace"], f"{project_name} changed the inherited streaming settings"
+    assert tree["Lighting"] == d5["Lighting"], f"{project_name} changed the inherited lighting"
+    modules = tree["ServerScriptService"]["CityMasterplan"]
+    check_preview(project_name, filename, "tests/city-completion.spec.luau", modules, prior_modules)
+    prior_modules = modules
+
+# The regional preview inherits D10 in full and adds only its own modules.
+regional_project = "regional-e1.project.json"
+regional = preview_tree(regional_project)
+completion = preview_tree("city-completion.project.json")
+assert regional["Workspace"] == completion["Workspace"], "E1 changed accepted D10 workspace settings"
+assert regional["Lighting"] == completion["Lighting"], "E1 changed accepted D10 lighting"
+check_preview(
+    regional_project,
+    "RiftHarvest-RegionalE1.rbxlx",
+    "tests/regional-e1.spec.luau",
+    regional["ServerScriptService"]["CityMasterplan"],
+    prior_modules,
+)

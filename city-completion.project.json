@@ -1,0 +1,170 @@
+{
+  "name": "RiftHarvest - Vaeltharyn D10 Integrated City",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 192
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "CityMasterplan": {
+        "$className": "Folder",
+        "Boot": {
+          "$path": "preview/city-completion/Boot.server.luau"
+        },
+        "MasonryKit": {
+          "$path": "src/server/MasonryKit.luau"
+        },
+        "CitadelKit": {
+          "$path": "preview/fortress-ruins/ColdCitadelKit.luau"
+        },
+        "OpeningKit": {
+          "$path": "src/server/OpeningKit.luau"
+        },
+        "ServiceKit": {
+          "$path": "preview/fortress-ruins/ColdServiceKit.luau"
+        },
+        "UndergroundKit": {
+          "$path": "src/server/UndergroundKit.luau"
+        },
+        "FortressRuinKit": {
+          "$path": "src/server/FortressRuinKit.luau"
+        },
+        "AdvancedFortressWear": {
+          "$path": "src/server/AdvancedFortressWear.luau"
+        },
+        "FortressWorld": {
+          "$path": "src/server/FortressWorld.luau"
+        },
+        "FortressPerformance": {
+          "$path": "src/server/FortressPerformance.luau"
+        },
+        "CityPlan": {
+          "$path": "src/server/CityPlan.luau"
+        },
+        "CityWorld": {
+          "$path": "src/server/CityWorld.luau"
+        },
+        "CityMasterplanAcceptance": {
+          "$path": "tests/CityMasterplanAcceptance.luau"
+        },
+        "CityStreetPlan": {
+          "$path": "src/server/CityStreetPlan.luau"
+        },
+        "CityStreetWorks": {
+          "$path": "src/server/CityStreetWorks.luau"
+        },
+        "CityStreetAcceptance": {
+          "$path": "tests/CityStreetAcceptance.luau"
+        },
+        "InteriorKit": {
+          "$path": "src/server/InteriorKit.luau"
+        },
+        "RoofKit": {
+          "$path": "src/server/RoofKit.luau"
+        },
+        "TimberKit": {
+          "$path": "src/server/TimberKit.luau"
+        },
+        "CityResidencePlan": {
+          "$path": "src/server/CityResidencePlan.luau"
+        },
+        "CityResidenceWorks": {
+          "$path": "src/server/CityResidenceWorks.luau"
+        },
+        "CityResidenceAcceptance": {
+          "$path": "tests/CityResidenceAcceptance.luau"
+        },
+        "CityMarketPlan": {
+          "$path": "src/server/CityMarketPlan.luau"
+        },
+        "CityMarketWorks": {
+          "$path": "src/server/CityMarketWorks.luau"
+        },
+        "CityMarketAcceptance": {
+          "$path": "tests/CityMarketAcceptance.luau"
+        },
+        "CityWorkshopPlan": {
+          "$path": "src/server/CityWorkshopPlan.luau"
+        },
+        "CityWorkshopWorks": {
+          "$path": "src/server/CityWorkshopWorks.luau"
+        },
+        "CityWorkshopAcceptance": {
+          "$path": "tests/CityWorkshopAcceptance.luau"
+        },
+        "CityLatePreview": {
+          "$path": "preview/city-late/Runner.luau"
+        },
+        "CityBuildKit": {
+          "$path": "src/server/CityBuildKit.luau"
+        },
+        "CityCompletionChecks": {
+          "$path": "tests/CityCompletionChecks.luau"
+        },
+        "CityCompletionAcceptance": {
+          "$path": "tests/CityCompletionAcceptance.luau"
+        },
+        "CityCathedralWorks": {
+          "$path": "src/server/CityCathedralWorks.luau"
+        },
+        "CityCathedralPlan": {
+          "$path": "src/server/CityCathedralPlan.luau"
+        },
+        "CityDefensesWorks": {
+          "$path": "src/server/CityDefensesWorks.luau"
+        },
+        "CityDefensesPlan": {
+          "$path": "src/server/CityDefensesPlan.luau"
+        },
+        "CityOutskirtsWorks": {
+          "$path": "src/server/CityOutskirtsWorks.luau"
+        },
+        "CityOutskirtsPlan": {
+          "$path": "src/server/CityOutskirtsPlan.luau"
+        },
+        "CityWeathering": {
+          "$path": "src/server/CityWeathering.luau"
+        },
+        "CityIntegration": {
+          "$path": "src/server/CityIntegration.luau"
+        }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "ClockTime": 14.2,
+        "Brightness": 2.3,
+        "GlobalShadows": true,
+        "Ambient": [
+          0.28,
+          0.29,
+          0.3
+        ],
+        "OutdoorAmbient": [
+          0.52,
+          0.53,
+          0.51
+        ],
+        "EnvironmentDiffuseScale": 0.45,
+        "EnvironmentSpecularScale": 0.25,
+        "FogColor": [
+          0.67,
+          0.71,
+          0.73
+        ],
+        "FogStart": 420,
+        "FogEnd": 1250,
+        "Technology": "Voxel",
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true
+      }
+    }
+  }
+}

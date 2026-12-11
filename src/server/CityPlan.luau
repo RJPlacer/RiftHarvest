@@ -159,7 +159,7 @@ Plan.Sites = {
 	site(
 		"Noble estate",
 		"Upper Ward",
-		rect(-105, -35, 204, 235),
+		rect(-105, -35, 203.75, 235), -- Allow for the projecting north chimney crowns.
 		"Household hall, stair, kitchens and service yard",
 		entry("Upper cross street west", -68, 235, -68, 250, 8)
 	),

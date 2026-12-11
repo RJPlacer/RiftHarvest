@@ -4,7 +4,9 @@
 
 Continue the existing Roblox/Luau project at `E:\RiftHarvest` (Windows PowerShell). Repository: `https://github.com/RJPlacer/RiftHarvest`, branch normally `main`. Work in the actual local repository; do not generate another Python installer unless requested. Do not assume the remote has all the locally installed changes. Inspect `git status --short`, `git log -1 --oneline`, the project tree, existing `AGENTS.md` and project validation scripts before editing. Do not reset, clean, discard, commit or push unrelated work. Do not push unless the user explicitly authorizes it.
 
-The next implementation is **Update 19.0 — Phase D1: City master planning** for the fallen capital of Vaeltharyn. Phases A (cemetery/Gothic environment), B (medieval residential architecture) and C (royal fortress) are accepted by the user's Studio inspections. C9 passed all 13 manual criteria, including streaming, multiplayer mechanisms, automated regression checks, appearance, and performance being acceptable. The numerical C9 baseline/optimized performance output was not provided; do not invent a measured gain. This handoff describes the accepted workflow and source inspected from the C9 installer; Codex must verify that the actual local source agrees.
+The user confirmed completion of phases A-D. E1 extends the accepted D10 city from the croft road at Z=740 in a separate regional preview. See [the E1 regional plan and Studio checklist](docs/PHASE_E1_REGIONAL_TERRAIN.md). The [E and F roadmap](docs/PHASE_E_F_WORLD_ROADMAP.md) lists later milestones. E2 follows the user's E1 Studio inspection.
+
+Phases A (cemetery/Gothic environment), B (medieval residential architecture) and C (royal fortress) are accepted by the user's Studio inspections. C9 passed all 13 manual criteria, including streaming, multiplayer mechanisms, automated regression checks, appearance, and acceptable performance. The numerical C9 baseline/optimized performance output was not provided; do not invent a measured gain.
 
 ## Non-negotiable architectural standard
 
